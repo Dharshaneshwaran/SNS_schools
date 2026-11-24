@@ -110,8 +110,8 @@ export function ChatPage() {
     setIsLoadingUsers(true);
     setFetchError(null);
     try {
-      const { getAllUsers } = await import("../../services/users-service");
-      const users = (await getAllUsers()) as any[];
+      const { getUsersDirectory } = await import("../../services/users-service");
+      const users = (await getUsersDirectory()) as any[];
       setAllUsers(users);
     } catch (err) {
       console.error("Failed to fetch users", err);

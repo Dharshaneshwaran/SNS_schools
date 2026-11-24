@@ -20,7 +20,7 @@ import {
   ArrowRight
 } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
-import { getAllUsers } from "../../services/users-service";
+import { getUsersDirectory } from "../../services/users-service";
 import { getAvailableSubstitutes, createSubstitution, getSubstitutions } from "../../services/substitutions-service";
 
 export function SubstitutionsPage() {
@@ -43,7 +43,7 @@ export function SubstitutionsPage() {
     const fetchData = async () => {
       try {
         const [users, subs] = await Promise.all([
-          getAllUsers(),
+          getUsersDirectory(),
           getSubstitutions()
         ]);
         setTeachers(users.filter((u: any) => u.role === 'teacher'));

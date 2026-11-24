@@ -31,6 +31,9 @@ export class SubstitutionsService {
         id: r.id,
         date: r.date,
         period: r.period,
+        // User ids so the caller can tell which requests are theirs.
+        absentTeacherId: r.absentTeacher.id,
+        substituteTeacherId: r.substituteTeacher.id,
         absentTeacher: r.absentTeacher.name,
         suggestedTeacher: r.substituteTeacher.name,
         status: r.status,

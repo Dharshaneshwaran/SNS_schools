@@ -134,12 +134,6 @@
     color: var(--foreground);
 }
 
-.teacher-dashboard {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    min-height: 100vh;
-}
-
 input::placeholder {
     color: #999;
     opacity: 1;

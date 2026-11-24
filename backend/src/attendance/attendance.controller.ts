@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AttendanceService } from './attendance.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AuthGuard } from '../common/guards/auth.guard';
@@ -62,14 +62,26 @@ export class AttendanceController {
   }
 
   @Post('mark-teacher')
-  @Roles('admin')
-  markTeacherAttendance(
+  @Roles('admin', 'teacher')
+  async markTeacherAttendance(
+    @Req() req: any,
     @Body() body: {
       date: string;
       records: { teacherId: string; status: string; department?: string }[];
     },
   ) {
-    const fullRecords = body.records.map((r) => ({
+    let records = body.records;
+
+    // A teacher may only record their own attendance.
+    if (req.user?.role !== 'admin') {
+      const ownEmployeeId = await this.attendanceService.getEmployeeIdForUser(req.user?.sub);
+      records = records.filter((r) => r.teacherId === ownEmployeeId);
+      if (!records.length) {
+        throw new ForbiddenException('You can only mark your own attendance.');
+      }
+    }
+
+    const fullRecords = records.map((r) => ({
       studentId: r.teacherId,
       date: body.date,
       status: r.status,

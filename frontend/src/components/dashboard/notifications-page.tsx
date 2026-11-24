@@ -28,6 +28,13 @@ import { useSearchParams } from "next/navigation";
 
 export function NotificationsPage() {
   const searchParams = useSearchParams();
+  const { session } = useAuth();
+  // Broadcasts are a management action (backend: admin/leader only).
+  const canBroadcast =
+    session?.user.role === "admin" ||
+    session?.user.role === "leader" ||
+    session?.user.role === "principal" ||
+    session?.user.role === "coordinator";
   const [step, setStep] = useState(1);
   const [history, setHistory] = useState<any[]>([]);
   const [isSending, setIsSending] = useState(false);
@@ -140,6 +147,7 @@ export function NotificationsPage() {
           
           {/* Left Column: Broadcast Wizard */}
           <div className="lg:col-span-8">
+            {canBroadcast ? (
             <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm">
               
               {/* Stepper Header */}
@@ -352,6 +360,18 @@ export function NotificationsPage() {
                 </div>
               )}
             </div>
+            ) : (
+              <div className="bg-white border border-slate-100 rounded-[2.5rem] p-10 shadow-sm text-center">
+                <Megaphone size={32} className="mx-auto text-[#FF7F50]" weight="duotone" />
+                <h3 className="mt-4 text-lg font-black uppercase tracking-tight text-slate-900">
+                  Broadcasts are sent by the office
+                </h3>
+                <p className="mt-2 text-sm text-slate-500 max-w-md mx-auto">
+                  Only admins and leaders can push notifications to the school community.
+                  Every broadcast still appears in the history on the right.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Right Column: Recent History */}

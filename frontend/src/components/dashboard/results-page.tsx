@@ -16,7 +16,7 @@ import {
   DownloadSimple
 } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
-import { getAllUsers } from "../../services/users-service";
+import { getUsersDirectory } from "../../services/users-service";
 import { bulkSaveResults, getReportCards, getTerms, type ReportCardsResponse } from "../../services/exam-service";
 import { apiRequest } from "../../services/api-client";
 import { exportMarksExcel } from "../../services/excel-service";
@@ -95,7 +95,7 @@ export function ResultsPage() {
   };
 
   useEffect(() => {
-    getAllUsers()
+    getUsersDirectory()
       .then((data) => {
         const grouped: Record<string, { students: { name: string; profileId: string }[]; rawClass: string; rawSection: string }> = {};
         for (const u of data) {

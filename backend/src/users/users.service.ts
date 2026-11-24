@@ -70,6 +70,28 @@ export class UsersService implements OnModuleInit {
     return users.map(this.mapUser);
   }
 
+  /** Staff-facing directory: everything findAll returns except the password. */
+  async findDirectory() {
+    const users = await this.prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        department: true,
+        status: true,
+        phone: true,
+        roleGroupId: true,
+        createdAt: true,
+        updatedAt: true,
+        studentProfile: true,
+        teacherProfile: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return users.map((user) => this.mapUser(user));
+  }
+
   async findByIdentifier(identifier: string) {
     const user = await this.prisma.user.findFirst({
       where: {

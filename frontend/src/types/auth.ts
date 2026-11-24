@@ -21,6 +21,16 @@ export type StudentProfile = {
   fatherOfficeAddress?: string;
 };
 
+export type TeacherProfile = {
+  id?: string;
+  employeeId?: string;
+  designation?: string;
+  specialization?: string;
+  phone?: string;
+  dateOfBirth?: string;
+  weddingDate?: string;
+};
+
 export type UserProfile = {
   id: string;
   name: string;
@@ -29,6 +39,7 @@ export type UserProfile = {
   department: string;
   status: "active" | "away";
   studentProfile?: StudentProfile;
+  teacherProfile?: TeacherProfile;
 };
 
 export type AuthSession = {

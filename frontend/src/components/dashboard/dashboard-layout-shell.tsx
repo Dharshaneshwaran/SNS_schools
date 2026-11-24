@@ -6,7 +6,7 @@ import { Bell, MagnifyingGlass, Sun, Moon, ChatCircleDots, List, X, SidebarSimpl
 import { SidebarNav } from "./sidebar-nav";
 import { NotificationCenter } from "./notification-center";
 import { useAuth } from "../../hooks/use-auth";
-import { canAccessWebDashboard } from "../../lib/role-access";
+import { canAccessWebDashboard, canManage, isManagementRoute } from "../../lib/role-access";
 import { getProfilePhotoLocally } from "../../lib/supabase";
 
 export function DashboardLayoutShell({
@@ -89,8 +89,13 @@ export function DashboardLayoutShell({
     if (!canAccessWebDashboard(session.user.role)) {
       logout();
       router.replace("/");
+      return;
     }
-  }, [isBootstrapping, logout, router, session]);
+    // Management screens are hidden from teachers — send them back home.
+    if (isManagementRoute(pathname) && !canManage(session.user.role)) {
+      router.replace("/dashboard");
+    }
+  }, [isBootstrapping, logout, router, session, pathname]);
 
   const [theme, setTheme] = useState("classic");
 
@@ -214,7 +219,8 @@ export function DashboardLayoutShell({
                 Export
               </button>
 
-              {/* Quick Add */}
+              {/* Quick Add (announcements are admin/leader only) */}
+              {session.user.role !== "teacher" && (
               <button
                 onClick={() => router.push("/dashboard/notice-post")}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF7F50] text-white text-[11px] font-bold shadow-sm shadow-[#FF7F50]/30 hover:bg-[#e66a3e] transition-all active:scale-95"
@@ -222,6 +228,7 @@ export function DashboardLayoutShell({
                 <Plus size={13} weight="bold" />
                 Quick Add
               </button>
+              )}
             </div>
           </header>
         )}

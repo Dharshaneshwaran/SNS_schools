@@ -6,7 +6,7 @@ Generated from the frontend source (frontend/src). Parts: 1 shared/public + admi
 
 Frontend: `frontend/src` (Next.js). API base URL is `NEXT_PUBLIC_API_BASE_URL`, default `http://localhost:5000`. All calls go through `services/api-client.ts` (`apiRequest`), which adds `Authorization: Bearer <accessToken>` from the stored session. On any 401 outside `/auth/login`, `/auth/change-password` and `/auth/verify-student`, it clears the session and sends the browser to `/login`.
 
-Roles in the code: `admin`, `leader`, `teacher`, `parent`. `lib/role-access.ts`: `getDashboardRoute` returns `/parent-dashboard` for parent, `/teacher-dashboard` for teacher, `/dashboard` for everyone else. `canAccessWebDashboard` is true for all four roles.
+Roles in the code: `admin`, `leader`, `teacher`, `parent`. `lib/role-access.ts`: `getDashboardRoute` returns `/parent-dashboard` for parent and `/dashboard` for everyone else (teachers share the admin console; the old `/teacher-dashboard` was removed). `canAccessWebDashboard` is true for all four roles.
 
 ---
 
@@ -79,7 +79,7 @@ No backend API calls. Scroll animations use framer-motion.
 | Email / Student ID field | Required. Type `email` for admin and teacher, `text` for parent |
 | Password field | Required. Eye / eye-slash button toggles visibility (aria-label `Show password` / `Hide password`) |
 | "Forgot Password?" | Link with `href="#"`. It does nothing. |
-| "Sign In to Dashboard" (submit) | Calls `login({ email, password })` which sends `POST /auth/login`. On success it stores the session and routes by role: parent to `/parent-dashboard`, teacher to `/teacher-dashboard`, admin and leader to `/dashboard`. On failure it shows the error message in a red box. The button is disabled while loading. |
+| "Sign In to Dashboard" (submit) | Calls `login({ email, password })` which sends `POST /auth/login`. On success it stores the session and routes by role: parent to `/parent-dashboard`, everyone else (admin, leader, teacher, principal, coordinator) to `/dashboard`. On failure it shows the error message in a red box. The button is disabled while loading. |
 
 `useAuth().login` also throws `This account is reserved for the mobile teacher app. Please sign in with an admin or leader account.` if `canAccessWebDashboard` is false. All four roles pass that check, so this does not trigger.
 
@@ -132,7 +132,7 @@ No backend API calls. The cards are hard-coded.
 ## 4. Admin dashboard home
 
 - **Route:** `/dashboard` (`app/dashboard/page.tsx`), inside the dashboard shell (section 5).
-- **Who can access:** `admin` and `leader` see the dashboard. `teacher` is redirected with `router.replace` to `/teacher-dashboard`, `parent` to `/parent-dashboard`. While redirecting (or with no session) the page shows `Redirecting...`. Note that `GET /dashboard/overview` is restricted to `admin` on the backend, and `GET /users` is also admin-only. A `leader` therefore gets failed requests there, and the page falls back to defaults (see below).
+- **Who can access:** every non-parent role — `admin`, `leader`, `teacher`, `principal`, `coordinator` — renders the dashboard (`AdminDashboard` / `ModernDashboard`); `parent` is redirected with `router.replace` to `/parent-dashboard`. While redirecting (or with no session) the page shows `Redirecting...`. Note that `GET /dashboard/overview` is restricted to `admin` on the backend, so teachers request `GET /dashboard/teacher` instead and non-admin roles fall back to defaults where a value is missing (see below). The home screen reads the user list from `GET /users/directory` (staff roles), not the admin-only `GET /users`.
 - **Purpose:** Landing page of the web dashboard. It shows statistics, shortcuts and recent activity in one of two themes.
 
 ### Theme selection
@@ -141,8 +141,8 @@ No backend API calls. The cards are hard-coded.
 ### 4a. Classic theme (`admin-dashboard.tsx`)
 
 **Data loaded on mount** (both requests in parallel; either may fail without breaking the page):
-- `GET /users` (`getAllUsers`): the list is filtered to `role === "parent"` for the roster. All users are scanned for today's birthdays and anniversaries.
-- `GET /dashboard/overview` (`getDashboardOverview`, sent with no-cache headers): stats, recent registrations, monthly chart.
+- `GET /users/directory` (`getUsersDirectory`): the list is filtered to `role === "parent"` for the roster. All users are scanned for today's birthdays and anniversaries. This endpoint never returns passwords and is open to staff roles, so teachers get real data here too (`GET /users` stays admin-only because it includes credentials).
+- `GET /dashboard/overview` (`getDashboardOverview`, sent with no-cache headers): stats, recent registrations, monthly chart. Admin-only — teachers skip it and call `GET /dashboard/teacher` (`getTeacherDashboardOverview`) instead.
 
 Birthdays and anniversaries: matched on today's month and day against `studentProfile.dob`, `teacherProfile.dateOfBirth` (birthdays) and `teacherProfile.weddingDate` (anniversaries).
 
@@ -162,6 +162,8 @@ Birthdays and anniversaries: matched on today's month and day against `studentPr
 | Pending Approvals items | Links: Leave Requests to `/dashboard/attendance`; New Admissions to `/dashboard/admission`; Staff Changes to `/dashboard/staff` (the counts in the labels are hard-coded) |
 
 Stat cards use `overview.stats[0]`, `[1]` and `[3]` (label and value). Fallbacks when the API gives nothing: `Total Students` (value falls back to the roster count), `Active Staff` (`0`), `Unread Notifications` (`0`). The value shows `...` while loading. "New This Week" uses `overview.newUsersThisWeek`. Every card carries the badge `Live`.
+
+**Teacher variant** (`session.user.role === "teacher"`): the four stat cards become `Present Today` (`schoolPresence.present`, badge `{absent} absent`, link `/dashboard/attendance`), `Next Class` (`upcomingClass.time`, badge the subject, link `/dashboard/timetable`), `Class Attendance` (`classAttendance.percentage`, badge the grade, link `/dashboard/attendance`) and `Celebrations` (today's birthdays, link `/dashboard/calendar`). Quick Actions become Attendance / Timetable / Results / Reports / Chat / Notices, System Modules drop Users, Admission and Staff, and the `Recent Registrations` and `Pending Approvals` cards are not rendered.
 
 **Text on screen**
 - Stat labels: `Total Students`, `Active Staff`, `Unread Notifications`, `New This Week`; change text `Live`
@@ -235,7 +237,7 @@ The classic header shows the user name and the role in uppercase. The modern hea
 - The bottom gear button calls `logout()` (tooltip `Sign out`). The profile row above it shows initials, name and email.
 - Section `WORKSPACE` (all roles): `Dashboard` (`/dashboard`, badge `Live`), `Notifications` (`/dashboard/notifications`, count), `Attendance` (`/dashboard/attendance`), `Timetable` (`/dashboard/timetable`), `Homework` (`/dashboard/homework`), `Calendar` (`/dashboard/calendar`), `New Post` (`/dashboard/notice-post`, highlighted), `Event Gallery` (`/dashboard/events-gallery`)
 - Section `MANAGEMENT` (admin and leader only): `Users` (`/dashboard/users`), `Academic Structure` (`/dashboard/academics`), `Staff` (`/dashboard/staff`), `Role Assignment` (`/dashboard/roles`), `Admission` (`/dashboard/admission`, count), `Profile Requests` (`/dashboard/profile-requests`, count), `Leave Applications` (`/dashboard/leaves`, count), `Birthdays` (`/dashboard/birthdays`), `Substitutions` (`/dashboard/substitutions`, count)
-- Section `TOOLS`: teacher only: `Teacher Portal` (`/teacher-dashboard`, highlighted), `My Profile` (`/dashboard/profile`), `Substitution` (`/dashboard/substitution`). All roles: `Alumni` (`/dashboard/alumni`), `Results` (`/dashboard/results`), `Transport` (`/dashboard/transport`), `Reports` (`/dashboard/reports`), `Chat` (`/dashboard/chat`), `Settings` (`/dashboard/settings`)
+- Section `TOOLS`: teacher only: `My Profile` (`/dashboard/profile`), `Substitution` (`/dashboard/substitution`). All roles: `Alumni` (`/dashboard/alumni`), `Results` (`/dashboard/results`), `Transport` (`/dashboard/transport`), `Reports` (`/dashboard/reports`), `Chat` (`/dashboard/chat`), `Settings` (`/dashboard/settings`). The old highlighted `Teacher Portal` link is gone (the portal was deleted).
 
 ### Text on screen
 - `Restoring your workspace...`
@@ -267,7 +269,7 @@ These are the public site header and footer. They are used on `/` and `/resource
 ## 6. Notifications page
 
 - **Route:** `/dashboard/notifications` (`app/dashboard/notifications/page.tsx` renders `NotificationsPage`). It sits inside the dashboard shell. The page reads `?action=new`.
-- **Who can access:** Any logged-in user the shell admits. The sidebar shows the link to all web roles. The `POST /notifications/broadcast` endpoint is restricted to `admin` and `leader` on the backend, so other roles get the failure toast when they send. `GET /users/classes` allows admin, leader and teacher.
+- **Who can access:** Any logged-in user the shell admits. The sidebar shows the link to all web roles. The four-step broadcast wizard only renders for management roles (`admin`, `leader`, `principal`, `coordinator`) because `POST /notifications/broadcast` is restricted to `admin` and `leader` on the backend; everyone else sees a short "Broadcasts are sent by the office" panel and can still read the history. `GET /users/classes` allows admin, leader and teacher.
 - **Purpose:** Admins compose and send a broadcast notification in a four-step wizard, and see the history of notifications.
 
 ### 6a. Notification Hub (`notifications-page.tsx`)
@@ -713,7 +715,7 @@ Notes common to all pages:
 ## 1. Attendance
 
 - **Route:** `/dashboard/attendance` (component `AttendancePage`, `attendance-page.tsx`)
-- **Who can access:** Any logged-in dashboard user can open the page (sidebar "Attendance" is shown to all). Backend: `GET /attendance` has no role restriction, `POST /attendance/mark` allows `admin`, `teacher`, and `POST /attendance/mark-teacher` allows `admin` only. The page itself does not check the role.
+- **Who can access:** Any logged-in dashboard user can open the page (sidebar "Attendance" is shown to all). Backend: `GET /attendance` has no role restriction, `POST /attendance/mark` allows `admin`, `teacher`, and `POST /attendance/mark-teacher` allows `admin` and `teacher` — for a teacher the payload is filtered server-side to their own employee id. The page itself hides the management actions from non-admins.
 - **Purpose:** Mark and review daily attendance for teachers and students, with a class-wise summary. Changes are edited locally, then saved with a button.
 
 ### Functions
@@ -727,7 +729,7 @@ Notes common to all pages:
   - Four metric cards: Total Faculty, Present, Absent, Not Marked (Present/Absent/Not Marked computed from local edits plus loaded status).
   - Live counters `{n}P`, `{n}A`, `{n} unmarked` (the unmarked badge shows only when more than 0).
   - "All Present" and "All Absent": set every teacher's local status.
-  - "Save Attendance": `POST /attendance/mark-teacher` with `{date: today, records: [{teacherId (empId), status, department}]}`. Status defaults to the local value, then the loaded status, then "Present". On success shows the saved message. Button is disabled and shows "Saving..." while saving. The message clears after 4 seconds.
+  - "Save Attendance": `POST /attendance/mark-teacher` with `{date: today, records: [{teacherId (empId), status, department}]}`. Status defaults to the local value, then the loaded status, then "Present". Only the rows the current role may edit are sent (a teacher sends just their own row). On success shows the saved message. Button is disabled and shows "Saving..." while saving. The message clears after 4 seconds.
   - Table with per-row button "Mark Absent" (when Present) or "Mark Present" that toggles the local status.
   - Photo is a dicebear avatar generated from the teacher name.
 - **Class-wise Summary view:**
@@ -747,7 +749,7 @@ Notes common to all pages:
 - Description: `Manage presence for both faculty and students. Admins can mark and update records in real-time.`
 - View buttons: `Teacher Attendance`, `Class-wise Summary`, `Student Attendance`
 - Loading/error: `Loading attendance...`, `Unable to load attendance: {message}`
-- Teacher view: `Total Faculty`, `Present`, `Absent`, `Not Marked`; heading `Faculty Attendance`; subtext `Mark attendance for all teachers · {today's date, en-IN long format}`; buttons `All Present`, `All Absent`, `Save Attendance`, `Saving...`; table columns `Photo`, `Emp ID`, `Teacher Name`, `Department`, `Status`, `Action`; department fallback `N/A`; row buttons `Mark Absent` / `Mark Present`; empty state `No teachers found in the database.` and `Add teacher accounts to see them here.`
+- Teacher view: `Total Faculty`, `Present`, `Absent`, `Not Marked`; heading `Faculty Attendance`; subtext `Mark attendance for all teachers · {today's date, en-IN long format}`; buttons `All Present`, `All Absent` (admin only — hidden for teachers), `Save Attendance`, `Saving...`; table columns `Photo`, `Emp ID`, `Teacher Name`, `Department`, `Status`, `Action`; department fallback `N/A`; row buttons `Mark Absent` / `Mark Present`; empty state `No teachers found in the database.` / `Add teacher accounts to see them here.` for admins, and `Your attendance record was not found.` / `Ask the admin to add your faculty profile.` for teachers
 - Toast/message: `✓ Saved {n} teacher records`, `✓ Saved {n} student records`, `Failed to save. Try again.`
 - Class summary: `Total Present`, `On Leave/Absent`, `Late arrivals`; heading `Class-wise Report`; columns `Class`, `Total Students`, `Present`, `Absent`, `Percentage`
 - Student view: class card text `{n} students`; `Back to Classes`; heading `Student Attendance`; subtext `Currently viewing records for Class {selectedClass}`; columns `Photo`, `Roll No`, `Student Name`, `Status`, `Action`; buttons as above.
@@ -871,35 +873,38 @@ Notes common to all pages:
 ## 6. Substitution (teacher request view)
 
 - **Route:** `/dashboard/substitution` (`SubstitutionPage`, `substitution-page.tsx`)
-- **Who can access:** Sidebar link "Substitution" is shown only to role `teacher`. No role check inside the page.
-- **Purpose:** Lets a teacher pick one of their periods and request a colleague to cover. It is a static mockup: periods, staff and history are hard-coded and no API is called.
+- **Who can access:** Sidebar link "Substitution" is shown only to role `teacher`. The page only ever files requests for the signed-in user.
+- **Purpose:** Lets a teacher pick one of their own periods today and ask a free colleague to cover it. All data is live (it used to be a hard-coded mockup).
 
 ### Functions
 
-- **Step 1, Select Your Period:** three hard-coded period cards (09:00 AM - 09:45 AM Mathematics 10-A; 10:30 AM - 11:15 AM Mathematics 9-B; 01:30 PM - 02:15 PM Free Period N/A). Clicking selects one.
-- **Step 2, Assign Available Staff:** dimmed and disabled until a period is selected. Lists three hard-coded staff (Mr. Vikram Rao, Physics, Light; Ms. Anjali M., Mathematics, Medium; Dr. Karan S., Computer Science, Free). Each has a "Request" button. Every button runs the same handler, which after 1.5 seconds sets the sent state. While requesting, every button reads "Sending...". No API call.
-- **Sent state:** confirmation screen with "Create Another Request" that resets the form.
-- **Right column:** "Recent History" with two hard-coded entries; "Urgent Need?" card with a "Contact Admin" button that has no handler.
+- **On load:** `GET /timetable` and `GET /substitutions` in parallel. Today's weekday is matched against the `schedule` array, then filtered to entries whose `teacherId` equals the session user id — those become the period cards (period number, time, subject, grade, sorted by period). The history list keeps only requests whose `absentTeacherId` is the session user.
+- **Step 1, Select Your Period:** one card per class today. A period that already has a request filed today is dimmed, disabled and badged `Requested`. Empty states: `Loading your timetable…` while loading, `No classes scheduled for you today.` / `Nothing to cover — enjoy the free period.` when the weekday has no entries for the teacher.
+- **Step 2, Available Staff:** dimmed until a period is picked. Picking a period immediately calls `GET /substitutions/available?date={today}&period={n}&absentTeacherId={my user id}`; a sequence counter drops the response if the teacher clicks another period first. Loading reads `Checking who is free…`; empty states are `No free teachers found for this period.` and `Pick a period above.`
+- **Request button:** `POST /substitutions` with `{date: today, period, absentTeacherId: me, substituteTeacherId, notes: "Coverage request (teacher)"}`. The backend rejects a teacher filing for someone else with `403 You can only request a substitute for yourself.` On success it shows the confirmation and refreshes the history; failures raise a sonner error toast. Buttons read `Sending...` while submitting.
+- **Sent state:** confirmation screen noting the request stays pending until the office approves it; `Create Another Request` resets the form.
+- **Right column:** `Recent History` (real, filtered to the teacher's own requests — substitute name, date, `Covered period {n}`, status: pending orange, approved blue, completed emerald) and the `Urgent Need?` card whose `Contact Admin` control links to `/dashboard/chat`.
 
 ### Text on screen
 
-- Eyebrow: `Schedule Coordination`; Title: `Substitution Management`; Description: `Request staff coverage for your periods or view pending substitution requests from your colleagues.`
-- `New Substitution Request`; `1. Select Your Period`; `2. Assign Available Staff`; `{dept} • Workload: {load}`; buttons `Request`, `Sending...`
-- Success: `Request Sent`; `Your substitution request for {subject} ({grade}) has been sent to the staff members.`; button `Create Another Request`
-- Sidebar cards: `Recent History`; entries `Mr. Somnath P.` / `Covered your class` / `Completed` / `Yesterday` and `Ms. Anjali M.` / `Requested you` / `Declined` / `2 days ago`
-- `Urgent Need?`; `If you have an emergency and need immediate coverage, please contact the Office Admin directly via the Chat system.`; button `Contact Admin`
+- Eyebrow: `Schedule Coordination`; Title: `Substitution Management`; Description: `Request coverage for a class you cannot take and see the status of your recent requests.`
+- `New Substitution Request`; today's date (en-IN long format); `1. Select Your Period`; `2. Available Staff · Period {n}`; buttons `Request`, `Sending...`
+- Loading `Loading your timetable…` / `Checking who is free…`; empty `No classes scheduled for you today.` / `Nothing to cover — enjoy the free period.`; badge `Requested`
+- Success: `Request Sent`; `Your substitution request for {subject} ({grade}) has been sent. It stays pending until the office approves it.`; button `Create Another Request`
+- Sidebar cards: `Recent History`; empty state `No substitution requests yet`
+- `Urgent Need?`; `If you have an emergency and need immediate coverage, please contact the Office Admin directly via the Chat system.`; link `Contact Admin`
 
 ---
 
 ## 7. Substitutions (admin assignment wizard)
 
 - **Route:** `/dashboard/substitutions` (`SubstitutionsPage`, `substitutions-page.tsx`)
-- **Who can access:** Sidebar link shown to `admin` and `leader` (with a pending count badge). The page has no role check. `GET /users` is admin-only on the backend. The substitutions endpoints have no role decorators.
+- **Who can access:** Sidebar link shown to the management roles (`admin`, `leader`, `principal`, `coordinator`, with a pending count badge). The route is in `MANAGEMENT_ROUTES`, so teachers are redirected back to `/dashboard`. The teacher list comes from `GET /users/directory` (open to staff roles, never returns passwords). Backend: every substitution endpoint requires a login (the global `AuthGuard`), and `POST /substitutions` additionally allows `admin` and `leader` (principal/coordinator inherit them) plus `teacher` — a teacher may only file a request for themselves.
 - **Purpose:** Admin assigns substitute teachers for an absent teacher through a three-step wizard, and sees recent assignments and summary counts.
 
 ### Functions
 
-- **On load:** `GET /users` (teachers only are kept) and `GET /substitutions` (history from `requests`, counters from `summary`). Errors are logged to the console.
+- **On load:** `GET /users/directory` (teachers only are kept) and `GET /substitutions` (history from `requests`, counters from `summary`). Errors are logged to the console.
 - **Stat cards:** Pending Requests (`pendingApproval`), Emergency Replacements (`emergencyReplacements`), Auto Assignments (`autoAssigned`).
 - **Step 1:** Assignment Date (date input, defaults to today) and Search Teacher (filters by name or department). Clicking a teacher selects them and moves to step 2.
 - **Step 2:** shows the absent teacher, with a filter icon button that returns to step 1. Period toggle buttons Period 1 to 8. "Select All" / "Deselect All" toggles all eight. "Find Available Substitutes" (disabled with no periods or while loading): calls `GET /substitutions/available?date=&period=&absentTeacherId=` for each selected period and keeps only teachers free in all periods, then goes to step 3.
@@ -1010,7 +1015,7 @@ Source: `frontend/src/components/dashboard/*.tsx`, wrapped by `frontend/src/app/
 - All routes sit under `app/dashboard/layout.tsx`, which renders `DashboardLayoutShell`. The shell redirects to `/` if there is no session or the role is not in `webAllowedRoles` (`admin`, `leader`, `teacher`, `parent`) (`lib/role-access.ts`).
 - None of the eight page components checks the user role before rendering, apart from the specific checks noted per page. Effective access therefore comes from the sidebar (`sidebar-nav.tsx`) and the backend role guards.
 - Sidebar: "New Post" and "Event Gallery" are in the WORKSPACE section, shown to every role. "Alumni", "Results", "Transport", "Reports", "Chat" and "Settings" are in the TOOLS section, also shown to every role. The MANAGEMENT section is shown only to `admin` and `leader`.
-- Most pages load students with `GET /users`, which the backend restricts to `admin` (`@Roles('admin')`). For other roles that call returns an error.
+- Most pages load students with `GET /users/directory` (`getUsersDirectory`), which the backend allows for `admin`, `leader`, `teacher`, `principal` and `coordinator` and never returns passwords. The admin-only `GET /users` (which includes credentials) is no longer used by these screens.
 - `PageSection` renders only its children. The `eyebrow`, `title` and `description` props are passed in but are NOT displayed on screen. They are listed below as "props (not rendered)".
 
 ---
@@ -1105,7 +1110,7 @@ Source: `frontend/src/components/dashboard/*.tsx`, wrapped by `frontend/src/app/
 | Message input and Enter key / send button (non-parents) | Sends text to the selected group and refreshes messages. The send button is disabled when the input is empty. Failures are only logged. | `POST /messaging/send` body `{groupId, text}` |
 | Image / file messages | Images render as a clickable thumbnail. Files render as a link. | none |
 | Group info panel: pencil icon (non-parents) | Opens the "Create Group" dialog pre-filled with the group's name and description. See note below. | none until confirmed |
-| Group info: "Add" and "Add members" (non-parents) | Opens the "Add Members" dialog and loads all users. | `GET /users` (admin only on the backend) |
+| Group info: "Add" and "Add members" (non-parents) | Opens the "Add Members" dialog and loads all users. | `GET /users/directory` (staff roles on the backend) |
 | Group info: "Search" | Empty handler. | none |
 | Add Members: a user row | Adds that user to the selected group. It shows `alert("Member added successfully")` or `alert("Failed to add member")`, then refreshes groups. | `POST /messaging/groups/:groupId/members` body `{userId}` |
 | Add Members: "Done" / X | Closes the dialog. | none |
@@ -1138,14 +1143,14 @@ Notes from the code:
 ## 4. Results
 
 - **Route:** `/dashboard/results` (`results-page.tsx`). Sidebar label: "Results".
-- **Who can access:** Reachable by any role through the sidebar. The class list is built from `GET /users`, which is admin-only, so non-admins get no class list. The save endpoint `POST /exams/results/bulk` allows `admin` and `teacher`.
+- **Who can access:** Reachable by any role through the sidebar. The class list is built from `GET /users/directory` (staff roles), so teachers get a real class list. The save endpoint `POST /exams/results/bulk` allows `admin` and `teacher`.
 - **Purpose:** A three-step flow to pick a class, type marks for Mathematics, Science and English, and publish them.
 
 ### Functions
 
 | Control | Behaviour | API |
 |---|---|---|
-| Page load | Fetches all users and keeps role `parent` users that have `studentProfile.class`. Groups them by class and section, labelled `Class {class}{section}`. Errors are only logged. | `GET /users` |
+| Page load | Fetches the user directory and keeps role `parent` users that have `studentProfile.class`. Groups them by class and section, labelled `Class {class}{section}`. Errors are only logged. | `GET /users/directory` |
 | Step 1: class cards | Selects the class, builds blank mark rows for its students and moves to step 2. | none |
 | Step 2: term `<select>` | Options "Periodic I", "Cycle II", "Term Exam" (default), "Annual". | none |
 | Step 2: Mathematics, Science and English inputs | Free-text marks per student. The Total column is the sum of the parsed ints, or "—" when the sum is 0. | none |
@@ -1218,7 +1223,7 @@ Notes from the code:
   - "Academic Session" / "Promotion & year-end"
 - On load: `GET /settings` fills the General form. On failure the error "Could not load settings from server." is shown.
 - Footer "Save Settings" button (disabled while saving or just saved):
-  - On the General tab it calls `PATCH /settings` with `{name, academicYear, timezone, contactEmail, contactPhone, address}`. On failure it shows "Failed to save settings.".
+  - On the General tab it calls `PATCH /settings` with `{name, academicYear, timezone, contactEmail, contactPhone, address}`. Non-management roles never send the request; they see "Only administrators can change institution settings." instead. On failure it shows "Failed to save settings.".
   - On every other tab it only runs an 800 ms fake spinner and shows the success message. Nothing is sent or stored.
 - Footer messages: success "Settings saved successfully!" (hidden after 3 s), otherwise "Unsaved changes will be lost.". Button text "Save Settings" / "Saving...".
 - props (not rendered): "System Administration", "Global Settings", "Manage institution configurations, security protocols, and system-wide preferences."
@@ -1306,7 +1311,7 @@ The tab loads data each time it is opened.
 ## 7. Alumni
 
 - **Route:** `/dashboard/alumni` (`alumni-page.tsx`). Sidebar label: "Alumni".
-- **Who can access:** Any role through the sidebar. Data comes from `GET /users`, which is admin-only on the backend.
+- **Who can access:** Any role through the sidebar. Data comes from `GET /users/directory`, which the backend allows for staff roles.
 - **Purpose:** Lists student records whose status is `inactive`, with search and email/phone shortcuts.
 
 ### Functions
@@ -1335,7 +1340,7 @@ The tab loads data each time it is opened.
 ## 8. Transport
 
 - **Route:** `/dashboard/transport` (`transport-page.tsx`). Sidebar label: "Transport".
-- **Who can access:** Any role through the sidebar. The "Assign Students" modal loads `GET /users`, which is admin-only on the backend.
+- **Who can access:** Any role through the sidebar. The "Assign Students" modal loads `GET /users/directory`, which the backend allows for staff roles.
 - **Purpose:** A mock transport console showing four hard-coded bus routes, a simulated map and a manifest modal for assigning students to routes. Nothing is saved.
 
 ### Functions
@@ -1367,603 +1372,25 @@ Hard-coded routes: R-101 "North Zone Circuit" (driver Somnath P., On Route, 42 s
 
 # Part 5 – Teacher Portal
 
-Source: `frontend/src/app/teacher-dashboard/page.tsx` and `frontend/src/components/teacher/*`, plus the shared `components/dashboard/*` pages that the teacher shell renders.
+> **Removed.** The old mock teacher portal (`app/teacher-dashboard/page.tsx`, `components/teacher/*`) was deleted. Teachers now sign in to the same console as admins at `/dashboard` and use the shared `components/dashboard/*` pages. Only navigation and a few actions differ by role.
+
+Source: `frontend/src/app/dashboard/*` and `frontend/src/components/dashboard/*`.
 
 API base URL: `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:5000`). Every call goes through `services/api-client.ts` `apiRequest` and sends `Authorization: Bearer <accessToken>`.
 
 ---
 
-## 0. Portal shell (`app/teacher-dashboard/page.tsx`)
-
-**Route/section:** `/teacher-dashboard`. A single page. The "pages" below are tabs held in the `activeTab` React state (initial value `"overview"`), not separate URLs.
-
-**Who can access:**
-- Client-side check: `useAuth()`. If bootstrapping is finished and there is no session, it runs `router.replace("/")`. While bootstrapping, or with no session, it renders `null`.
-- The page itself does not check the role. `lib/role-access.ts` `getDashboardRoute` sends role `teacher` to `/teacher-dashboard`. Roles `admin` and `leader` go to `/dashboard`, and `parent` goes to `/parent-dashboard`.
-- `webAllowedRoles` is `admin`, `leader`, `teacher`, `parent`.
-
-**Purpose:** Layout and tab switcher for the teacher portal. It combines a desktop sidebar, a header, a mobile bottom nav and the active tab's content.
-
-**Functions:**
-- `renderContent()` switch on `activeTab`:
-
-| activeTab | Component rendered |
-|---|---|
-| `overview` (and default) | `DashboardOverview` (receives `onNavigate={setActiveTab}`) |
-| `notifications` | `NotificationsPage` (shared) |
-| `attendance` | `AttendancePage` (shared) |
-| `schedule` | `ScheduleManager` |
-| `calendar` | `CalendarPage` (shared) |
-| `classes` | `ClassesSubjects` |
-| `results` | `ResultsPage` (shared) |
-| `transport` | `TransportPage` (shared) |
-| `tasks` | `ReportsPage` (shared) |
-| `communication` | `ChatPage` (shared), wrapped in `<div className="flex-1 -mx-6 lg:-mx-10 -mt-8 overflow-hidden">` |
-| `settings` | `SettingsPage` (shared) |
-| `profile` | `ProfilePage` (shared) |
-
-- Theme: local state `theme` (`'light'` or `'dark'`, initial `'light'`). An effect sets `document.documentElement` attribute `data-theme`. `toggleTheme` is passed to the header.
-- Content transition: `AnimatePresence`/`motion.div` keyed by `activeTab` (fade/slide).
-- Layout: `TeacherSidebar` (desktop only), `TeacherHeader`, `TeacherBottomNav` (mobile only). Main area has `lg:ml-72`.
-- Imported but never rendered in the switch: `AssignmentsExams`, `LearningResources`. `CommunicationHub` is not imported here either. Unused icons `Settings`, `BarChart3`, `HelpCircle` are also imported.
-- No API call is made by the shell itself.
-
-**Text on screen:**
-- Page heading: `{activeTab} <span>Dashboard</span>`. The raw tab id is printed, for example `overview Dashboard`, `tasks Dashboard`, `communication Dashboard`. CSS class `uppercase` makes it display in capitals.
-- Sub-heading: `Academic Year 2026-27`
-
----
-
-## 1. TeacherSidebar (`components/teacher/TeacherSidebar.tsx`)
-
-**Route/section:** Left navigation panel inside `/teacher-dashboard`. Hidden below the `lg` breakpoint (`hidden lg:flex`), fixed, width `w-72`.
-
-**Who can access:** Anyone who sees the teacher dashboard (session required).
-
-**Purpose:** Desktop navigation between tabs, a link to the profile tab, and logout.
-
-**Functions:**
-- Brand block: image `/images/logo.png` (alt `SNS Logo`) and the title `SNS ERP`. Not clickable.
-- Staff profile button (top): `setActiveTab("profile")`. It shows `Active {role}` and the user name, both from `useAuth().session.user`. Fallbacks are `"Teacher"` for the name and `"Faculty"` for the role. `teacherInitial` is computed but not displayed.
-- Menu buttons: each calls `setActiveTab(id)`. The active item is highlighted with a dot.
-  - Group `MENU`: `overview` → Dashboard, `notifications` → Notifications, `attendance` → Attendance, `schedule` → Timetable, `calendar` → Calendar.
-  - Group `TOOLS`: `classes` → Students, `results` → Results, `transport` → Transport, `tasks` → Reports, `communication` → Chat, `settings` → Settings.
-- Logout button: calls `logout()` from `useAuth`. This clears the session in storage and state. The shell effect then redirects to `/`. No API call.
-- No API calls.
-
-**Text on screen:**
-- `SNS ERP`
-- `Active {teacherRole}` (for example `Active teacher`)
-- Group titles: `MENU`, `TOOLS`
-- Labels: `Dashboard`, `Notifications`, `Attendance`, `Timetable`, `Calendar`, `Students`, `Results`, `Transport`, `Reports`, `Chat`, `Settings`
-- Button: `Logout Account`
-- Logo alt text: `SNS Logo`
-
----
-
-## 2. TeacherHeader (`components/teacher/TeacherHeader.tsx`)
-
-**Route/section:** Sticky top bar inside `/teacher-dashboard`.
-
-**Who can access:** Same as the shell.
-
-**Purpose:** Search box (non-functional), theme toggle, notification shortcut.
-
-**Functions:**
-- Mobile menu button (`Menu` icon, shown below `lg`): no `onClick`, so it does nothing.
-- Search input (visible from `md` up): uncontrolled, no handler and no API call. It is decorative.
-- Theme toggle button: calls `toggleTheme`. It shows a Sun icon when the theme is dark and a Moon icon when light.
-- Notification bell button: `setActiveTab("notifications")`. It has a permanent accent dot, which is not tied to any data.
-- Props `Settings`, `User` and `ChevronDown` icons are imported but unused.
-
-**Text on screen:**
-- Search placeholder: `Search students, classes, or files...`
-- No other text (icon-only buttons).
-
----
-
-## 3. TeacherBottomNav (`components/teacher/TeacherBottomNav.tsx`)
-
-**Route/section:** Fixed bottom bar inside `/teacher-dashboard`, mobile only (`lg:hidden`).
-
-**Who can access:** Same as the shell.
-
-**Purpose:** Mobile shortcut to five tabs.
-
-**Functions:**
-- Five icon-only buttons; each calls `setActiveTab(id)`:
-  - `overview` (LayoutDashboard)
-  - `classes` (Users)
-  - `schedule` (Calendar)
-  - `tasks` (FileText)
-  - `communication` (MessageCircle)
-- The active button gets an animated highlight and a dot.
-- Other tabs (notifications, attendance, calendar, results, transport, settings, profile) are not reachable from the bottom bar. The header bell does reach notifications.
-- No API calls.
-
-**Text on screen:** None (icons only).
-
----
-
-## 4. Dashboard (tab `overview`) – `DashboardOverview.tsx`
-
-**Route/section:** `/teacher-dashboard`, tab `overview` (default).
-
-**Who can access:** Teacher portal users. The backend endpoint `GET /dashboard/teacher` is restricted with `@Roles('teacher', 'admin', 'leader')`.
-
-**Purpose:** Home screen with quick links, school-wide presence, birthdays, the next class, class attendance and the latest admin announcement.
-
-**Functions:**
-- On mount, calls `getTeacherDashboardOverview()` → **`GET /dashboard/teacher`** (sends no-cache headers). It shows a spinner until `data` is set.
-- Error handling: on failure it runs `console.error` only. `loading` becomes false but `data` stays null, so the spinner shows forever.
-- Four quick-action cards. Each calls `onNavigate(tab)`:
-  - Mark Attendance → `attendance`
-  - Exam Reports → `results`
-  - Send Homework → `communication`
-  - Notifications → `notifications`
-- School Presence card (from `data.schoolPresence`): Total Present, Total Absent.
-- Celebrations card: student birthdays (`data.celebrations.studentBirthdays`: name, grade, date; a `Today` badge is highlighted) and staff birthdays (`staffBirthdays`: name, role, date).
-- Upcoming Class card (`data.upcomingClass`): subject, grade, time, number of students. If it is null, an empty-state message is shown.
-- Class Attendance card (`data.classAttendance`): grade, percentage, progress bar, Present, Absent.
-- Important Note from Admin card (`data.announcement`): title, message, author initial, `author · localeDateString(date)`. If it is null, an empty-state message is shown. The `Urgent` badge is always shown.
-- All data is live from the API. Nothing is mocked.
-
-**Text on screen:**
-- Quick actions: `Mark Attendance` / `Record student daily presence`; `Exam Reports` / `Update and view student marks`; `Send Homework` / `Share assignments with students`; `Notifications` / `View administrative updates`
-- `School Presence`, `Daily Overview (All Grades)`, `Total Present`, `Total Absent`
-- `Celebrations`, `Birthdays this week`, `Student Birthdays`, `Staff Birthdays`
-- Empty states: `No student birthdays this week`, `No staff birthdays this week`
-- `Upcoming Class`, `{subject} — {grade}`, `{students} Students`
-- Empty state: `No more classes scheduled for today`
-- `Class Attendance`, `Weekly Performance Overview`, `Present`, `Absent`
-- `Important Note from Admin`, `Urgent`
-- Empty state: `No urgent announcements at this time.`
-
----
-
-## 5. Notifications (tab `notifications`) – shared `NotificationsPage`
-
-**Route/section:** `/teacher-dashboard`, tab `notifications`. It reads the query param `action`; the value `new` jumps to step 2 with audience `notice`.
-
-**Who can access:** Any portal user can view. Sending is limited by the backend: `POST /notifications/broadcast` has `@Roles('admin', 'leader')`, so a teacher's send attempt is expected to fail with the error toast below. This is inferred from the backend decorator.
-
-**Purpose:** Compose and broadcast a notification in a 4-step wizard, and show recent broadcast history.
-
-**Functions:**
-- On mount, loads history: **`GET /notifications`** (errors are logged and history becomes `[]`). Loads classes: **`GET /users/classes`** (backend roles `admin`, `leader`, `teacher`).
-- Header tool panel: green pulse `System Online` and `{history.length} Broadcasts`. These are display only.
-- Step indicator 1–4.
-- Step 1, choose a type:
-  - `General Alert` sets audience `both` and moves to step 2.
-  - `Class-wise` sets audience `parents` and moves to step 2.
-- Step 2, compose:
-  - Text input `Message Headline`.
-  - Textarea `Content`.
-  - If the audience is `parents`: class chips (from `/users/classes`), `Select All`, `Clear`.
-  - If the audience is `notice` (only via `?action=new`): a media upload box. It is a placeholder with no input and no handler.
-- Step 3, review: a preview of the title, the `To:` audience plus the classes, and the message.
-- Footer buttons: `Back` (disabled and invisible on step 1) and `Continue`. On step 3 the button becomes `Deliver Now` (`Launching...` while sending). `Continue` is disabled when:
-  - on step 2 the title or message is empty, or the audience is `parents` with no class selected;
-  - sending is in progress.
-- `Deliver Now` calls **`POST /notifications/broadcast`** with body `{audience (default "both"), title, message, targetClasses (only if audience is "parents")}`. On success it moves to step 4, clears the form, shows a toast and reloads history.
-- Step 4: `New Broadcast` button resets the wizard to step 1.
-- Recent History panel: each item shows `TO: {audience}`, the date (short month and day), the title and the message. The `See Full Archive` button has no handler.
-- `handleDelete` (**`POST /notifications/delete`** with `{id}`) is defined but no UI element calls it.
-
-**Text on screen:**
-- (Eyebrow and description props are not rendered; `PageSection` only renders its children.)
-- `System Online`, `{n} Broadcasts`
-- `Step 1: Select Notification Type`; `General Alert` / `Broadcast to everyone.`; `Class-wise` / `Target specific grades.`
-- `Step 2: Compose Message`; labels `Message Headline`, `Content`, `Select Target Class`, `Attach Media (Images/Videos)`
-- Placeholders: `e.g. Annual Sports Meet 2026`, `What would you like to say to the community?`
-- Buttons: `Select All`, `Clear`
-- Upload box text: `Click to upload or drag & drop`
-- Empty state: `No classes found in database`
-- `Step 3: Review & Schedule`; `Broadcast Preview`; `Untitled Message` (fallback); `To: {audience} (...)`; `All Classes` (fallback); `No content provided...` (fallback)
-- `Ready for immediate delivery via Push Notification & Web Hub.`
-- Step 4: `Broadcast Launched!`; `Your message has been delivered to all registered devices in the {audience} ... group.`; button `New Broadcast`
-- Footer buttons: `Back`, `Continue`, `Deliver Now`, `Launching...`
-- Right panel: `Recent History`, `TO: {audience}`, empty state `No Recent History`, button `See Full Archive`
-- Toasts (sonner):
-  - `Please fill in both title and message` (error)
-  - `Broadcast delivered successfully!` (success)
-  - `Delivery failed. Please try again.` (error)
-  - `Notification removed from archive` (success; only reachable from the unused delete handler)
-  - `Failed to delete notification` (error; same)
-
----
-
-## 6. Attendance (tab `attendance`) – shared `AttendancePage`
-
-**Route/section:** `/teacher-dashboard`, tab `attendance`.
-
-**Who can access:** The backend `GET /attendance` has no role restriction beyond the auth guard. `POST /attendance/mark` is `@Roles('admin', 'teacher')`. `POST /attendance/mark-teacher` is `@Roles('admin')`, so a teacher's save of faculty attendance is expected to fail. This is inferred from the backend decorator.
-
-**Purpose:** View and mark attendance for faculty and for students by class.
-
-**Functions:**
-- On load, `useAuthResource(getAttendance)` → **`GET /attendance`**. It shows `ResourceLoading` and `ResourceError` states.
-- Three view buttons: `Teacher Attendance` (default view), `Class-wise Summary`, `Student Attendance`. Each resets the selected class.
-- **Teacher Attendance view:**
-  - Metric cards: Total Faculty, Present, Absent, Not Marked.
-  - Live counters: `{n}P`, `{n}A`, `{n} unmarked`.
-  - `All Present` / `All Absent` set every row locally.
-  - `Save Attendance` calls **`POST /attendance/mark-teacher`** with `{date: today (ISO yyyy-mm-dd), records: [{teacherId: empId, status, department}]}`. The default status is `Present`.
-  - Table columns: Photo (dicebear avatar), Emp ID, Teacher Name (with designation), Department (`N/A` fallback), Status badge, Action. The per-row button toggles `Mark Absent` / `Mark Present`.
-  - A save message appears for 4 seconds.
-- **Class-wise Summary view:**
-  - Metric cards: Total Present, On Leave/Absent, Late arrivals.
-  - `Class-wise Report` table with columns Class, Total Students, Present, Absent, Percentage.
-  - Clicking a class name opens the Student Attendance view for that class.
-- **Student Attendance view:**
-  - Without a class: the same three metric cards and a grid of class tiles (`{cls}` and `{n} students`). The `Unassigned` group is excluded.
-  - With a class: `Back to Classes`, counters, `All Present`, `All Absent` and `Save Attendance`.
-  - `Save Attendance` calls **`POST /attendance/mark`** with `{date: today, class, section (from splitting "class-section" on "-"), records: [{studentId: rollNo, status}]}`.
-  - Table columns: Photo, Roll No, Student Name, Status, Action (toggle).
-  - Status badge colours handle `Present`/`P`, `Absent`/`A`, `L`/`Leave`.
-
-**Text on screen:**
-- Tab buttons: `Teacher Attendance`, `Class-wise Summary`, `Student Attendance`
-- Loading and error: `Loading attendance...`, `Unable to load attendance: {message}`
-- Teacher view: `Total Faculty`, `Present`, `Absent`, `Not Marked`, `Faculty Attendance`, `Mark attendance for all teachers · {long date en-IN}`, `All Present`, `All Absent`, `Save Attendance`, `Saving...`
-- Table headers: `Photo`, `Emp ID`, `Teacher Name`, `Department`, `Status`, `Action`
-- Row buttons: `Mark Absent`, `Mark Present`
-- Empty state: `No teachers found in the database.` / `Add teacher accounts to see them here.`
-- Class summary: `Total Present`, `On Leave/Absent`, `Late arrivals`, `Class-wise Report`, headers `Class`, `Total Students`, `Present`, `Absent`, `Percentage`
-- Student view: `{n} students`, `Back to Classes`, `Student Attendance`, `Currently viewing records for Class {selectedClass}`, headers `Photo`, `Roll No`, `Student Name`, `Status`, `Action`
-- Save messages: `✓ Saved {n} student records`, `✓ Saved {n} teacher records`, `Failed to save. Try again.`
-
----
-
-## 7. Timetable (tab `schedule`) – `ScheduleManager.tsx`
-
-**Route/section:** `/teacher-dashboard`, tab `schedule`.
-
-**Who can access:** Teacher portal users.
-
-**Purpose:** Show a weekly timetable grid.
-
-**Functions:**
-- **Static/mock data.** No API call. Hardcoded `timetable` entries:
-
-| Day | Slot | Subject | Class |
-|---|---|---|---|
-| Mon | 09–10 AM | Mathematics | 10-A |
-| Tue | 10–11 AM | Physics | 11-C |
-| Wed | 08–09 AM | Science | 9-B |
-| Thu | 11 AM–12 PM | Calculus | 12-B |
-| Fri | 09–10 AM | Math Lab | 10-A |
-
-- Days: Mon–Sat. Hours: 08 AM to 02 PM, one row per hour.
-- Previous-week and next-week arrow buttons: no handlers.
-- `PDF` button: no handler.
-- Empty slots show a dashed cell. Filled slots show subject and class, with a hover scale effect.
-
-**Text on screen:**
-- `Weekly Timetable`, `Academic Session 2026-27`, `This Week`, `PDF`
-- Column headers: `Time`, `Mon`, `Tue`, `Wed`, `Thu`, `Fri`, `Sat`
-- Row labels: `08 AM`, `09 AM`, `10 AM`, `11 AM`, `12 PM`, `01 PM`, `02 PM`
-- Cell text: the subject and class values from the table above
-
----
-
-## 8. Calendar (tab `calendar`) – shared `CalendarPage`
-
-**Route/section:** `/teacher-dashboard`, tab `calendar`.
-
-**Who can access:** Everyone sees the calendar. Adding events is limited by `isAdmin = session.user.role === "admin"`, so teachers see no add button. A teacher can still click an event, which opens the modal with edit and delete controls (see below).
-
-**Purpose:** Month view of school events.
-
-**Functions:**
-- **Static/local data.** No API call. Events are held in local state from `INITIAL_EVENTS`:
-  - `Mid-Term Examination` (2026-05-15, 09:00 AM, exam, Block A & B)
-  - `Annual Sports Meet` (2026-05-22, 08:30 AM, event, School Ground)
-  - `Labor Day Holiday` (2026-05-01, Full Day, holiday)
-  - `Parent Teacher Meeting` (2026-05-28, 10:00 AM, academic, Auditorium)
-- The initial month is May 2026. The previous and next month arrow buttons change the month.
-- `ADD EVENT` (admin only, hidden below `md`) opens the create modal.
-- Clicking an event chip opens the modal for editing, for any role. In the modal, `Update Event` / `Create Event` saves to local state only. `Delete` asks `confirm("Delete this event?")` and then removes the event from local state. Nothing is persisted.
-- Modal fields: Event Title (text), Date (date), Time (text), Event Category (buttons `academic`, `holiday`, `exam`, `event`), Location. The `description` field exists in state but has no input.
-- The `Next Events` panel lists up to 4 events on or after 2026-05-01, sorted by date.
-- The legend and today highlight are display only.
-
-**Text on screen:**
-- `School Schedule`, `Academic events, exams and holidays for the current year.`
-- `{Month} {Year}`, `ADD EVENT`
-- Weekday headers: `Sunday` to `Saturday` (3-letter on mobile)
-- `Next Events`, `Academic Focus`
-- Legend: `Academic`, `Holiday`, `Exam`, `Event`; `SNS ACADEMY`
-- Modal: `Edit Event` / `Create New Event`; labels `Event Title`, `Date`, `Time`, `Event Category`, `Location`
-- Placeholders: `E.g. Sports Day`, `10:00 AM`, `E.g. Auditorium`
-- Category buttons: `academic`, `holiday`, `exam`, `event` (shown in capitals via CSS)
-- Buttons: `Delete`, `Update Event`, `Create Event`
-- Confirm dialog: `Delete this event?`
-
----
-
-## 9. Students (tab `classes`) – `ClassesSubjects.tsx`
-
-**Route/section:** `/teacher-dashboard`, tab `classes` (sidebar label `Students`, bottom-nav icon Users).
-
-**Who can access:** Teacher portal users.
-
-**Purpose:** List the classes the teacher handles, with an expandable action panel per class.
-
-**Functions:**
-- **Static/mock data.** No API call. Hardcoded classes:
-  - `Grade 10-A` / `Mathematics & Science` / 42 students / `Class Teacher`
-  - `Grade 11-C` / `Physics` / 38 / `Subject Teacher`
-  - `Grade 12-B` / `Advanced Calculus` / 35 / `Subject Teacher`
-- Clicking a class card toggles it open or closed (accordion; only one open at a time; the first is open initially).
-- Expanded panel: four buttons (`Attendance`, `Marks Entry`, `Insights`, `Contact`). None has a handler.
-- The `MoreVertical` button next to the heading has no handler.
-
-**Text on screen:**
-- `Classes & Subjects`
-- Card: title, subtitle, badge (`Class Teacher` or `Subject Teacher`), `{n} Students`
-- Action buttons: `Attendance`, `Marks Entry`, `Insights`, `Contact`
-
----
-
-## 10. Results (tab `results`) – shared `ResultsPage`
-
-**Route/section:** `/teacher-dashboard`, tab `results`.
-
-**Who can access:** `POST /exams/results/bulk` is `@Roles('admin', 'teacher')`. The class list comes from `GET /users`, which is `@Roles('admin')` in the backend, so for a teacher this call is expected to fail. The page would then show no classes (error is only logged). This is inferred from the backend decorator.
-
-**Purpose:** A 3-step flow to select a class, enter marks and publish results.
-
-**Functions:**
-- On mount, **`GET /users`** (`getAllUsers`). It keeps users with `role === 'parent'` that have `studentProfile.class`. It groups them into `Class {class}{section}` entries with a student count.
-- Header shows a three-segment progress bar.
-- Step 1: pick a class tile. This sets up the marks rows and goes to step 2. A spinner shows while loading.
-- Step 2:
-  - Term dropdown with options `Periodic I`, `Cycle II`, `Term Exam` (default), `Annual`.
-  - Table of text inputs for Mathematics, Science and English. `Total` is the sum, or `—` if it is zero.
-  - `Back` returns to step 1.
-  - `Save Draft` has no handler.
-  - `Publish Results` calls **`POST /exams/results/bulk`** with `{class, section, term, academicYear (currentYear-nextYear), students: [{studentId (profile id), name, subjects: [{subject, internal: 0, exam, total}]}]}`. Only students with at least one mark are sent, and only filled subjects are sent. On success it goes to step 3. On failure it shows `publishError`.
-  - Warning panel at the bottom (step 2 only).
-- Step 3: `Process Another Class` resets to step 1. `Generate Report Cards` has no handler.
-
-**Text on screen:**
-- `Result Management`, `Session 2024-25 • Term 1`
-- Step 1: `Select Class`, `Choose the class to begin mark entry for the current term.`, tile text `Class {n}{section}` and `{n} Student(s)`
-- Empty state: `No classes found. Add students via Admission first.`
-- Step 2: `Entering Marks for {selectedClass}`, headers `Student Name`, `Mathematics`, `Science`, `English`, `Total`
-- Buttons: `Back`, `Save Draft`, `Publish Results`, `Publishing...`
-- Error fallback: `Failed to publish results.`
-- Warning: `Attention: Publishing results is an irreversible action. Ensure all marks have been cross-verified against the physical answer scripts before final submission.`
-- Step 3: `Results Published`, `Term 1 results for {selectedClass} have been sent to all students and parents.`, buttons `Process Another Class`, `Generate Report Cards`
-
----
-
-## 11. Transport (tab `transport`) – shared `TransportPage`
-
-**Route/section:** `/teacher-dashboard`, tab `transport`.
-
-**Who can access:** Teacher portal users. The manifest modal calls `GET /users`, which the backend restricts to `admin`, so for a teacher it is expected to fail (the error is only logged).
-
-**Purpose:** View school bus routes with a mock live-tracking map, and open a student-to-bus assignment list.
-
-**Functions:**
-- **Mostly static/mock.** Routes are hardcoded:
-  - `R-101` North Zone Circuit (Somnath P., On Route, 42)
-  - `R-102` South City Express (Karan S., On Route, 38)
-  - `R-103` East Metro Link (Vikram R., Delayed, 45)
-  - `R-104` West Hills Path (Deepak M., Idle, 32)
-- Route buttons select a route. The bus marker label shows `{id} • {driver}`, and `Students On Board` shows the route's student count.
-- `+ Add Route`, `Broadcast to Route`, `Update Stops`, `Daily Log`: no handlers.
-- The map, speed `42 km/h`, ETA `4 mins` and the `Live Tracking Active` badge are fixed placeholders.
-- `Assign Students` opens the manifest modal. It calls **`GET /users`** and keeps users with role `parent` and status `active`. Each row has a select to pick a bus (the options are `Unassigned` and `{id} - {name}`). The choice is kept in local state only.
-- `Save & Close` and the X button only close the modal. There is no save call.
-
-**Text on screen:**
-- `Active Routes`, `+ Add Route`, route names, ids and statuses (`On Route`, `Delayed`, `Idle`)
-- `Safety Alert`, `Route R-103 is currently 15 minutes behind schedule due to traffic congestion on MG Road. Auto-notifications sent to parents.`, `Broadcast to Route`
-- `Live Tracking Active`, `Current Speed` `42 km/h`, `Students On Board`, `ETA Next Stop` `4 mins`
-- Action cards: `Assign Students` / `Manage route manifest`; `Update Stops` / `Edit pick-up points`; `Daily Log` / `View trip compliance`
-- Modal: `Route Manifest`, `Assign transport-enrolled students to buses`, `Syncing Database...`, `Unassigned`, empty state `No Students Found` / `No active students found in the database.`, button `Save & Close`
-
----
-
-## 12. Reports (tab `tasks`) – shared `ReportsPage`
-
-**Route/section:** `/teacher-dashboard`, tab `tasks` (sidebar label `Reports`).
-
-**Who can access:** Teacher portal users.
-
-**Purpose:** A report centre UI.
-
-**Functions:**
-- **Static/mock.** No API call.
-- Four report cards, each with `Generate PDF`: `Monthly Attendance`, `Term Result Analysis`, `Fee Collection Status`, `Student Demographics`. The button sets a processing label for 2 seconds (`setTimeout`) and does nothing else. The Excel icon button beside it has no handler.
-- Recent Exports list is hardcoded: `May_Attendance_Final.pdf` (2.4 MB, Today, 10:15 AM), `Term1_Subject_Stats.xlsx` (1.1 MB, Yesterday), `New_Admissions_Q2.pdf` (4.8 MB, May 28). Download buttons have no handler.
-- `Verify Data Consistency` has no handler.
-
-**Text on screen:**
-- Card descriptions: `Summary of student/staff presence by grade.`, `Performance breakdown by subject and class.`, `Tracking paid, pending, and overdue fees.`, `Distribution of students by gender and area.`
-- Buttons: `Generate PDF`, `Processing...`
-- `Recent Exports`
-- `System Status`, `All data nodes are synchronized. Academic reports reflect the latest marks published as of 12:00 PM today.`, `Verify Data Consistency`
-
----
-
-## 13. Chat (tab `communication`) – shared `ChatPage`
-
-**Route/section:** `/teacher-dashboard`, tab `communication`. The bottom nav also lists it.
-
-**Who can access:** Teacher portal users. Role `parent` sees a read-only version.
-
-**Purpose:** Group messaging: list groups, read and send messages, create groups, add members.
-
-**Functions:**
-- On mount: **`GET /messaging/groups`**. On selecting a group: **`GET /messaging/messages/{groupId}`**.
-- Top tab buttons: `Messages` (active look, no-op) and `Announcements` (shown for non-parents; no-op).
-- Search box filters the group list by name on the client.
-- Group header click opens the Group info slide-over. The `DotsThreeVertical` button has no handler.
-- Send: the Enter key or the send button calls **`POST /messaging/send`** with `{groupId, text}` (via `apiSendMessage`). Then it clears the input and reloads messages. The send button is disabled when the input is empty. Send failures are logged only.
-- Paperclip file upload: shows a local `📎 Uploading {name}…` message, calls `uploadChatFile` (Supabase storage), then sends `📷 [Image] {url}` or `📎 [File] {name} — {url}` through `/messaging/send`. On failure it shows `alert("Upload failed: {msg}")`.
-- Group info slide-over:
-  - Edit (pencil, non-parents): opens the Create Group modal pre-filled. Note that confirming it calls `createGroup`, so it creates a new group instead of editing.
-  - `Add` / `Add members` (non-parents): load `GET /users` and open the Add Members modal. This endpoint is admin-only in the backend, so for a teacher it is expected to fail and `fetchError` is set. That error is not displayed in the modal.
-  - Choosing a user calls **`POST /messaging/groups/{groupId}/members`** (body `{userId}`) and shows `alert("Member added successfully")` or `alert("Failed to add member")`.
-  - Member list with a `YOU` tag and the role.
-  - The `Search` button has no handler.
-- Create Group modal: **`POST /messaging/groups`** with `{name, description}`. The button is disabled when the name is empty.
-- Parents (`role === "parent"`): input is replaced by a read-only note, and group creation, editing and member adding are hidden.
-
-**Text on screen:**
-- Tabs: `Messages`, `Announcements`
-- Search placeholder: `Search...`
-- Empty list: `No conversations found`
-- Row default last message: `Select to view messages` and time `Now`
-- Empty chat panel: `Your Messages`, `Select a conversation from the sidebar to start messaging`
-- Conversation header: group name and `Online`
-- Empty messages: `No messages yet. Start the conversation!`
-- Input placeholder: `Type a message...`
-- Parent read-only note: `Messaging is restricted to read-only for students/parents.`
-- Group info: `Group info`, `Group · {n} members`, `Add`, `Search`, `Description`, default description `Welcome to the group.`, `{n} members`, `Add members`, `YOU`
-- Create modal: `Create Group`, `Setup a new communication channel`, labels `Group Name`, `Description (Optional)`, placeholders `Enter group name...`, `What's this group about?`, buttons `Cancel`, `Create Group`
-- Add Members modal: `Add Members`, `To {groupName}`, `Done`
-- Alerts: `Member added successfully`, `Failed to add member`, `Upload failed: {msg}`
-- Error strings kept in state: `Failed to load directory`, `Failed to create group`
-
----
-
-## 14. Settings (tab `settings`) – shared `SettingsPage`
-
-**Route/section:** `/teacher-dashboard`, tab `settings`.
-
-**Who can access:** `GET /settings` has no role restriction in the backend. `PATCH /settings` and the promotion endpoints are `@Roles('admin')`. A teacher can open the page and view data, but saves and promotion calls are expected to fail. This is inferred from the backend decorators.
-
-**Purpose:** A global-settings screen written for administrators, with seven sub-tabs.
-
-**Functions:**
-- On mount: **`GET /settings`**. It fills the General tab from `institution`: name, academicYear, timezone, contactEmail, contactPhone, address. On failure it shows `Could not load settings from server.`
-- Sub-tab buttons on the left: General, Security, Faculty Access, Notifications, Appearance, Data Management, Academic Session.
-- **General:** text inputs and an academic-year select (`2024-2025`, `2025-2026`, `2026-2027`).
-- **Security:** two toggles (MFA, strong passwords) and two number inputs (password expiry, session timeout). Local state only.
-- **Faculty Access:** eight toggle tiles (Users, Staff, Admission, Finance, Timetable, Broadcast, Reports, Exams). Local state only.
-- **Notifications:** five toggles. Local state only.
-- **Appearance:** two theme buttons (`Classic ERP`, `Modern Control`). Clicking one writes `localStorage["sns_theme"]` and reloads the page.
-- **Data Management:** a placeholder panel.
-- **Academic Session:**
-  - It loads **`GET /settings/promotion-preview`** and **`GET /settings/promotion-history`** when the tab opens.
-  - A New Academic Year input, a per-student status select, `Select All Promote`, `Execute Promotion` and a two-step confirm.
-  - `Yes, Promote` calls **`POST /settings/promote`**.
-  - `Rollback` per batch calls **`POST /settings/promote-rollback`** with `{batchId}`.
-- Footer `Save Settings`:
-  - On the General tab it calls **`PATCH /settings`** with `{name, academicYear, timezone, contactEmail, contactPhone, address}`.
-  - On every other tab it only fakes a save with an 800 ms timer and shows the success message.
-  - On failure it sets `Failed to save settings.`
-
-**Text on screen:**
-- Sub-tabs (label / description):
-  - `General` / `Institution & academic info`
-  - `Security` / `Authentication & access`
-  - `Faculty Access` / `Teacher portal permissions`
-  - `Notifications` / `Alerts & messaging`
-  - `Appearance` / `Theme & branding`
-  - `Data Management` / `Backups & exports`
-  - `Academic Session` / `Promotion & year-end`
-- General: `Institution Profile`, `Update the core details of your educational institution.`, labels `Institution Name`, `Academic Year`, `Timezone`, `Contact Email`, `Contact Phone`, `Address`
-- Security: `Security & Access`, `Configure multi-factor authentication and password policies.`, `Multi-Factor Authentication (MFA)` / `Require MFA for all administrative staff accounts.`, `Enforce Strong Passwords` / `Require 12+ chars, numbers, and special symbols.`, labels `Password Expiry (Days)`, `Session Timeout (Mins)`
-- Faculty: `Faculty Access Control`, `Define which modules are accessible globally to the Teacher role.`, tiles `Users`/`Directory Search`, `Staff`/`Colleague Info`, `Admission`/`Process Logs`, `Finance`/`Fee Status`, `Timetable`/`Master Schedules`, `Broadcast`/`Push Alerts`, `Reports`/`Academic Data`, `Exams`/`Marks & Control`, note `Note: These are global overrides. Individual teacher permissions set in the Staff module will still apply.`
-- Notifications: `Communication Preferences`, `Control automated messaging and notification channels.`, `Global Email Alerts`, `Global SMS Alerts`, `Automated Attendance Alerts`, `Automated Fee Reminders`, `Publish Exam Results` (each with its own description)
-- Appearance: `Interface Customization`, `Choose between our signature dashboard layouts.`, `Classic ERP` / `The balanced, card-based interface with orange accents.`, `Modern Control` / `Minimalist, high-contrast layout with advanced analytics.`, badge `Active Theme`
-- Data: `Database Management`, `This module is currently being provisioned for your tenant. Advanced data settings will be available shortly.`
-- Academic: `Academic Session & Promotion`, `Promote students to the next class at the end of the academic year. Student IDs remain permanent.`, `Current Academic Year`, `{n} active students`, `New Academic Year` (placeholder `2027-2028`), `Loading student data...`, `Promotion Preview`, `Select All Promote`, headers `Student ID`, `Name`, `From`, `To`, `Action`, options `✅ Promote`, `🔁 Retain (Failed)`, `↗️ Transferred`, `⛔ Discontinued`, `Graduated`, `Execute Promotion`, `Confirm promotion for {n} students?`, `This can be reversed using the rollback feature below.`, `Yes, Promote`, `Cancel`, `No active students found to promote.`, `Promotion History`, `Rolled Back`, `Rollback`, `Promotion failed. Please try again.`
-- Footer: `Settings saved successfully!`, `Unsaved changes will be lost.`, `Save Settings`, `Saving...`
-
----
-
-## 15. Profile (tab `profile`) – shared `ProfilePage`
-
-**Route/section:** `/teacher-dashboard`, tab `profile`. It opens from the top button in the sidebar.
-
-**Who can access:** Any logged-in portal user.
-
-**Purpose:** Show the user's profile data.
-
-**Functions:**
-- Initial values come from `useAuth().session.user` (name, email, phone, role, department, and `teacherProfile.employeeId` or `studentProfile.studentId`). No profile fetch is made.
-- The photo is stored locally. On load it reads `getProfilePhotoLocally(userId)`. The pencil button opens a file picker. `uploadAvatar(file, userId)` (Supabase) uploads the image, `saveProfilePhotoLocally` stores the URL, and failures show `alert("Photo upload failed: {msg}")`.
-- `Edit Profile` / `Save Changes` toggles the edit state. `Save Changes` only turns edit mode off. It does not call any API, so edits are lost on reload.
-- Name, Phone and Bio are editable while editing. The email input has no `onChange`, so it cannot actually be changed.
-- The `Two-Factor Enabled` badge is static text.
-
-**Text on screen:**
-- `My Profile` sections: `Employee ID`, `Department`
-- Right card: `Personal Information`, buttons `Edit Profile` / `Save Changes`
-- Labels: `Full Name`, `Email Address`, `Phone Number`, `Security Status`, `Professional Bio`
-- Badge: `Two-Factor Enabled`
-- Alert: `Photo upload failed: {msg}`
-- Profile image alt text: `Profile`
-
----
-
-## 16. Components in `components/teacher/` that are not mounted in the portal
-
-These three components exist but no tab renders them. `AssignmentsExams` and `LearningResources` are imported in `page.tsx` but not used in `renderContent`. `CommunicationHub` is not imported anywhere in the teacher page.
-
-### 16.1 AssignmentsExams (`AssignmentsExams.tsx`)
-
-**Route/section:** None (unreachable).
-
-**Who can access:** No one through the UI.
-
-**Purpose:** Card list of assignments and exams.
-
-**Functions:**
-- **Static/mock data**, no API. Items:
-  - `Algebra Worksheet` (Assignment, 10-A, Today, 32/42, Active)
-  - `Mid-term Physics Paper` (Exam, 11-C, May 05, 0/38, Upcoming)
-  - `Biology Lab Report` (Assignment, 9-B, Yesterday, 42/42, Completed)
-- Filter buttons `All`, `Assignments`, `Exams` set `filter`. The filter drops the trailing "s" to match the item type.
-- `Create New`, the more-options button, `View` and `Upload` have no handlers.
-
-**Text on screen:**
-- `Assignments & Exams`, `Create New`, `All`, `Assignments`, `Exams`
-- Card: title, `{class} • {type}`, `Date`, `Submissions`, buttons `View`, `Upload`
-
-### 16.2 LearningResources (`LearningResources.tsx`)
-
-**Route/section:** None (unreachable).
-
-**Who can access:** No one through the UI.
-
-**Purpose:** Grid of course files.
-
-**Functions:**
-- **Static/mock data**, no API. Files: `Algebra Basics.pdf` (2.4 MB, 2h ago), `Force & Motion.mp4` (45 MB, Yesterday), `Chemistry Lab.jpg` (1.2 MB, Apr 25), `Midterm Syllabus.docx` (850 KB, Apr 20).
-- The folder button, `Upload`, the per-file more-options button and the `Add Resource` tile have no handlers.
-
-**Text on screen:**
-- `Learning Resources`, `Manage your course materials and gallery`, `Upload`, `Add Resource`
-
-### 16.3 CommunicationHub (`CommunicationHub.tsx`)
-
-**Route/section:** None (unreachable). The `communication` tab uses the shared `ChatPage` instead.
-
-**Who can access:** No one through the UI.
-
-**Purpose:** Static messaging and announcements mock-up.
-
-**Functions:**
-- **Static/mock data**, no API. Tab buttons `Messages` and `Announcements` switch the right panel.
-- Chats are hardcoded: `Rahul S. (Parent)`, `Grade 10-A Group`, `Principal`. The right panel always shows `Rahul S. (Parent)` with `Online`.
-- The search input, send button, more button and `New Post` have no handlers.
-- Announcement posts are hardcoded: `Sports Day Rescheduled` (Apr 28, 2026, Urgent) and `Summer Vacation Dates` (Apr 25, 2026, Regular). Both use the same body text.
-
-**Text on screen:**
-- `Messages`, `Announcements`, `Search...`
-- Chats: `Rahul S. (Parent)` / `When is the next math test?` / `2m ago`; `Grade 10-A Group` / `Assignment uploaded` / `1h ago`; `Principal` / `Please check the circular` / `3h ago`
-- `Online`, `Select a conversation to start chatting`, `Type a message...`
-- `Announcements`, `New Post`, `Urgent`, `Regular`
-- Post body: `Please note that the upcoming sports day has been rescheduled to next week due to weather forecasts.`
-
+## How the teacher experience differs from admin
+
+- **Route:** `/dashboard`. `getDashboardRoute("teacher")` returns `/dashboard`, and `/teacher-dashboard` no longer exists (it 404s).
+- **Sidebar** (`components/dashboard/sidebar-nav.tsx`): `WORKSPACE` = Dashboard, Notifications, Attendance, Timetable, Homework, Calendar, Event Gallery. Teacher-only `My Profile` and `Substitution` sit under `TOOLS`, followed by the shared tools (Alumni, Results, Transport, Reports, Chat, Settings). The `MANAGEMENT` section and the `New Post` item are hidden for teachers.
+- **Dashboard home** (`components/dashboard/admin-dashboard.tsx`): teachers get live stats from `GET /dashboard/teacher` (school presence, next class, class attendance, celebrations) instead of the admin-only `GET /dashboard/overview`, and management-only cards (Recent Registrations, Pending Approvals) are hidden.
+- **Management routes** (`lib/role-access.ts` `isManagementRoute`: users, academics, staff, roles, admission, profile-requests, leaves, birthdays, substitutions) redirect teachers back to `/dashboard`.
+- **Directory data:** screens teachers open (home, chat, results, transport, alumni) read `GET /users/directory` (`getUsersDirectory()`), which never returns passwords. `GET /users` stays admin-only because it includes credentials.
+- **Attendance** (`components/dashboard/attendance-page.tsx`): teachers see only their own row in the faculty table and can save it. `POST /attendance/mark-teacher` accepts `teacher` and filters the payload to the caller's own employee id; "All Present" / "All Absent" stay admin-only.
+- **Substitution** (`components/dashboard/substitution-page.tsx`): rebuilt against the real API — the period cards come from `GET /timetable` (today's weekday, filtered to my `teacherId`), picking one loads `GET /substitutions/available`, and `POST /substitutions` files the request as me (the backend rejects filing for anyone else). The history panel shows only my requests.
+- **Notifications** (`notifications-page.tsx`): the broadcast wizard is management-only; teachers only see the history list.
+- **Settings** (`settings-page.tsx`): saving institution settings is management-only.
 
 ---
 

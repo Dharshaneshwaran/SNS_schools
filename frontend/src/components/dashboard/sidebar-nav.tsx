@@ -91,7 +91,10 @@ export function SidebarNav() {
         { label: "Timetable",     href: "/dashboard/timetable",      icon: <Calendar          size={16} weight="duotone" /> },
         { label: "Homework",      href: "/dashboard/homework",       icon: <BookOpen          size={16} weight="duotone" /> },
         { label: "Calendar",      href: "/dashboard/calendar",       icon: <CalendarCheck     size={16} weight="duotone" /> },
-        { label: "New Post",       href: "/dashboard/notice-post",     icon: <Plus   size={16} weight="bold"    />, highlight: true },
+        // Announcements can only be created by admin/leader.
+        ...(isTeacher ? [] : [
+          { label: "New Post", href: "/dashboard/notice-post", icon: <Plus size={16} weight="bold" />, highlight: true },
+        ]),
         { label: "Event Gallery",  href: "/dashboard/events-gallery",  icon: <Images size={16} weight="duotone" /> },
       ],
     },
@@ -113,7 +116,6 @@ export function SidebarNav() {
       title: "TOOLS",
       items: [
         ...(isTeacher ? [
-          { label: "Teacher Portal", href: "/teacher-dashboard",      icon: <ChalkboardTeacher size={16} weight="duotone" />, highlight: true },
           { label: "My Profile",     href: "/dashboard/profile",      icon: <UserCircle        size={16} weight="duotone" /> },
           { label: "Substitution",   href: "/dashboard/substitution", icon: <ArrowsLeftRight   size={16} weight="duotone" /> },
         ] : []),

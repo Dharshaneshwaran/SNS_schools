@@ -12,7 +12,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
-import { getAllUsers } from "../../services/users-service";
+import { getUsersDirectory } from "../../services/users-service";
 
 type StudentRecord = {
   dbId: string;
@@ -41,7 +41,7 @@ export function AlumniPage() {
     async function loadStudents() {
       try {
         setIsLoading(true);
-        const users = (await getAllUsers()) as any[];
+        const users = (await getUsersDirectory()) as any[];
 
         if (!isMounted) return;
 

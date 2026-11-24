@@ -30,10 +30,12 @@ import {
 } from "@phosphor-icons/react";
 import { useState, useEffect } from "react";
 import { AdminStatCard } from "./admin-stat-card";
-import { getAllUsers } from "../../services/users-service";
+import { getUsersDirectory } from "../../services/users-service";
 import {
   getDashboardOverview,
+  getTeacherDashboardOverview,
   DashboardOverview,
+  TeacherDashboardOverview,
   MonthlyChartEntry,
   RecentRegistration,
 } from "../../services/dashboard-service";
@@ -93,20 +95,24 @@ export function AdminDashboard() {
 export function ClassicDashboard({ session }: { session: any }) {
   const [users, setUsers] = useState<DashboardUser[]>([]);
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [teacherOverview, setTeacherOverview] = useState<TeacherDashboardOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [birthdays, setBirthdays] = useState<any[]>([]);
   const [anniversaries, setAnniversaries] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
 
   const firstName = session?.user?.name?.split(" ")[0] || "Admin";
+  // Teachers get their own live overview — /dashboard/overview is admin-only.
+  const isTeacher = session?.user?.role === "teacher";
 
   useEffect(() => {
     async function fetchData() {
       try {
-        const [usersResult, overviewResult] = await Promise.allSettled([
-          getAllUsers(),
-          getDashboardOverview(),
-        ]);
+        const requests: Promise<unknown>[] = [getUsersDirectory()];
+        if (!isTeacher) requests.push(getDashboardOverview());
+        else requests.push(getTeacherDashboardOverview());
+
+        const [usersResult, overviewResult] = await Promise.allSettled(requests);
         if (usersResult.status === "fulfilled") {
           const allUsers = usersResult.value as DashboardUser[];
           setUsers(
@@ -151,7 +157,8 @@ export function ClassicDashboard({ session }: { session: any }) {
           setAnniversaries(annivs);
         }
         if (overviewResult.status === "fulfilled") {
-          setOverview(overviewResult.value);
+          if (isTeacher) setTeacherOverview(overviewResult.value as TeacherDashboardOverview);
+          else setOverview(overviewResult.value as DashboardOverview);
         }
       } catch (err) {
         console.error("Failed to fetch dashboard data", err);
@@ -160,7 +167,7 @@ export function ClassicDashboard({ session }: { session: any }) {
       }
     }
     fetchData();
-  }, []);
+  }, [isTeacher]);
 
   const filteredUsers = users.filter(
     (u) =>
@@ -168,39 +175,92 @@ export function ClassicDashboard({ session }: { session: any }) {
       u.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const stats = [
-    {
-      label: overview?.stats[0]?.label || "Total Students",
-      value: isLoading ? "..." : overview?.stats[0]?.value || users.length.toString(),
-      change: "Live",
-      icon: <Users size={24} />,
-      color: "#FF7F50",
-      href: "/dashboard/users",
-    },
-    {
-      label: overview?.stats[1]?.label || "Active Staff",
-      value: isLoading ? "..." : overview?.stats[1]?.value || "0",
-      change: "Live",
-      icon: <UserSquare size={24} />,
-      color: "#4f46e5",
-      href: "/dashboard/staff",
-    },
-    {
-      label: overview?.stats[3]?.label || "Unread Notifications",
-      value: isLoading ? "..." : overview?.stats[3]?.value || "0",
-      change: "Live",
-      icon: <Bell size={24} />,
-      color: "#10b981",
-      href: "/dashboard/notifications",
-    },
-    {
-      label: "New This Week",
-      value: isLoading ? "..." : overview?.newUsersThisWeek?.toString() || "0",
-      change: "Live",
-      icon: <Sparkle size={24} />,
-      color: "#f59e0b",
-    },
-  ];
+  const stats = isTeacher
+    ? [
+        {
+          label: "Present Today",
+          value: isLoading ? "..." : String(teacherOverview?.schoolPresence.present ?? 0),
+          change: `${teacherOverview?.schoolPresence.absent ?? 0} absent`,
+          icon: <Users size={24} />,
+          color: "#FF7F50",
+          href: "/dashboard/attendance",
+        },
+        {
+          label: "Next Class",
+          value: isLoading ? "..." : teacherOverview?.upcomingClass?.time || "—",
+          change: teacherOverview?.upcomingClass?.subject || "Free today",
+          icon: <Calendar size={24} />,
+          color: "#4f46e5",
+          href: "/dashboard/timetable",
+        },
+        {
+          label: "Class Attendance",
+          value: isLoading ? "..." : `${teacherOverview?.classAttendance.percentage ?? 0}%`,
+          change: teacherOverview?.classAttendance.grade || "Not marked",
+          icon: <CheckCircle size={24} />,
+          color: "#10b981",
+          href: "/dashboard/attendance",
+        },
+        {
+          label: "Celebrations",
+          value: isLoading ? "..." : String(birthdays.length),
+          change: birthdays.length ? "Today" : "None today",
+          icon: <Cake size={24} />,
+          color: "#f59e0b",
+          href: "/dashboard/calendar",
+        },
+      ]
+    : [
+        {
+          label: overview?.stats[0]?.label || "Total Students",
+          value: isLoading ? "..." : overview?.stats[0]?.value || users.length.toString(),
+          change: "Live",
+          icon: <Users size={24} />,
+          color: "#FF7F50",
+          href: "/dashboard/users",
+        },
+        {
+          label: overview?.stats[1]?.label || "Active Staff",
+          value: isLoading ? "..." : overview?.stats[1]?.value || "0",
+          change: "Live",
+          icon: <UserSquare size={24} />,
+          color: "#4f46e5",
+          href: "/dashboard/staff",
+        },
+        {
+          label: overview?.stats[3]?.label || "Unread Notifications",
+          value: isLoading ? "..." : overview?.stats[3]?.value || "0",
+          change: "Live",
+          icon: <Bell size={24} />,
+          color: "#10b981",
+          href: "/dashboard/notifications",
+        },
+        {
+          label: "New This Week",
+          value: isLoading ? "..." : overview?.newUsersThisWeek?.toString() || "0",
+          change: "Live",
+          icon: <Sparkle size={24} />,
+          color: "#f59e0b",
+        },
+      ];
+
+  const quickActions = isTeacher
+    ? [
+        { icon: UserList,          label: "Attendance", desc: "Mark & review",  href: "/dashboard/attendance", color: "#FF7F50" },
+        { icon: Calendar,          label: "Timetable",  desc: "My schedule",    href: "/dashboard/timetable",  color: "#4f46e5" },
+        { icon: GraduationCap,     label: "Results",    desc: "Publish marks",  href: "/dashboard/results",    color: "#f59e0b" },
+        { icon: FileText,          label: "Reports",    desc: "Generate data",  href: "/dashboard/reports",    color: "#8b5cf6" },
+        { icon: ChatCircleDots,    label: "Chat",       desc: "Direct messaging", href: "/dashboard/chat",     color: "#ec4899" },
+        { icon: Bell,              label: "Notices",    desc: "Announcements",  href: "/dashboard/notifications", color: "#10b981" },
+      ]
+    : QUICK_ACTIONS;
+
+  const modules = isTeacher
+    ? ALL_MODULES.filter(
+        (mod) =>
+          !["/dashboard/users", "/dashboard/admission", "/dashboard/staff"].includes(mod.href),
+      )
+    : ALL_MODULES;
 
   return (
     <div className="flex flex-col gap-8 pb-12">
@@ -238,7 +298,7 @@ export function ClassicDashboard({ session }: { session: any }) {
               <h3 className="text-lg font-bold text-slate-900">Quick Actions</h3>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {QUICK_ACTIONS.map((action, i) => {
+              {quickActions.map((action, i) => {
                 const Icon = action.icon;
                 return (
                   <Link key={i} href={action.href}>
@@ -279,7 +339,7 @@ export function ClassicDashboard({ session }: { session: any }) {
               <h3 className="text-lg font-bold text-slate-900">System Modules</h3>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-              {ALL_MODULES.map((mod, i) => {
+              {modules.map((mod, i) => {
                 const Icon = mod.icon;
                 return (
                   <Link key={i} href={mod.href}>
@@ -457,7 +517,8 @@ export function ClassicDashboard({ session }: { session: any }) {
         {/* ── Right Column ── */}
         <div className="lg:col-span-4 flex flex-col gap-8">
 
-          {/* Recent Registrations */}
+          {/* Recent Registrations (management only) */}
+          {!isTeacher && (
           <motion.div
             initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
@@ -492,6 +553,7 @@ export function ClassicDashboard({ session }: { session: any }) {
               </button>
             </Link>
           </motion.div>
+          )}
 
           {/* Birthdays */}
           <motion.div
@@ -552,6 +614,8 @@ export function ClassicDashboard({ session }: { session: any }) {
               )}
             </div>
           </motion.div>
+          {/* Pending Approvals (management only) */}
+          {!isTeacher && (
           <motion.div
             initial={{ opacity: 0, x: 16 }}
             animate={{ opacity: 1, x: 0 }}
@@ -566,6 +630,7 @@ export function ClassicDashboard({ session }: { session: any }) {
             <PendingItem label="5 New Admissions"  type="Students"   color="#FF7F50" href="/dashboard/admission" />
             <PendingItem label="2 Staff Changes"   type="Management" color="#4f46e5" href="/dashboard/staff" />
           </motion.div>
+          )}
 
           {/* System Pulse */}
           <motion.div

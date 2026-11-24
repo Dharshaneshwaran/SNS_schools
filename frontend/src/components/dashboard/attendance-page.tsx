@@ -38,8 +38,15 @@ export function AttendancePage() {
     if (data?.rules) setRulesDraft({ ...data.rules });
   }, [data?.rules]);
 
-  // The backend only lets `admin` write rules; everyone else sees them read-only.
+  // Backend only lets `admin` write rules; everyone else sees them read-only.
   const canEditRules = session?.user.role === "admin";
+
+  // Teachers may record their own attendance only (backend enforces this too).
+  const myEmpId = session?.user.teacherProfile?.employeeId;
+  const canMarkAllTeachers = session?.user.role === "admin";
+  const teacherRows = (data?.teachers ?? []).filter((t) =>
+    canMarkAllTeachers ? true : Boolean(myEmpId) && t.empId === myEmpId,
+  );
 
   const RULE_FIELDS = [
     { key: "lateAfterMinutes", label: "Late arrival after", suffix: "minutes", min: 0, max: 180,
@@ -154,9 +161,9 @@ export function AttendancePage() {
   };
 
   const handleSaveTeacherAttendance = async () => {
-    if (!data?.teachers || !session?.accessToken) return;
+    if (!teacherRows.length || !session?.accessToken) return;
     const today = new Date().toISOString().split('T')[0];
-    const records = data.teachers.map(t => ({
+    const records = teacherRows.map(t => ({
       teacherId: t.empId,
       status: localAttendance[TEACHER_KEY]?.[t.empId] || t.status || "Present",
       department: t.department,
@@ -259,7 +266,11 @@ export function AttendancePage() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-2">
                 <div>
                   <h3 className="text-xl font-black text-slate-900 tracking-tight">Faculty Attendance</h3>
-                  <p className="text-xs text-slate-500 font-medium">Mark attendance for all teachers · {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                  <p className="text-xs text-slate-500 font-medium">
+                    {canMarkAllTeachers
+                      ? `Mark attendance for all teachers · ${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}`
+                      : `Mark your own attendance · ${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}`}
+                  </p>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   {/* Live counters */}
@@ -276,14 +287,18 @@ export function AttendancePage() {
 
                   {saveMsg && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl">{saveMsg}</span>}
 
+                  {canMarkAllTeachers && (
                   <button onClick={markAllTeachersPresent}
                     className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-500/25 hover:bg-emerald-600 transition-all active:scale-95">
                     <CheckSquare size={16} weight="bold" /> All Present
                   </button>
+                  )}
+                  {canMarkAllTeachers && (
                   <button onClick={markAllTeachersAbsent}
                     className="flex items-center gap-2 px-4 py-2.5 bg-rose-500 text-white rounded-2xl font-bold text-sm shadow-lg shadow-rose-500/25 hover:bg-rose-600 transition-all active:scale-95">
                     <XCircle size={16} weight="bold" /> All Absent
                   </button>
+                  )}
                   <button onClick={handleSaveTeacherAttendance} disabled={saving}
                     className="flex items-center gap-2 px-5 py-2.5 bg-[#FF7F50] text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#FF7F50]/25 hover:bg-[#e66a3e] transition-all disabled:opacity-60">
                     {saving ? <SpinnerGap size={16} className="animate-spin" /> : <FloppyDisk size={16} weight="bold" />}
@@ -293,10 +308,10 @@ export function AttendancePage() {
               </div>
 
               {/* Teacher table */}
-              {data.teachers && data.teachers.length > 0 ? (
+              {teacherRows.length > 0 ? (
                 <DataTable
                   columns={["Photo", "Emp ID", "Teacher Name", "Department", "Status", "Action"]}
-                  rows={data.teachers.map((teacher) => {
+                  rows={teacherRows.map((teacher) => {
                     const currentStatus = localAttendance[TEACHER_KEY]?.[teacher.empId] || teacher.status;
                     return [
                       <div key={`photo-${teacher.id}`} className="h-10 w-10 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
@@ -333,8 +348,12 @@ export function AttendancePage() {
               ) : (
                 <div className="text-center py-16">
                   <Users size={48} weight="duotone" className="mx-auto text-slate-300 mb-4" />
-                  <p className="text-slate-400 font-bold text-sm">No teachers found in the database.</p>
-                  <p className="text-slate-300 text-xs mt-1">Add teacher accounts to see them here.</p>
+                  <p className="text-slate-400 font-bold text-sm">
+                    {canMarkAllTeachers ? "No teachers found in the database." : "Your attendance record was not found."}
+                  </p>
+                  <p className="text-slate-300 text-xs mt-1">
+                    {canMarkAllTeachers ? "Add teacher accounts to see them here." : "Ask the admin to add your faculty profile."}
+                  </p>
                 </div>
               )}
             </div>

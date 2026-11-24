@@ -17,20 +17,19 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (session?.user.role === "teacher") {
-      router.replace("/teacher-dashboard");
-    } else if (session?.user.role === "parent") {
+    // Teachers now use the main console (admin UI); only parents have their own portal.
+    if (session?.user.role === "parent") {
       router.replace("/parent-dashboard");
     }
   }, [session, router]);
 
-  const isManagementRole =
-    session?.user.role === "admin" ||
-    session?.user.role === "leader" ||
-    session?.user.role === "principal" ||
-    session?.user.role === "coordinator";
+  const isParent = session?.user.role === "parent";
 
-  if (isManagementRole) {
+  if (isParent) {
+    return <div className="flex items-center justify-center min-h-screen">Redirecting...</div>;
+  }
+
+  if (session) {
     if (theme === "modern") return <ModernDashboard />;
     return <AdminDashboard />;
   }

@@ -34,6 +34,21 @@ export function getAllUsers(): Promise<any[]> {
   });
 }
 
+/**
+ * Staff directory (same data, no credentials). Available to teachers too —
+ * use this on any screen teachers can open (chat, results, transport, alumni,
+ * dashboard home). getAllUsers() stays admin-only.
+ */
+export function getUsersDirectory(): Promise<any[]> {
+  return apiRequest<any[]>("/users/directory", {
+    headers: {
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      "Pragma": "no-cache",
+      "Expires": "0",
+    },
+  });
+}
+
 export function deleteUser(id: string) {
   return apiRequest(`/users/${id}`, {
     method: "DELETE",

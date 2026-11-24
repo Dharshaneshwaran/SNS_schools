@@ -18,6 +18,28 @@ export class UsersController {
     return this.usersService.getClasses();
   }
 
+  /**
+   * Staff directory (chat, results, transport, alumni, home widgets).
+   * Same shape as findAll but never includes credentials, so teachers can
+   * use it too — /users stays admin-only because it returns passwords.
+   */
+  @Get('directory')
+  @Roles('admin', 'leader', 'teacher', 'principal', 'coordinator')
+  async findDirectory() {
+    try {
+      return await this.usersService.findDirectory();
+    } catch (error) {
+      console.error('Failed to fetch user directory:', error);
+      throw new HttpException(
+        {
+          message: 'Failed to load user directory',
+          error: error instanceof Error ? error.message : 'Unknown error',
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+  }
+
   @Get()
   @Roles('admin')
   async findAll() {

@@ -15,7 +15,7 @@ import {
   UserCircle
 } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
-import { getAllUsers } from "../../services/users-service";
+import { getUsersDirectory } from "../../services/users-service";
 
 const routes = [
   { id: "R-101", name: "North Zone Circuit", driver: "Somnath P.", status: "On Route", students: 42, color: "#FF7F50" },
@@ -34,7 +34,7 @@ export function TransportPage() {
     setShowManifestModal(true);
     setIsLoadingUsers(true);
     try {
-      const data = await getAllUsers() as any[];
+      const data = await getUsersDirectory() as any[];
       // Show all active students — bus assignment is managed here
       const mapped = data
         .filter((u: any) => u.role === 'parent' && u.status === 'active')

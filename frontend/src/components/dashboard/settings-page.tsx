@@ -31,6 +31,7 @@ import {
   GraduationCap,
 } from "@phosphor-icons/react";
 import { apiRequest } from "../../services/api-client";
+import { useAuth } from "../../hooks/use-auth";
 
 const TABS = [
   { id: "general", label: "General", icon: Building2, desc: "Institution & academic info" },
@@ -43,6 +44,13 @@ const TABS = [
 ];
 
 export function SettingsPage() {
+  const { session } = useAuth();
+  // Institution settings are written by admin only (backend PATCH /settings).
+  const canManageSettings =
+    session?.user.role === "admin" ||
+    session?.user.role === "leader" ||
+    session?.user.role === "principal" ||
+    session?.user.role === "coordinator";
   const [activeTab, setActiveTab] = useState("general");
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -183,6 +191,10 @@ export function SettingsPage() {
       // Other tabs are local-only for now
       setIsSaving(true);
       setTimeout(() => { setIsSaving(false); setShowSuccess(true); setTimeout(() => setShowSuccess(false), 3000); }, 800);
+      return;
+    }
+    if (!canManageSettings) {
+      setLoadError("Only administrators can change institution settings.");
       return;
     }
     setIsSaving(true);

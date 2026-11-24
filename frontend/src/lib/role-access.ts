@@ -15,8 +15,8 @@ export function canAccessWebDashboard(role: UserRole) {
 
 export function getDashboardRoute(role: UserRole): string {
   if (role === "parent") return "/parent-dashboard";
-  if (role === "teacher") return "/teacher-dashboard";
-  // Principal and coordinator run the school from the main console.
+  // Teachers share the main console (the same UI admins use) — the old
+  // mock teacher portal was removed.
   return "/dashboard";
 }
 
@@ -27,5 +27,24 @@ export function canManage(role: UserRole) {
     role === "leader" ||
     role === "principal" ||
     role === "coordinator"
+  );
+}
+
+/** Routes only management roles may open (teachers are redirected home). */
+const MANAGEMENT_ROUTES = [
+  "/dashboard/users",
+  "/dashboard/academics",
+  "/dashboard/staff",
+  "/dashboard/roles",
+  "/dashboard/admission",
+  "/dashboard/profile-requests",
+  "/dashboard/leaves",
+  "/dashboard/birthdays",
+  "/dashboard/substitutions",
+];
+
+export function isManagementRoute(pathname: string) {
+  return MANAGEMENT_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
 }

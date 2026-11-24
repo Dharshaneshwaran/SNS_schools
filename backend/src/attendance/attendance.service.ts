@@ -5,6 +5,16 @@ import { PrismaService } from '../prisma.service';
 export class AttendanceService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Employee id behind a user id (teachers mark their own attendance). */
+  async getEmployeeIdForUser(userId?: string) {
+    if (!userId) return null;
+    const profile = await this.prisma.teacherProfile.findUnique({
+      where: { userId },
+      select: { employeeId: true },
+    });
+    return profile?.employeeId ?? null;
+  }
+
   /** Statuses that count as a late arrival. */
   private static readonly LATE_STATUSES = ['L', 'Late', 'late'];
 
