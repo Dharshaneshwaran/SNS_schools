@@ -8,28 +8,31 @@ export function DataTable({
   rows: (string | React.ReactNode)[][];
 }) {
   return (
-    <div className="overflow-hidden rounded-[1.6rem] border border-[var(--border)] bg-white shadow-[0_18px_40px_rgba(15,23,42,0.06)]">
+    <div className="overflow-hidden rounded-2xl border border-[var(--fg-line)] bg-white">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-100">
-          <thead className="bg-slate-50">
+        <table className="min-w-full">
+          <thead className="border-b border-[var(--fg-line)] bg-[#F6F7F9]">
             <tr>
               {columns.map((column) => (
                 <th
                   key={column}
-                  className="px-5 py-4 text-left text-xs font-semibold uppercase tracking-[0.22em] text-slate-500"
+                  className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500"
                 >
                   {column}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
+              <tr
+                key={rowIndex}
+                className="border-b border-[var(--fg-line)] last:border-b-0"
+              >
                 {row.map((cell, cellIndex) => (
                   <td
                     key={cellIndex}
-                    className="px-5 py-4 text-sm text-slate-700 font-medium"
+                    className="px-4 py-3 text-[13px] text-slate-700"
                   >
                     {cell}
                   </td>

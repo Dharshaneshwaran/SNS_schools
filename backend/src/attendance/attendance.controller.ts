@@ -3,6 +3,7 @@ import { AttendanceService } from './attendance.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { FacultyPermission } from '../common/guards/faculty-access.guard';
 
 @Controller('attendance')
 @UseGuards(AuthGuard, RolesGuard)
@@ -12,6 +13,13 @@ export class AttendanceController {
   @Get()
   getAttendance() {
     return this.attendanceService.getAttendance();
+  }
+
+  /** The school's "Daily Summary Report": every class-section for a date. */
+  @Get('daily-summary')
+  @Roles('admin', 'leader', 'teacher')
+  getDailySummary(@Query('date') date: string) {
+    return this.attendanceService.getDailySummary(date);
   }
 
   @Get('student/:studentId')
@@ -44,6 +52,7 @@ export class AttendanceController {
 
   @Post('mark')
   @Roles('admin', 'teacher')
+  @FacultyPermission('markAttendance')
   markAttendance(
     @Body() body: {
       date: string;

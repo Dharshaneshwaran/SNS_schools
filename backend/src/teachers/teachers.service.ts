@@ -7,7 +7,8 @@ export class TeachersService {
 
   async getTeachers() {
     const teachers = await this.prisma.user.findMany({
-      where: { role: { in: ['teacher', 'admin', 'leader'] } },
+      // The "Unassigned (to be allotted)" account only holds timetable periods that have no teacher yet.
+      where: { role: { in: ['teacher', 'admin', 'leader'] }, NOT: { email: { startsWith: 'unassigned@' } } },
       include: { teacherProfile: true },
       orderBy: { name: 'asc' },
     });

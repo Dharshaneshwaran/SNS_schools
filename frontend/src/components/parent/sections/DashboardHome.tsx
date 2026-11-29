@@ -95,7 +95,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
       value: parentStats?.attendance.value || "…",
       sub: parentStats?.attendance.sub || "Calculating…",
       icon: Users,
-      color: "#FF7F50",
+      color: "#E8832A",
       onClick: () => onNavigate("attendance" as AcademicTab),
     },
     {
@@ -129,32 +129,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
 
       {/* ── Quick Action Cards Header ── */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <h3 style={{ fontSize: 11, fontWeight: 800, color: theme.textMuted, textTransform: "uppercase", letterSpacing: "0.05em" }}>Quick Actions</h3>
-        <div style={{ display: "flex", background: theme.isDark ? "rgba(255,255,255,0.05)" : "#F1F5F9", borderRadius: 8, padding: 3, gap: 2 }}>
-          {[1, 2, 3, 4].map(num => (
-            <button
-              key={num}
-              onClick={() => saveCols(num)}
-              style={{
-                width: 28,
-                height: 24,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 6,
-                border: "none",
-                fontSize: 10,
-                fontWeight: 800,
-                cursor: "pointer",
-                background: gridCols === num ? theme.primary : "transparent",
-                color: gridCols === num ? "#fff" : theme.textMuted,
-                transition: "0.2s"
-              }}
-            >
-              {num === 4 ? "Auto" : num}
-            </button>
-          ))}
-        </div>
+        <h3 style={{ fontSize: 11, fontWeight: 700, color: theme.textMuted, textTransform: "uppercase", letterSpacing: "0.05em" }}>Quick Actions</h3>
       </div>
 
       {/* ── Quick Action Cards ── */}
@@ -176,41 +151,23 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.08 }}
-              whileHover={{ y: -5, boxShadow: "0 24px 48px rgba(0,0,0,0.10)" }}
+              
               onClick={card.onClick}
               className="premium-card cursor-pointer relative overflow-hidden p-3.5 sm:p-5"
-              style={{ borderRadius: isMobile ? 20 : 32 }}
+              style={{ borderRadius: 16 }}
             >
-              {/* Background circle */}
-              <div
-                className="absolute rounded-full"
-                style={{
-                  top: isMobile ? -18 : -24,
-                  right: isMobile ? -18 : -24,
-                  width: isMobile ? 76 : 100,
-                  height: isMobile ? 76 : 100,
-                  background: `${card.color}10`,
-                }}
-              />
-              {/* Top accent bar */}
-              <div
-                className="absolute top-0 left-0 right-0 h-[3px]"
-                style={{ background: card.color }}
-              />
-
               <div className="flex items-start justify-between mb-3 sm:mb-5">
                 <div
                   className="flex items-center justify-center shrink-0"
                   style={{
-                    width: isMobile ? 40 : 52,
-                    height: isMobile ? 40 : 52,
-                    borderRadius: isMobile ? 13 : 16,
-                    background: `${card.color}18`,
-                    color: card.color,
-                    boxShadow: `0 6px 16px ${card.color}18`,
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    background: theme.isDark ? "rgba(232,131,42,0.16)" : "#FDEBD3",
+                    color: "#B8621A",
                   }}
                 >
-                  <Icon size={isMobile ? 22 : 28} weight="bold" />
+                  <Icon size={18} weight="regular" />
                 </div>
                 <div
                   className="flex items-center justify-center shrink-0"
@@ -241,8 +198,8 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
                 </p>
                 <h3
                   style={{
-                    fontSize: isMobile ? 21 : 26,
-                    fontWeight: 900,
+                    fontSize: isMobile ? 21 : 24,
+                    fontWeight: 700,
                     color: theme.text,
                     letterSpacing: "-0.02em",
                     lineHeight: 1.15,
@@ -251,7 +208,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
                 >
                   {card.value}
                 </h3>
-                <p style={{ fontSize: isMobile ? 10 : 11, color: card.color, fontWeight: 700 }}>{card.sub}</p>
+                <p style={{ fontSize: 11.5, color: theme.textMuted, fontWeight: 500 }}>{card.sub}</p>
               </div>
             </motion.div>
           );
@@ -276,15 +233,15 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-              <CalendarCheck size={isMobile ? 17 : 20} weight="bold" color={theme.primary} className="shrink-0" />
-              <h4 style={{ fontSize: isMobile ? 15 : 18, fontWeight: 800, color: theme.primary }}>
+              <CalendarCheck size={17} weight="regular" color={theme.textMuted} className="shrink-0" />
+              <h4 style={{ fontSize: 15, fontWeight: 700, color: theme.text }}>
                 Today&apos;s Schedule
               </h4>
             </div>
             <span
               style={{
                 fontSize: isMobile ? 10 : 11,
-                fontWeight: 800,
+                fontWeight: 700,
                 color: theme.textMuted,
                 background: theme.isDark ? "rgba(255,255,255,0.05)" : "#F1F5F9",
                 padding: isMobile ? "3px 8px" : "4px 10px",
@@ -293,7 +250,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
                 flexShrink: 0,
               }}
             >
-              April 20, 2026
+              {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
             </span>
           </div>
 
@@ -349,7 +306,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
                 <span
                   style={{
                     fontSize: 10,
-                    fontWeight: 800,
+                    fontWeight: 700,
                     flexShrink: 0,
                     color:
                       i === 0 ? theme.primary : theme.textMuted,
@@ -394,7 +351,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
             >
               <Info size={isMobile ? 17 : 20} weight="bold" />
             </span>
-            <h4 style={{ fontSize: isMobile ? 15 : 18, fontWeight: 800, color: theme.primary }}>Important Note</h4>
+            <h4 style={{ fontSize: 15, fontWeight: 700, color: theme.text }}>Important Note</h4>
           </div>
 
           <div
@@ -410,7 +367,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
               {latestAnnouncement ? latestAnnouncement.content : "No new announcements at this time. Stay tuned for school updates."}
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 6, color: theme.primary, cursor: "pointer" }}>
-              <span style={{ fontSize: 12, fontWeight: 800 }}>Read More</span>
+              <span style={{ fontSize: 12, fontWeight: 700 }}>Read More</span>
               <ArrowRight size={14} weight="bold" />
             </div>
           </div>
@@ -419,7 +376,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
             <p
               style={{
                 fontSize: 10,
-                fontWeight: 800,
+                fontWeight: 700,
                 color: theme.textMuted,
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
@@ -441,7 +398,7 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
               <span style={{ fontSize: isMobile ? 13 : 14, fontWeight: 700, color: theme.text, minWidth: 0 }}>
                 {nextHoliday ? nextHoliday.title : "No upcoming holidays"}
               </span>
-              <span style={{ fontSize: isMobile ? 12 : 13, fontWeight: 800, color: theme.primary, flexShrink: 0 }}>
+              <span style={{ fontSize: isMobile ? 12 : 13, fontWeight: 700, color: theme.primary, flexShrink: 0 }}>
                 {nextHoliday ? new Date(nextHoliday.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : "-"}
               </span>
             </div>

@@ -21,7 +21,7 @@ function timeAgo(value: string) {
 const TYPE_COLOR: Record<string, string> = {
   message: "#4f46e5",
   alert: "#EF4444",
-  info: "#FF7F50",
+  info: "#E8832A",
 };
 
 export default function NotificationsSection({ theme }: { theme: DashboardTheme }) {
@@ -76,31 +76,25 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
       animate={{ opacity: 1, y: 0 }}
       style={{ width: "100%", display: "flex", flexDirection: "column", gap: 20 }}
     >
-      {/* Header */}
-      <div style={{ marginBottom: 4 }}>
-        <h3 style={{ fontSize: 22, fontWeight: 800, color: theme.text, marginBottom: 4 }}>Notifications</h3>
-        <p style={{ fontSize: 14, color: theme.textMuted }}>Your alerts and school announcements.</p>
-      </div>
-
       {/* Tabs */}
-      <div style={{ display: "flex", gap: 8, background: theme.isDark ? "rgba(255,255,255,0.04)" : "#F1F5F9", borderRadius: 14, padding: 4 }}>
+      <div style={{ display: "flex", gap: 8, background: theme.isDark ? "rgba(255,255,255,0.04)" : "#E9ECEF", borderRadius: 10, padding: 3, alignSelf: "flex-start" }}>
         {(["personal", "announcements"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             style={{
-              flex: 1, padding: "10px 0", borderRadius: 10, border: "none", cursor: "pointer",
+              padding: "7px 16px", borderRadius: 8, border: "none", cursor: "pointer",
               fontWeight: 700, fontSize: 13, transition: "all 0.2s",
-              background: tab === t ? "#FF7F50" : "transparent",
-              color: tab === t ? "white" : theme.textMuted,
-              boxShadow: tab === t ? "0 4px 12px rgba(255,127,80,0.3)" : "none",
+              background: tab === t ? (theme.isDark ? "rgba(255,255,255,0.12)" : "#FFFFFF") : "transparent",
+              color: tab === t ? "#B8621A" : theme.textMuted,
+              boxShadow: tab === t ? "0 1px 2px rgba(16,24,40,0.06)" : "none",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
             }}
           >
             {t === "personal" ? <Bell size={14} weight="bold" /> : <Megaphone size={14} weight="bold" />}
             {t === "personal" ? "My Alerts" : "Announcements"}
             {t === "personal" && unreadPersonal > 0 && (
-              <span style={{ background: "white", color: "#FF7F50", borderRadius: 99, fontSize: 10, fontWeight: 900, padding: "1px 6px" }}>
+              <span style={{ background: "#E8832A", color: "white", borderRadius: 99, fontSize: 10, fontWeight: 700, padding: "1px 6px" }}>
                 {unreadPersonal}
               </span>
             )}
@@ -110,7 +104,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
 
       {loading ? (
         <div style={{ display: "flex", justifyContent: "center", padding: 48 }}>
-          <SpinnerGap size={36} className="animate-spin" color="#FF7F50" />
+          <SpinnerGap size={36} className="animate-spin" color="#E8832A" />
         </div>
       ) : (
         <AnimatePresence mode="wait">
@@ -120,7 +114,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
               {notifications.length === 0 ? (
                 <div className="premium-card" style={{ padding: "64px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
                   <CheckCircle size={56} weight="duotone" color={theme.textMuted} style={{ opacity: 0.3 }} />
-                  <p style={{ fontSize: 16, fontWeight: 800, color: theme.text }}>All caught up!</p>
+                  <p style={{ fontSize: 16, fontWeight: 700, color: theme.text }}>All caught up!</p>
                   <p style={{ fontSize: 13, color: theme.textMuted }}>No notifications yet.</p>
                 </div>
               ) : (
@@ -137,16 +131,16 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
                       display: "flex",
                       alignItems: "flex-start",
                       gap: 14,
-                      borderLeft: `3px solid ${TYPE_COLOR[n.type] ?? "#FF7F50"}`,
+                      borderLeft: `3px solid ${TYPE_COLOR[n.type] ?? "#E8832A"}`,
                       opacity: n.isRead ? 0.75 : 1,
                     }}
                   >
                     <div style={{
                       width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                      background: `${TYPE_COLOR[n.type] ?? "#FF7F50"}15`,
+                      background: `${TYPE_COLOR[n.type] ?? "#E8832A"}15`,
                       display: "flex", alignItems: "center", justifyContent: "center",
                     }}>
-                      <Bell size={20} weight="duotone" color={TYPE_COLOR[n.type] ?? "#FF7F50"} />
+                      <Bell size={20} weight="duotone" color={TYPE_COLOR[n.type] ?? "#E8832A"} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
@@ -178,7 +172,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
               {announcements.length === 0 ? (
                 <div className="premium-card" style={{ padding: "64px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
                   <Megaphone size={56} weight="duotone" color={theme.textMuted} style={{ opacity: 0.3 }} />
-                  <p style={{ fontSize: 16, fontWeight: 800, color: theme.text }}>No Announcements Yet</p>
+                  <p style={{ fontSize: 16, fontWeight: 700, color: theme.text }}>No Announcements Yet</p>
                   <p style={{ fontSize: 13, color: theme.textMuted }}>Admin posts will appear here.</p>
                 </div>
               ) : (
@@ -191,13 +185,13 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
                     className="premium-card"
                     style={{ padding: "24px", display: "flex", alignItems: "flex-start", gap: 20 }}
                   >
-                    <div style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(255,127,80,0.08)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <Megaphone size={28} color="#FF7F50" weight="duotone" />
+                    <div style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(232,131,42,0.08)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <Megaphone size={28} color="#E8832A" weight="duotone" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
                         <div style={{ minWidth: 0 }}>
-                          <p style={{ fontSize: 16, fontWeight: 800, color: theme.text, lineHeight: 1.4 }}>{a.title}</p>
+                          <p style={{ fontSize: 16, fontWeight: 700, color: theme.text, lineHeight: 1.4 }}>{a.title}</p>
                           <p style={{ fontSize: 12, fontWeight: 700, color: theme.textMuted, marginTop: 4 }}>
                             Posted by {a.author?.name ?? "Admin"}
                           </p>
@@ -207,7 +201,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
                         </span>
                       </div>
                       <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.7, color: theme.text }}>{a.content}</p>
-                      <span style={{ display: "inline-block", marginTop: 12, fontSize: 10, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "#FF7F50", background: "rgba(255,127,80,0.05)", padding: "4px 10px", borderRadius: 6 }}>
+                      <span style={{ display: "inline-block", marginTop: 12, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#E8832A", background: "rgba(232,131,42,0.05)", padding: "4px 10px", borderRadius: 6 }}>
                         {a.target}
                       </span>
                     </div>

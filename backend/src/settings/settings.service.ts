@@ -1,10 +1,17 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { randomUUID } from 'crypto';
+import { AuditService } from '../audit/audit.service';
+import { AppSettingsService } from './app-settings.service';
+import { CONFIG_SECTIONS, type ConfigSection } from './settings-defaults';
 
 @Injectable()
 export class SettingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly appSettings: AppSettingsService,
+    private readonly audit: AuditService,
+  ) {}
 
   private async ensureSettings() {
     let settings = await this.prisma.schoolSettings.findUnique({
@@ -19,7 +26,7 @@ export class SettingsService {
   }
 
   async getSettings() {
-    const [school, departments] = await Promise.all([
+    const [school, departments, config] = await Promise.all([
       this.ensureSettings(),
       this.prisma.user.findMany({
         where: { department: { not: '' } },
@@ -27,6 +34,7 @@ export class SettingsService {
         select: { department: true },
         orderBy: { department: 'asc' },
       }),
+      this.appSettings.getConfig(),
     ]);
 
     return {
@@ -37,22 +45,94 @@ export class SettingsService {
         contactEmail: school.contactEmail,
         contactPhone: school.contactPhone,
         address: school.address,
+        affiliationNo: school.affiliationNo,
+        schoolCode: school.schoolCode,
+        website: school.website,
+        established: school.established,
       },
       departments: departments.map((d) => d.department),
+      config,
       notifications: [
         {
-          channel: 'Email digests',
+          channel: 'Email (password reset)',
           status: process.env.SMTP_HOST ? 'Enabled' : 'Not configured',
         },
         {
           channel: 'Firebase push',
-          status: process.env.FIREBASE_SERVICE_ACCOUNT ? 'Enabled' : 'Not configured',
-        },
-        {
-          channel: 'Mobile push',
-          status: process.env.FIREBASE_SERVICE_ACCOUNT ? 'Enabled' : 'Not configured',
+          status:
+            process.env.FIREBASE_SERVICE_ACCOUNT ||
+            (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PRIVATE_KEY)
+              ? 'Enabled'
+              : 'Not configured',
         },
       ],
+    };
+  }
+
+  /** Update one Settings tab (security, facultyAccess, notifications, appearance, data). */
+  async updateConfigSection(section: string, body: unknown) {
+    if (!CONFIG_SECTIONS.includes(section as ConfigSection)) {
+      throw new BadRequestException('Unknown settings section.');
+    }
+    const result = await this.appSettings.updateSection(section as ConfigSection, body);
+    if (!result.ok) throw new BadRequestException(result.errors.join(' '));
+    return { message: 'Settings saved successfully.', config: result.config, changed: result.changed };
+  }
+
+  /** Delete audit entries older than the configured retention window. */
+  async purgeAudit() {
+    const { data } = await this.appSettings.getConfig();
+    const removed = await this.audit.purgeOlderThan(data.auditRetentionDays);
+    return { message: `Removed ${removed} audit entries older than ${data.auditRetentionDays} days.`, removed };
+  }
+
+  /** Counts per table for the Data Management tab. */
+  async getDataSummary() {
+    const [users, students, staff, attendance, results, auditLogs, sessions, oldest] = await Promise.all([
+      this.prisma.user.count(),
+      this.prisma.user.count({ where: { role: 'parent' } }),
+      this.prisma.user.count({ where: { role: { in: ['teacher', 'admin', 'leader', 'principal', 'coordinator'] } } }),
+      this.prisma.attendance.count(),
+      this.prisma.examResult.count(),
+      this.prisma.auditLog.count(),
+      this.prisma.userSession.count({ where: { revokedAt: null, expiresAt: { gt: new Date() } } }),
+      this.prisma.auditLog.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    ]);
+    return {
+      users, students, staff, attendance, results, auditLogs,
+      activeSessions: sessions,
+      oldestAuditEntry: oldest?.createdAt ?? null,
+    };
+  }
+
+  /**
+   * Full JSON export of school data for the administrator. Password hashes,
+   * sessions and reset tokens are never included. This is an export, not a
+   * database backup: use the database provider's backups for disaster recovery.
+   */
+  async exportAll() {
+    const [users, studentProfiles, teacherProfiles, attendance, results, schedules, homework, timetable, leaves, announcements, events, settings] =
+      await Promise.all([
+        this.prisma.user.findMany({
+          select: { id: true, name: true, email: true, role: true, department: true, status: true, phone: true, createdAt: true },
+        }),
+        this.prisma.studentProfile.findMany(),
+        this.prisma.teacherProfile.findMany(),
+        this.prisma.attendance.findMany(),
+        this.prisma.examResult.findMany(),
+        this.prisma.examSchedule.findMany(),
+        this.prisma.homework.findMany(),
+        this.prisma.timetableEntry.findMany(),
+        this.prisma.leaveApplication.findMany(),
+        this.prisma.announcement.findMany(),
+        this.prisma.academicEvent.findMany(),
+        this.prisma.schoolSettings.findUnique({ where: { id: 'singleton' } }),
+      ]);
+    return {
+      exportedAt: new Date().toISOString(),
+      users, studentProfiles, teacherProfiles, attendance, examResults: results,
+      examSchedules: schedules, homework, timetable, leaveApplications: leaves,
+      announcements, academicEvents: events, settings,
     };
   }
 
@@ -63,6 +143,10 @@ export class SettingsService {
     contactEmail?: string;
     contactPhone?: string;
     address?: string;
+    affiliationNo?: string;
+    schoolCode?: string;
+    website?: string;
+    established?: string;
   }) {
     await this.ensureSettings();
     const updated = await this.prisma.schoolSettings.update({
@@ -74,6 +158,10 @@ export class SettingsService {
         ...(data.contactEmail !== undefined && { contactEmail: data.contactEmail }),
         ...(data.contactPhone !== undefined && { contactPhone: data.contactPhone }),
         ...(data.address !== undefined && { address: data.address }),
+        ...(data.affiliationNo !== undefined && { affiliationNo: data.affiliationNo }),
+        ...(data.schoolCode !== undefined && { schoolCode: data.schoolCode }),
+        ...(data.website !== undefined && { website: data.website }),
+        ...(data.established !== undefined && { established: data.established }),
       },
     });
     return { message: 'Settings saved successfully.', settings: updated };

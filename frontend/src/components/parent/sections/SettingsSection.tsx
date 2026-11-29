@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { formatDate } from "../../../lib/screen-names";
 import { motion } from "framer-motion";
 import { Gear, PencilSimple, Moon, Sun, Lock, Globe, CheckCircle, XCircle, SpinnerGap, GraduationCap, ClockCounterClockwise } from "@phosphor-icons/react";
 import { DashboardTheme } from "../../../types/theme";
@@ -218,26 +219,20 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       {toast && (
         <motion.div
           initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-          style={{ position: "fixed", top: 20, right: 20, zIndex: 9999, display: "flex", alignItems: "center", gap: 10, padding: "14px 20px", borderRadius: 12, background: toast.type === "success" ? "#10B981" : "#EF4444", color: "white", fontSize: 14, fontWeight: 600, boxShadow: "0 8px 30px rgba(0,0,0,0.15)" }}
+          style={{ position: "fixed", top: 20, right: 20, zIndex: 9999, display: "flex", alignItems: "center", gap: 10, padding: "14px 20px", borderRadius: 12, background: toast.type === "success" ? "#10B981" : "#EF4444", color: "white", fontSize: 14, fontWeight: 600, boxShadow: "0 1px 2px rgba(16,24,40,0.04)" }}
         >
           {toast.type === "success" ? <CheckCircle size={20} weight="fill" /> : <XCircle size={20} weight="fill" />}
           {toast.message}
         </motion.div>
       )}
 
-      <div style={{ marginBottom: 4 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-          <Gear size={26} weight="duotone" color="#FF7F50" />
-          <h1 style={{ fontFamily: "var(--font-poppins,'Poppins',sans-serif)", fontSize: 24, fontWeight: 700, color: theme.text }}>Settings</h1>
-        </div>
-        <p style={{ color: theme.textMuted, fontSize: 14 }}>Manage your account preferences</p>
-      </div>
+
 
       {/* Edit Profile */}
       <div className="premium-card" style={{ padding: "32px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-          <PencilSimple size={18} color="#FF7F50" weight="duotone" />
-          <p style={{ fontFamily: "var(--font-poppins,'Poppins',sans-serif)", fontWeight: 700, fontSize: 15, color: theme.text }}>Edit Profile</p>
+          <PencilSimple size={18} color="#E8832A" weight="duotone" />
+          <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Edit Profile</p>
         </div>
         <p style={{ color: theme.textMuted, fontSize: 12, marginBottom: 20 }}>
           Changes will be submitted to admin for approval before taking effect.
@@ -278,7 +273,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
           <button
             onClick={handleSendApproval}
             disabled={saving}
-            style={{ padding: "14px 40px", borderRadius: 14, background: "linear-gradient(90deg,#FF7F50,#e66a3e)", color: "white", border: "none", cursor: saving ? "not-allowed" : "pointer", fontWeight: 700, fontSize: 15, opacity: saving ? 0.7 : 1, transition: "background 0.3s", boxShadow: "0 6px 20px rgba(255,127,80,0.3)", fontFamily: "var(--font-poppins,'Poppins',sans-serif)", display: "flex", alignItems: "center", gap: 8 }}
+            style={{ padding: "14px 40px", borderRadius: 14, background: "#E8832A", color: "white", border: "none", cursor: saving ? "not-allowed" : "pointer", fontWeight: 700, fontSize: 15, opacity: saving ? 0.7 : 1, transition: "background 0.3s", boxShadow: "0 1px 2px rgba(16,24,40,0.04)", fontFamily: "var(--font-dm-sans), Inter, sans-serif", display: "flex", alignItems: "center", gap: 8 }}
           >
             {saving && <SpinnerGap size={16} className="animate-spin" />}
             {saving ? "Sending..." : "Send Approval to Admin"}
@@ -290,8 +285,8 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       {(requestHistory.length > 0 || historyLoading) && (
         <div className="premium-card" style={{ padding: "32px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-            <ClockCounterClockwise size={18} color="#FF7F50" weight="duotone" />
-            <p style={{ fontFamily: "var(--font-poppins,'Poppins',sans-serif)", fontWeight: 700, fontSize: 15, color: theme.text }}>Approval Request History</p>
+            <ClockCounterClockwise size={18} color="#E8832A" weight="duotone" />
+            <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Approval Request History</p>
           </div>
           {historyLoading ? (
             <p style={{ color: theme.textMuted, fontSize: 13 }}>Loading...</p>
@@ -300,8 +295,8 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
               {requestHistory.map((r) => (
                 <div key={r.id} style={{ padding: "16px 20px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.02)" : "#F8FAFC" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: statusColor(r.status), textTransform: "uppercase", letterSpacing: "0.05em" }}>{r.status}</span>
-                    <span style={{ fontSize: 11, color: theme.textMuted }}>{new Date(r.createdAt).toLocaleDateString()}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: statusColor(r.status), textTransform: "uppercase", letterSpacing: "0.05em" }}>{r.status}</span>
+                    <span style={{ fontSize: 11, color: theme.textMuted }}>{formatDate(r.createdAt)}</span>
                   </div>
                   <div style={{ fontSize: 13, color: theme.text }}>
                     {Object.entries(r.changes).map(([k, v]) => (
@@ -321,8 +316,8 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       {/* Preferences */}
       <div className="premium-card" style={{ padding: "32px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <Sun size={18} color="#FF7F50" weight="duotone" />
-          <p style={{ fontFamily: "var(--font-poppins,'Poppins',sans-serif)", fontWeight: 700, fontSize: 15, color: theme.text }}>Preferences</p>
+          <Sun size={18} color="#E8832A" weight="duotone" />
+          <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Preferences</p>
         </div>
         <div style={rowStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -353,13 +348,13 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       <div className="premium-card" style={{ padding: "32px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Lock size={18} color="#FF7F50" weight="duotone" />
-            <p style={{ fontFamily: "var(--font-poppins,'Poppins',sans-serif)", fontWeight: 700, fontSize: 15, color: theme.text }}>Change Password</p>
+            <Lock size={18} color="#E8832A" weight="duotone" />
+            <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Change Password</p>
           </div>
           <button
             onClick={handleChangePassword}
             disabled={saving || !passwordData.current || !passwordData.new}
-            style={{ padding: "8px 20px", borderRadius: 10, background: (!passwordData.current || !passwordData.new) ? (theme.isDark ? "#333" : "#ddd") : "linear-gradient(90deg,#FF7F50,#e66a3e)", color: (!passwordData.current || !passwordData.new) ? theme.textMuted : "white", border: "none", cursor: (!passwordData.current || !passwordData.new || saving) ? "not-allowed" : "pointer", fontWeight: 600, fontSize: 13, opacity: saving ? 0.7 : 1, transition: "all 0.3s", fontFamily: "var(--font-poppins,'Poppins',sans-serif)", boxShadow: (!passwordData.current || !passwordData.new) ? "none" : "0 2px 10px rgba(255,127,80,0.25)", display: "flex", alignItems: "center", gap: 6 }}
+            style={{ padding: "8px 20px", borderRadius: 10, background: (!passwordData.current || !passwordData.new) ? (theme.isDark ? "#333" : "#ddd") : "#E8832A", color: (!passwordData.current || !passwordData.new) ? theme.textMuted : "white", border: "none", cursor: (!passwordData.current || !passwordData.new || saving) ? "not-allowed" : "pointer", fontWeight: 600, fontSize: 13, opacity: saving ? 0.7 : 1, transition: "all 0.3s", fontFamily: "var(--font-dm-sans), Inter, sans-serif", boxShadow: (!passwordData.current || !passwordData.new) ? "none" : "0 2px 10px rgba(232,131,42,0.25)", display: "flex", alignItems: "center", gap: 6 }}
           >
             {saving && <SpinnerGap size={14} className="animate-spin" />}
             {saving ? "Changing..." : "Change Password"}
@@ -388,8 +383,8 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       {/* Add Another Student */}
       <div className="premium-card" style={{ padding: "32px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-          <GraduationCap size={18} color="#FF7F50" weight="duotone" />
-          <p style={{ fontFamily: "var(--font-poppins,'Poppins',sans-serif)", fontWeight: 700, fontSize: 15, color: theme.text }}>Add Another Student</p>
+          <GraduationCap size={18} color="#E8832A" weight="duotone" />
+          <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Add Another Student</p>
         </div>
         <p style={{ color: theme.textMuted, fontSize: 13, marginBottom: 20 }}>Link another student profile to switch between them easily.</p>
 
@@ -399,7 +394,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
             {linkedStudents.map((s) => (
               <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.02)" : "#F8FAFC" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg,#FF7F50,#e66a3e)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 14 }}>
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "#E8832A", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>
                     {s.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
@@ -445,12 +440,12 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
             disabled={linking || !linkData.studentId || !linkData.password}
             style={{
               padding: "12px 24px", borderRadius: 10,
-              background: (!linkData.studentId || !linkData.password) ? (theme.isDark ? "#333" : "#e2e8f0") : "linear-gradient(90deg,#FF7F50,#e66a3e)",
+              background: (!linkData.studentId || !linkData.password) ? (theme.isDark ? "#333" : "#e2e8f0") : "#E8832A",
               color: (!linkData.studentId || !linkData.password) ? theme.textMuted : "white",
               border: "none", cursor: (!linkData.studentId || !linkData.password || linking) ? "not-allowed" : "pointer",
               fontWeight: 700, fontSize: 14, opacity: linking ? 0.7 : 1,
-              fontFamily: "var(--font-poppins,'Poppins',sans-serif)",
-              boxShadow: (!linkData.studentId || !linkData.password) ? "none" : "0 4px 15px rgba(255,127,80,0.2)",
+              fontFamily: "var(--font-dm-sans), Inter, sans-serif",
+              boxShadow: (!linkData.studentId || !linkData.password) ? "none" : "0 4px 15px rgba(232,131,42,0.2)",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 8, transition: "all 0.2s",
             }}
           >
@@ -465,7 +460,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
 
 const Toggle = ({ on, onToggle }: { on: boolean; onToggle: () => void }) => (
   <button onClick={onToggle}
-    style={{ width: 46, height: 26, borderRadius: 13, padding: 3, border: "none", background: on ? "#FF7F50" : "#ddd", cursor: "pointer", transition: "background 0.3s", display: "flex", alignItems: "center" }}>
+    style={{ width: 46, height: 26, borderRadius: 13, padding: 3, border: "none", background: on ? "#E8832A" : "#ddd", cursor: "pointer", transition: "background 0.3s", display: "flex", alignItems: "center" }}>
     <motion.div animate={{ x: on ? 20 : 0 }} transition={{ type: "spring", stiffness: 500, damping: 30 }} style={{ width: 20, height: 20, borderRadius: "50%", background: "white", boxShadow: "0 2px 4px rgba(0,0,0,0.2)" }} />
   </button>
 );

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
 import {
   UserCircle,
   PencilSimple,
@@ -15,35 +14,45 @@ import {
 } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
 import { useAuth } from "../../hooks/use-auth";
+import { apiRequest } from "../../services/api-client";
 import { uploadAvatar, saveProfilePhotoLocally, getProfilePhotoLocally } from "../../lib/supabase";
 
 export function ProfilePage() {
-  const { session } = useAuth();
+  const { session, refreshSession } = useAuth();
   const userId = session?.user?.id ?? "unknown";
-  const [isEditing, setIsEditing] = useState(false);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [profile, setProfile] = useState({
-    name: session?.user.name || "",
-    email: session?.user.email || "",
-    phone: (session?.user as any)?.phone || "",
-    role: session?.user.role || "",
-    department: session?.user?.department || "",
-    empId: (session?.user as any)?.teacherProfile?.employeeId || (session?.user as any)?.studentProfile?.studentId || "",
-    bio: ""
-  });
+  const user = session?.user;
+  const saved = {
+    name: user?.name ?? "",
+    email: user?.email ?? "",
+    phone: user?.phone ?? user?.teacherProfile?.phone ?? "",
+  };
+  const role = user?.role ?? "";
+  const department = user?.department ?? "";
+  const empId = user?.teacherProfile?.employeeId || user?.studentProfile?.studentId || "";
+
+  /** Edits live in `draft` until saved, so the card always shows what the server has. */
+  const [draft, setDraft] = useState<typeof saved | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const isEditing = draft !== null;
+  const profile = draft ?? saved;
 
   useEffect(() => {
-    const saved = getProfilePhotoLocally(userId);
-    if (saved) setPhotoUrl(saved);
+    const cached = getProfilePhotoLocally(userId);
+    if (cached) setPhotoUrl(cached);
   }, [userId]);
 
   const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setIsUploading(true);
+    setPhotoError(null);
     try {
       const url = await uploadAvatar(file, userId);
       saveProfilePhotoLocally(userId, url);
@@ -51,148 +60,228 @@ export function ProfilePage() {
     } catch (err: any) {
       const msg = err?.message ?? String(err);
       console.error("Avatar upload failed:", msg);
-      alert(`Photo upload failed: ${msg}`);
+      setPhotoError(`Photo upload failed: ${msg}`);
     } finally {
       setIsUploading(false);
+      // Let the same file be picked again after a failure.
+      e.target.value = "";
     }
   };
 
-  const handleSave = () => {
-    setIsEditing(false);
+  const startEditing = () => {
+    setSaveError(null);
+    setSaveNotice(null);
+    setDraft({ ...saved });
   };
 
+  const cancelEditing = () => {
+    if (isSaving) return;
+    setSaveError(null);
+    setDraft(null);
+  };
+
+  const handleSave = async () => {
+    if (!draft) return;
+    const name = draft.name.trim();
+    const email = draft.email.trim();
+    const phone = draft.phone.trim();
+
+    if (!name) return setSaveError("Name cannot be empty.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setSaveError("Enter a valid email address.");
+    if (phone && !/^[+()\d\s-]{7,20}$/.test(phone)) return setSaveError("Enter a valid phone number.");
+
+    const changes: Record<string, string> = {};
+    if (name !== saved.name) changes.name = name;
+    if (email.toLowerCase() !== saved.email.toLowerCase()) changes.email = email;
+    if (phone !== saved.phone) changes.phone = phone;
+
+    if (Object.keys(changes).length === 0) {
+      setDraft(null);
+      setSaveNotice("No changes to save.");
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await apiRequest("/auth/profile", { method: "PATCH", body: JSON.stringify(changes) });
+      // Pull the saved profile back into the session so every screen updates.
+      await refreshSession();
+      setDraft(null);
+      setSaveNotice("Profile saved.");
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Could not save your profile.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const inputCls =
+    "h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)] focus:bg-white disabled:opacity-60";
+  const labelCls = "block text-xs font-medium text-slate-600";
+
+  const editButton = isEditing ? (
+    <div className="flex gap-2">
+      <button
+        onClick={cancelEditing}
+        disabled={isSaving}
+        className="flex h-9 items-center rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+      >
+        Cancel
+      </button>
+      <button
+        onClick={handleSave}
+        disabled={isSaving}
+        className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+      >
+        {isSaving ? <SpinnerGap size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
+        {isSaving ? "Saving..." : "Save Changes"}
+      </button>
+    </div>
+  ) : (
+    <button
+      onClick={startEditing}
+      className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800"
+    >
+      <PencilSimple size={14} weight="bold" />
+      Edit Profile
+    </button>
+  );
+
   return (
-    <PageSection
+    <PageSection card
       eyebrow="Account Settings"
       title="My Profile"
       description="Manage your professional profile, contact information, and system preferences."
+      actions={editButton}
     >
-      <div className="max-w-5xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-           
-           {/* Left: Profile Card */}
-           <div className="lg:col-span-4">
-              <div className="rounded-[3rem] bg-white border border-slate-100 p-10 shadow-[0_24px_70px_rgba(15,23,42,0.05)] text-center">
-                 <div className="relative inline-block mb-6">
-                    <div className="h-32 w-32 rounded-[2.5rem] bg-slate-100 flex items-center justify-center text-slate-300 overflow-hidden">
-                       {photoUrl
-                         ? <img src={photoUrl} alt="Profile" className="h-full w-full object-cover" />
-                         : <UserCircle size={80} weight="duotone" />}
-                    </div>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handlePhotoChange}
-                    />
-                    <button
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isUploading}
-                      className="absolute bottom-0 right-0 h-10 w-10 bg-[#FF7F50] text-white rounded-2xl flex items-center justify-center shadow-lg hover:scale-105 transition-transform border-4 border-white disabled:opacity-60"
-                    >
-                       {isUploading
-                         ? <SpinnerGap size={18} className="animate-spin" />
-                         : <PencilSimple size={20} weight="bold" />}
-                    </button>
-                 </div>
-                 <h3 className="text-2xl font-bold text-slate-900 mb-1">{profile.name}</h3>
-                 <p className="text-sm font-bold text-[#FF7F50] uppercase tracking-[0.2em] mb-8">{profile.role}</p>
-                 
-                 <div className="space-y-4 text-left">
-                    <div className="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                       <IdentificationCard size={20} className="text-slate-400" />
-                       <div>
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Employee ID</div>
-                          <div className="text-sm font-bold text-slate-900">{profile.empId}</div>
-                       </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                       <Briefcase size={20} className="text-slate-400" />
-                       <div>
-                          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Department</div>
-                          <div className="text-sm font-bold text-slate-900">{profile.department}</div>
-                       </div>
-                    </div>
-                 </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+        {/* Left: Profile Card */}
+        <div className="lg:col-span-4">
+          <div className="rounded-2xl border border-[var(--fg-line)] bg-white p-5 text-center">
+            <div className="relative mb-4 inline-block">
+              <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl bg-[#F6F7F9] text-slate-300">
+                {photoUrl
+                  ? <img src={photoUrl} alt="Profile" className="h-full w-full object-cover" />
+                  : <UserCircle size={72} weight="duotone" />}
               </div>
-           </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handlePhotoChange}
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[var(--fg-ink)] text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+              >
+                {isUploading
+                  ? <SpinnerGap size={14} className="animate-spin" />
+                  : <PencilSimple size={14} weight="bold" />}
+              </button>
+            </div>
+            {photoError ? (
+              <p role="alert" className="mb-4 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-left text-xs font-medium text-rose-600">
+                {photoError}
+              </p>
+            ) : null}
+            <h3 className="mb-1 text-[17px] font-bold text-[var(--fg-ink)]">{profile.name}</h3>
+            <span className="mb-5 inline-block rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold capitalize text-[var(--fg-orange-deep)]">
+              {role}
+            </span>
 
-           {/* Right: Detailed Form */}
-           <div className="lg:col-span-8">
-              <div className="rounded-[3rem] bg-white border border-slate-100 p-10 shadow-[0_24px_70px_rgba(15,23,42,0.05)]">
-                 <div className="flex items-center justify-between mb-10">
-                    <h4 className="text-xl font-bold text-slate-900">Personal Information</h4>
-                    <button 
-                      onClick={() => isEditing ? handleSave() : setIsEditing(true)}
-                      className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${
-                        isEditing 
-                          ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20" 
-                          : "bg-slate-900 text-white shadow-lg shadow-slate-900/20"
-                      }`}
-                    >
-                       {isEditing ? <CheckCircle size={18} weight="bold" /> : <PencilSimple size={18} weight="bold" />}
-                       {isEditing ? "Save Changes" : "Edit Profile"}
-                    </button>
-                 </div>
-
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Full Name</label>
-                       <input 
-                         type="text" 
-                         disabled={!isEditing}
-                         value={profile.name}
-                         onChange={(e) => setProfile({...profile, name: e.target.value})}
-                         className="w-full bg-slate-50 border-none rounded-2xl px-6 py-4 text-sm focus:ring-2 focus:ring-[#FF7F50]/20 transition-all outline-none disabled:opacity-60"
-                       />
-                    </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Email Address</label>
-                       <div className="relative">
-                          <EnvelopeSimple size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                          <input 
-                            type="email" 
-                            disabled={!isEditing}
-                            value={profile.email}
-                            className="w-full bg-slate-50 border-none rounded-2xl pl-12 pr-6 py-4 text-sm focus:ring-2 focus:ring-[#FF7F50]/20 transition-all outline-none disabled:opacity-60"
-                          />
-                       </div>
-                    </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Phone Number</label>
-                       <div className="relative">
-                          <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                          <input 
-                            type="text" 
-                            disabled={!isEditing}
-                            value={profile.phone}
-                            onChange={(e) => setProfile({...profile, phone: e.target.value})}
-                            className="w-full bg-slate-50 border-none rounded-2xl pl-12 pr-6 py-4 text-sm focus:ring-2 focus:ring-[#FF7F50]/20 transition-all outline-none disabled:opacity-60"
-                          />
-                       </div>
-                    </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Security Status</label>
-                       <div className="flex items-center gap-2 px-6 py-4 bg-emerald-50 rounded-2xl border border-emerald-100 text-emerald-600 font-bold text-xs">
-                          <Lock size={16} /> Two-Factor Enabled
-                       </div>
-                    </div>
-                 </div>
-
-                 <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Professional Bio</label>
-                    <textarea 
-                      disabled={!isEditing}
-                      value={profile.bio}
-                      onChange={(e) => setProfile({...profile, bio: e.target.value})}
-                      className="w-full h-32 bg-slate-50 border-none rounded-2xl px-6 py-4 text-sm focus:ring-2 focus:ring-[#FF7F50]/20 transition-all outline-none resize-none disabled:opacity-60"
-                    />
-                 </div>
+            <div className="space-y-2 text-left">
+              <div className="flex items-center gap-3 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2.5">
+                <IdentificationCard size={18} className="text-slate-400" />
+                <div>
+                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Employee ID</div>
+                  <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{empId || "—"}</div>
+                </div>
               </div>
-           </div>
-
+              <div className="flex items-center gap-3 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2.5">
+                <Briefcase size={18} className="text-slate-400" />
+                <div>
+                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Department</div>
+                  <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{department || "—"}</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
+
+        {/* Right: Detailed Form */}
+        <div className="lg:col-span-8">
+          <div className="rounded-2xl border border-[var(--fg-line)] bg-white p-5">
+            <div className="mb-4 border-b border-[var(--fg-line)] pb-2.5">
+              <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">Personal Information</h4>
+            </div>
+
+            <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-1">
+                <label className={labelCls}>Full Name</label>
+                <input
+                  type="text"
+                  disabled={!isEditing}
+                  value={profile.name}
+                  onChange={(e) => setDraft((d) => (d ? { ...d, name: e.target.value } : d))}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className={labelCls}>Email Address</label>
+                <div className="relative">
+                  <EnvelopeSimple size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="email"
+                    disabled={!isEditing}
+                    value={profile.email}
+                    onChange={(e) => setDraft((d) => (d ? { ...d, email: e.target.value } : d))}
+                    className={`${inputCls} pl-9`}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className={labelCls}>Phone Number</label>
+                <div className="relative">
+                  <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    disabled={!isEditing}
+                    value={profile.phone}
+                    onChange={(e) => setDraft((d) => (d ? { ...d, phone: e.target.value } : d))}
+                    className={`${inputCls} pl-9`}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label className={labelCls}>Account Status</label>
+                <div className="flex h-[34px] items-center gap-2 rounded-lg bg-[var(--fg-orange-soft)] px-3 text-xs font-semibold capitalize text-[var(--fg-orange-deep)]">
+                  <Lock size={14} /> {user?.status ?? "active"}
+                </div>
+              </div>
+            </div>
+
+            {saveError ? (
+              <p role="alert" className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600">
+                {saveError}
+              </p>
+            ) : null}
+            {saveNotice && !isEditing ? (
+              <p role="status" className="rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2 text-xs font-medium text-slate-600">
+                {saveNotice}
+              </p>
+            ) : null}
+            {isEditing ? (
+              <p className="text-[11.5px] text-slate-500">
+                Changing your email changes the address you sign in with.
+              </p>
+            ) : null}
+          </div>
+        </div>
+
       </div>
     </PageSection>
   );

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { FacultyPermission } from '../common/guards/faculty-access.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import type { AuthTokenPayload } from '../auth/auth.types';
 import { SubstitutionsService } from './substitutions.service';
@@ -37,6 +38,7 @@ export class SubstitutionsController {
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('admin', 'leader', 'teacher')
+  @FacultyPermission('requestSubstitutions')
   create(@Req() req: any, @Body() data: {
     date: string;
     period: number;

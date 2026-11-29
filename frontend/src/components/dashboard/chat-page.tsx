@@ -1,625 +1,907 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { 
-  PaperPlaneTilt, 
-  MagnifyingGlass,
-  DotsThreeVertical,
-  UsersThree,
-  Paperclip,
-  X,
-  Checks,
+import {
+  ArrowLeft,
+  BookOpen,
+  CalendarBlank,
+  ChalkboardTeacher,
   ChatCircle,
-  UserPlus,
+  Checks,
+  Clock,
+  FileText,
+  Headset,
+  MagnifyingGlass,
+  Megaphone,
+  PaperPlaneTilt,
+  Paperclip,
   PencilSimple,
-  Bell,
-  User
+  Plus,
+  User,
+  UserPlus,
+  UsersThree,
+  X,
 } from "@phosphor-icons/react";
 import { useAuth } from "../../hooks/use-auth";
-
 import {
+  MAX_ATTACHMENT_BYTES,
+  addMember as apiAddMember,
+  createGroup,
+  fileUrl,
   getGroups,
   getMessages,
   sendMessage as apiSendMessage,
-  addMember as apiAddMember,
+  updateGroup,
+  uploadAttachment,
+  type Group,
+  type GroupKind,
+  type Message,
 } from "../../services/messaging-service";
-import { uploadChatFile } from "../../lib/supabase";
+import { SidePanel, PanelButton, PanelField, PanelSection, panelInputCls, panelTextareaCls } from "../ui/side-panel";
+
+/** A message as the screen holds it: `pending` until the server has confirmed it. */
+type UiMessage = Message & { pending?: boolean };
+
+const PAGE_SIZE = 80;
+const POLL_MS = 6000;
+const OFFICE_ROLES = ["admin", "leader", "principal", "coordinator"];
+const ATTACH_ACCEPT = ".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.mp3,.m4a,.wav,.mp4,.webm";
+
+const KIND_LABEL: Record<GroupKind, string> = {
+  staff: "Staff",
+  admin: "Teacher lines",
+  class: "Classes",
+  custom: "Groups",
+};
+
+/** Name colours for senders in a shared conversation, stable per person. */
+const NAME_COLOURS = ["#B8621A", "#2563EB", "#047857", "#7C3AED", "#BE185D", "#0E7490", "#A16207", "#4D7C0F"];
+const colourFor = (id: string) => {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return NAME_COLOURS[h % NAME_COLOURS.length];
+};
+
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/** "Today", "Yesterday" or a full date, for the separators between days. */
+function dayLabel(iso: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  const yesterday = new Date(now.getTime() - 864e5);
+  if (sameDay(d, now)) return "Today";
+  if (sameDay(d, yesterday)) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Short time for the conversation list: clock today, "Yesterday", or a date. */
+function listTime(iso?: string) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const now = new Date();
+  if (sameDay(d, now)) return clock(iso);
+  if (sameDay(d, new Date(now.getTime() - 864e5))) return "Yesterday";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+const sizeLabel = (bytes?: number | null) =>
+  bytes == null ? "" : bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+function KindIcon({ kind, size = 20 }: { kind: GroupKind; size?: number }) {
+  if (kind === "staff") return <Megaphone size={size} weight="duotone" />;
+  if (kind === "admin") return <Headset size={size} weight="duotone" />;
+  if (kind === "class") return <ChalkboardTeacher size={size} weight="duotone" />;
+  return <UsersThree size={size} weight="duotone" />;
+}
+
+function AttachmentView({ message, mine }: { message: UiMessage; mine: boolean }) {
+  if (!message.attachmentUrl) {
+    // Still uploading: show the file name without a link.
+    return message.pending && message.attachmentName ? (
+      <div className="mb-1 flex items-center gap-2.5 rounded-lg bg-white/60 px-3 py-2 opacity-70">
+        <FileText size={22} weight="duotone" className="shrink-0 text-[var(--fg-orange-deep)]" />
+        <span className="min-w-0">
+          <span className="block truncate text-[12.5px] font-semibold text-[var(--fg-ink)]">{message.attachmentName}</span>
+          <span className="block text-[10.5px] text-slate-500">Uploading...</span>
+        </span>
+      </div>
+    ) : null;
+  }
+  const url = fileUrl(message.attachmentUrl);
+  const isImage = (message.attachmentType ?? "").startsWith("image/") || /\.(jpe?g|png|gif|webp)$/i.test(message.attachmentUrl);
+  if (isImage) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" className="mb-1 block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={url}
+          alt={message.attachmentName ?? "attachment"}
+          className="max-h-60 max-w-[240px] rounded-lg object-cover"
+          onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
+        />
+      </a>
+    );
+  }
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`mb-1 flex items-center gap-2.5 rounded-lg px-3 py-2 ${mine ? "bg-white/60" : "bg-[#F6F7F9]"} hover:opacity-90`}
+    >
+      <FileText size={22} weight="duotone" className="shrink-0 text-[var(--fg-orange-deep)]" />
+      <span className="min-w-0">
+        <span className="block truncate text-[12.5px] font-semibold text-[var(--fg-ink)]">{message.attachmentName}</span>
+        <span className="block text-[10.5px] text-slate-500">{sizeLabel(message.attachmentSize)}</span>
+      </span>
+    </a>
+  );
+}
+
+function Bubble({ message, mine, showSender }: { message: UiMessage; mine: boolean; showSender: boolean }) {
+  const isHomework = message.kind === "homework";
+  const [firstLine, ...rest] = message.text.split("\n");
+  return (
+    <div className={`mb-1.5 flex ${mine ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`relative max-w-[min(82%,34rem)] rounded-2xl px-3 py-1.5 shadow-[0_1px_1px_rgba(15,23,42,0.08)] ${
+          mine ? "rounded-tr-sm bg-[#FDE9CF]" : "rounded-tl-sm bg-white"
+        }`}
+      >
+        {showSender && !mine ? (
+          <p className="mb-0.5 text-[11.5px] font-semibold" style={{ color: colourFor(message.sender.id) }}>
+            {message.sender.name}
+          </p>
+        ) : null}
+
+        {isHomework ? (
+          <div className="mb-1 min-w-[220px] rounded-xl border border-orange-200/70 bg-white/70 p-2.5">
+            <p className="mb-1 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--fg-orange-deep)]">
+              <BookOpen size={13} weight="fill" /> Homework
+            </p>
+            <p className="text-[13px] font-bold leading-snug text-[var(--fg-ink)]">{firstLine}</p>
+            {rest.length > 1 ? (
+              <p className="mt-1 whitespace-pre-wrap text-[12.5px] leading-snug text-slate-600">{rest.slice(0, -1).join("\n")}</p>
+            ) : null}
+            {rest.length > 0 ? (
+              <p className="mt-1.5 flex items-center gap-1 text-[11.5px] font-semibold text-slate-700">
+                <CalendarBlank size={13} /> {rest[rest.length - 1]}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <AttachmentView message={message} mine={mine} />
+
+        {!isHomework && message.text ? (
+          <p className="whitespace-pre-wrap break-words text-[13.5px] leading-snug text-[var(--fg-ink)]">{message.text}</p>
+        ) : null}
+
+        <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-slate-400">
+          {clock(message.createdAt)}
+          {mine ? (
+            message.pending ? (
+              <Clock size={12} weight="bold" className="text-slate-400" aria-label="Sending" />
+            ) : (
+              <Checks size={13} weight="bold" className="text-[var(--fg-orange)]" aria-label="Sent" />
+            )
+          ) : null}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export function ChatPage() {
   const { session } = useAuth();
-  const [localContacts, setLocalContacts] = useState<any[]>([]);
-  const [selectedContact, setSelectedContact] = useState<any | null>(null);
-  const [messages, setMessages] = useState<any[]>([]);
-  const [input, setInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [replyingTo, setReplyingTo] = useState<any | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [isAddingMembers, setIsAddingMembers] = useState(false);
-  const [isViewingMembers, setIsViewingMembers] = useState(false);
-  const [isViewingGroupInfo, setIsViewingGroupInfo] = useState(false);
-  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
-  const [newGroupName, setNewGroupName] = useState("");
-  const [newGroupDescription, setNewGroupDescription] = useState("");
-  const [allUsers, setAllUsers] = useState<any[]>([]);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const myId = session?.user?.id ?? "";
+  const role = session?.user?.role ?? "";
+  const isPupil = role === "parent";
+  const isOffice = OFFICE_ROLES.includes(role);
 
-  const isParent = session?.user?.role === "parent";
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(true);
+  const [groupsError, setGroupsError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [kindFilter, setKindFilter] = useState<GroupKind | "all">("all");
+  const [search, setSearch] = useState("");
 
-  const fetchGroups = async () => {
+  const [messages, setMessages] = useState<UiMessage[]>([]);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [hasEarlier, setHasEarlier] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
+
+  const [text, setText] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+
+  // Group management panels (office only, custom groups only)
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formName, setFormName] = useState("");
+  const [formDescription, setFormDescription] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSaving, setFormSaving] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [directory, setDirectory] = useState<any[]>([]);
+  const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addingId, setAddingId] = useState<string | null>(null);
+
+  const selected = groups.find((g) => g.id === selectedId) ?? null;
+
+  const loadGroups = useCallback(async () => {
     try {
-      const groups = await getGroups();
-      const uniqueGroups = Array.from(
-        new Map(groups.map(g => [g.id, g])).values()
-      );
-      setLocalContacts(uniqueGroups.map(g => ({
-        id: g.id,
-        name: g.name,
-        type: "Group",
-        lastMsg: "Select to view messages",
-        time: "Now",
-        unread: 0,
-        online: true,
-        description: g.description,
-        members: g.members
-      })));
+      const list = await getGroups();
+      setGroups(list);
+      setGroupsError(null);
+      return list;
     } catch (err) {
-      console.error("Failed to fetch groups", err);
+      setGroupsError(err instanceof Error ? err.message : "Could not load your conversations.");
+      return [] as Group[];
+    } finally {
+      setGroupsLoading(false);
     }
-  };
-
-  const fetchMessages = async (groupId: string) => {
-    try {
-      const msgs = await getMessages(groupId);
-      setMessages(msgs.map(m => ({
-        id: m.id,
-        sender: m.sender.name,
-        text: m.text,
-        time: new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        date: new Date(m.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }),
-        isMe: m.senderId === session?.user?.id,
-        status: 'read'
-      })));
-    } catch (err) {
-      console.error("Failed to fetch messages", err);
-    }
-  };
-
-  useEffect(() => {
-    fetchGroups();
   }, []);
 
   useEffect(() => {
-    if (selectedContact) {
-      fetchMessages(selectedContact.id);
-    }
-  }, [selectedContact]);
+    void loadGroups();
+  }, [loadGroups]);
+
+  // A pupil has exactly one conversation: open it straight away.
+  useEffect(() => {
+    if (!selectedId && isPupil && groups.length > 0) setSelectedId(groups[0].id);
+  }, [groups, isPupil, selectedId]);
+
+  const scrollToBottom = useCallback(() => {
+    const el = scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, []);
+
+  // Open a conversation: load the latest page and jump to the newest message.
+  useEffect(() => {
+    if (!selectedId) return;
+    let cancelled = false;
+    setMessages([]);
+    setHasEarlier(false);
+    setMessagesError(null);
+    setMessagesLoading(true);
+    setText("");
+    setFile(null);
+    setSendError(null);
+    stickToBottom.current = true;
+    getMessages(selectedId, { limit: PAGE_SIZE })
+      .then((list) => {
+        if (cancelled) return;
+        setMessages(list);
+        setHasEarlier(list.length >= PAGE_SIZE);
+      })
+      .catch((err) => !cancelled && setMessagesError(err instanceof Error ? err.message : "Could not load messages."))
+      .finally(() => !cancelled && setMessagesLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
 
   useEffect(() => {
-    const container = messagesContainerRef.current;
-    if (container) {
-      container.scrollTop = container.scrollHeight;
-    }
-  }, [messages]);
+    if (stickToBottom.current) scrollToBottom();
+  }, [messages, scrollToBottom]);
 
-  const handleOpenAddMembers = async () => {
-    setIsAddingMembers(true);
-    setIsLoadingUsers(true);
-    setFetchError(null);
-    try {
-      const { getUsersDirectory } = await import("../../services/users-service");
-      const users = (await getUsersDirectory()) as any[];
-      setAllUsers(users);
-    } catch (err) {
-      console.error("Failed to fetch users", err);
-      setFetchError(err instanceof Error ? err.message : "Failed to load directory");
-    } finally {
-      setIsLoadingUsers(false);
-    }
-  };
-
-  const handleAddMember = async (userId: string) => {
-    if (!selectedContact) return;
-    try {
-      await apiAddMember(selectedContact.id, userId);
-      alert("Member added successfully");
-      setIsAddingMembers(false);
-      fetchGroups(); 
-    } catch (err) {
-      alert("Failed to add member");
-    }
-  };
-
-  const handleSendMessage = async () => {
-    if (!input.trim() || !selectedContact) return;
-    
-    try {
-      await apiSendMessage(selectedContact.id, input);
-      setInput("");
-      fetchMessages(selectedContact.id);
-    } catch (err) {
-      console.error("Failed to send message", err);
-    }
-  };
-
-  const handleConfirmCreateGroup = async () => {
-    if (newGroupName.trim()) {
+  // New messages from other people arrive without a refresh.
+  useEffect(() => {
+    if (!selectedId) return;
+    const tick = async () => {
+      if (document.hidden) return;
       try {
-        const { createGroup } = await import("../../services/messaging-service");
-        await createGroup(newGroupName.trim(), newGroupDescription || "");
-        setIsCreatingGroup(false);
-        setNewGroupName("");
-        setNewGroupDescription("");
-        fetchGroups();
-      } catch (err) {
-        setFetchError("Failed to create group");
+        const latest = await getMessages(selectedId, { limit: PAGE_SIZE });
+        setMessages((prev) => {
+          const known = new Map(prev.map((m) => [m.id, m]));
+          let changed = false;
+          for (const m of latest) {
+            if (!known.has(m.id) || known.get(m.id)!.text !== m.text) {
+              known.set(m.id, m);
+              changed = true;
+            }
+          }
+          // Messages deleted on the server (e.g. a removed homework) drop out of the newest page.
+          const oldestLatest = latest[0]?.createdAt;
+          for (const m of prev) {
+            if (m.pending) continue;
+            if (oldestLatest && m.createdAt >= oldestLatest && !latest.some((x) => x.id === m.id)) {
+              known.delete(m.id);
+              changed = true;
+            }
+          }
+          if (!changed) return prev;
+          return [...known.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        });
+        void loadGroups();
+      } catch {
+        /* the next tick will try again */
       }
-    }
-  };
-
-  const handleEditGroup = async () => {
-    if (!selectedContact || isParent) return;
-    setNewGroupName(selectedContact.name);
-    setNewGroupDescription(selectedContact.description || "");
-    setIsCreatingGroup(true); 
-  };
-
-  const handleNewGroup = async () => {
-    if (isParent) return;
-    setNewGroupName("");
-    setNewGroupDescription("");
-    setIsCreatingGroup(true);
-  };
-
-  const handleReply = (msg: any) => {
-    setReplyingTo(msg);
-    inputRef.current?.focus();
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !selectedContact) return;
-    const localPreview: any = {
-      id: `local-${Date.now()}`,
-      sender: session?.user?.name || "User",
-      text: `📎 Uploading ${file.name}…`,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      date: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
-      isMe: true,
-      status: 'sending',
     };
-    setMessages((prev) => [...prev, localPreview]);
-    try {
-      const url = await uploadChatFile(file);
-      const isImage = file.type.startsWith('image/');
-      const msgText = isImage ? `📷 [Image] ${url}` : `📎 [File] ${file.name} — ${url}`;
-      await apiSendMessage(selectedContact.id, msgText);
-      fetchMessages(selectedContact.id);
-    } catch (err: any) {
-      const msg = err?.message ?? String(err);
-      console.error("File upload failed:", msg);
-      setMessages((prev) => prev.filter((m) => m.id !== localPreview.id));
-      alert(`Upload failed: ${msg}`);
-    }
-    // reset input so same file can be re-selected
-    e.target.value = '';
+    const timer = window.setInterval(tick, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [selectedId, loadGroups]);
+
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el) return;
+    stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   };
 
-  const filteredContacts = localContacts.filter(contact => 
-    contact.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const loadEarlier = async () => {
+    if (!selectedId || messages.length === 0) return;
+    setLoadingEarlier(true);
+    const el = scroller.current;
+    const before = el?.scrollHeight ?? 0;
+    try {
+      const older = await getMessages(selectedId, { before: messages[0].createdAt, limit: PAGE_SIZE });
+      stickToBottom.current = false;
+      setMessages((prev) => [...older, ...prev]);
+      setHasEarlier(older.length >= PAGE_SIZE);
+      // Keep what the reader was looking at in place.
+      requestAnimationFrame(() => {
+        if (el) el.scrollTop = el.scrollHeight - before;
+      });
+    } catch (err) {
+      setMessagesError(err instanceof Error ? err.message : "Could not load earlier messages.");
+    } finally {
+      setLoadingEarlier(false);
+    }
+  };
+
+  const pickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const chosen = e.target.files?.[0];
+    e.target.value = "";
+    if (!chosen) return;
+    setSendError(null);
+    if (chosen.size > MAX_ATTACHMENT_BYTES) {
+      setSendError(`"${chosen.name}" is ${(chosen.size / 1024 / 1024).toFixed(1)} MB. Attachments can be at most 2 MB.`);
+      return;
+    }
+    setFile(chosen);
+  };
+
+  const send = async () => {
+    if (!selected || (!text.trim() && !file)) return;
+    const draftText = text.trim();
+    const draftFile = file;
+    const tempId = `tmp-${Date.now()}`;
+
+    // Show it straight away, like a chat app, and confirm once the server has it.
+    const optimistic: UiMessage = {
+      id: tempId,
+      text: draftText,
+      kind: "text",
+      attachmentName: draftFile?.name ?? null,
+      attachmentSize: draftFile?.size ?? null,
+      attachmentType: draftFile?.type ?? null,
+      senderId: myId,
+      groupId: selected.id,
+      createdAt: new Date().toISOString(),
+      sender: { id: myId, name: session?.user?.name ?? "You", role },
+      pending: true,
+    };
+    stickToBottom.current = true;
+    setMessages((prev) => [...prev, optimistic]);
+    setText("");
+    setFile(null);
+    setSendError(null);
+    setSending(true);
+    try {
+      const attachment = draftFile ? await uploadAttachment(draftFile) : undefined;
+      const created = await apiSendMessage(selected.id, draftText, attachment);
+      setMessages((prev) =>
+        [...prev.filter((m) => m.id !== tempId && m.id !== created.id), created].sort((a, b) =>
+          a.createdAt.localeCompare(b.createdAt),
+        ),
+      );
+      void loadGroups();
+    } catch (err) {
+      // Put the draft back so nothing the sender typed is lost.
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setText(draftText);
+      setFile(draftFile);
+      setSendError(err instanceof Error ? err.message : "Could not send the message.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const previewUrl = useMemo(() => (file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+
+  // ── List filtering ────────────────────────────────────────────────────
+  const kindsPresent = useMemo(() => Array.from(new Set(groups.map((g) => g.kind))), [groups]);
+  const visibleGroups = groups.filter(
+    (g) =>
+      (kindFilter === "all" || g.kind === kindFilter) &&
+      g.displayName.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  const MessageStatusIcon = ({ status }: { status?: string }) => {
-    if (!status) return null;
-    return <Checks size={14} weight="bold" className={status === 'read' ? 'text-orange-500' : 'text-slate-400'} />;
+  // ── Day separators ────────────────────────────────────────────────────
+  const rows = useMemo(() => {
+    const out: ({ type: "day"; label: string; key: string } | { type: "msg"; message: UiMessage; showSender: boolean })[] = [];
+    let lastDay = "";
+    let lastSender = "";
+    for (const m of messages) {
+      const day = new Date(m.createdAt).toDateString();
+      if (day !== lastDay) {
+        out.push({ type: "day", label: dayLabel(m.createdAt), key: `d-${day}` });
+        lastDay = day;
+        lastSender = "";
+      }
+      out.push({ type: "msg", message: m, showSender: lastSender !== m.senderId });
+      lastSender = m.senderId;
+    }
+    return out;
+  }, [messages]);
+
+  // ── Custom group management ───────────────────────────────────────────
+  const openCreate = () => {
+    setFormMode("create");
+    setFormName("");
+    setFormDescription("");
+    setFormError(null);
+    setFormOpen(true);
+  };
+  const openEdit = () => {
+    if (!selected) return;
+    setFormMode("edit");
+    setFormName(selected.name);
+    setFormDescription(selected.description ?? "");
+    setFormError(null);
+    setFormOpen(true);
+  };
+  const saveGroup = async () => {
+    const name = formName.trim();
+    if (!name) return setFormError("Give the group a name.");
+    setFormSaving(true);
+    setFormError(null);
+    try {
+      if (formMode === "edit" && selected) await updateGroup(selected.id, name, formDescription.trim());
+      else await createGroup(name, formDescription.trim());
+      setFormOpen(false);
+      await loadGroups();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not save the group.");
+    } finally {
+      setFormSaving(false);
+    }
+  };
+  const openAddMembers = async () => {
+    setAddOpen(true);
+    setDirectoryLoading(true);
+    setAddError(null);
+    try {
+      const { getUsersDirectory } = await import("../../services/users-service");
+      setDirectory((await getUsersDirectory()) as any[]);
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Could not load the directory.");
+    } finally {
+      setDirectoryLoading(false);
+    }
+  };
+  const addToGroup = async (userId: string) => {
+    if (!selected) return;
+    setAddingId(userId);
+    setAddError(null);
+    try {
+      await apiAddMember(selected.id, userId);
+      await loadGroups();
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Could not add that person.");
+    } finally {
+      setAddingId(null);
+    }
   };
 
-  const groupMessagesByDate = (msgs: any[]) => {
-    const grouped: { [key: string]: any[] } = {};
-    msgs.forEach(msg => {
-      if (!grouped[msg.date]) grouped[msg.date] = [];
-      grouped[msg.date].push(msg);
-    });
-    return grouped;
-  };
+  const canManage = isOffice && selected?.kind === "custom";
+  const headerSubtitle = !selected
+    ? ""
+    : selected.kind === "class"
+      ? `${selected.members.filter((m) => m.user.role === "parent").length} student${selected.members.filter((m) => m.user.role === "parent").length === 1 ? "" : "s"}`
+      : selected.kind === "admin"
+        ? "Private line with the school office"
+        : `${selected.members.length} members`;
 
-  const groupedMessages = groupMessagesByDate(messages);
+  const composerHint = !selected
+    ? ""
+    : selected.kind === "class" && isPupil
+      ? "This is your class conversation. Messages from your class teacher and the school office appear here."
+      : selected.kind === "class"
+        ? "Only the class teacher and the school office can write in a class conversation."
+        : "You can read this conversation but not write in it.";
 
-  return (
-    <div className="h-full max-h-full w-full max-w-full min-w-0 overflow-hidden bg-slate-50 p-4 lg:p-6">
-      <div className="grid h-full min-h-0 min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] lg:gap-6">
-      <div className="min-h-0 min-w-0 flex flex-col gap-4 lg:gap-6">
-        <div className="flex shrink-0 items-center gap-2 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-sm">
-          <button
-            onClick={() => {}}
-            className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 bg-orange-600 text-white"
-          >
-            <ChatCircle size={14} weight="bold" />
-            Messages
-          </button>
-          {!isParent && (
+  // ── Render ────────────────────────────────────────────────────────────
+  const listPanel = (
+    <div className={`min-h-0 min-w-0 flex-col gap-3 ${selected ? "hidden lg:flex" : "flex"}`}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--fg-line)] bg-white p-3">
+        <div className="mb-2.5 flex items-center gap-2">
+          <div className="relative flex-1">
+            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search conversations"
+              className="h-8 w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-9 pr-3 text-[13px] text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-[var(--fg-orange)]"
+            />
+          </div>
+          {isOffice && (
             <button
-              onClick={() => {}}
-              className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50"
+              type="button"
+              onClick={openCreate}
+              title="Create group"
+              aria-label="Create group"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--fg-ink)] text-white transition-colors hover:bg-slate-800"
             >
-              <Bell size={14} weight="bold" />
-              Announcements
+              <Plus size={14} weight="bold" />
             </button>
           )}
         </div>
 
-        <motion.div 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="min-h-0 flex-1 p-4 lg:p-6 rounded-[28px] lg:rounded-[32px] bg-white border border-slate-200 shadow-sm flex flex-col overflow-hidden"
-        >
-          <div className="relative mb-6">
-            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-            <input 
-              type="text" 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-transparent focus:border-orange-500 text-sm transition-all text-slate-900 outline-none"
-            />
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto space-y-2 pr-1 lg:pr-2">
-            {localContacts.length > 0 ? (
-              filteredContacts.map((contact) => (
-                <motion.button 
-                  key={contact.id}
-                  whileHover={{ scale: 1.02 }}
-                  onClick={() => setSelectedContact(contact)}
-                  className={`w-full p-3 rounded-2xl transition-all flex items-center gap-3 group border ${
-                    selectedContact?.id === contact.id 
-                      ? "bg-orange-50 border-orange-200" 
-                      : "border-transparent hover:bg-slate-50 hover:border-slate-200"
-                  }`}
-                >
-                  <div className="relative flex-shrink-0">
-                    <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600">
-                      <UsersThree size={20} weight="duotone" />
-                    </div>
-                    {contact.online && (
-                      <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-green-500 rounded-full border-2 border-white"></div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0 text-left">
-                    <div className="flex justify-between items-center mb-0.5">
-                      <h4 className="text-sm font-bold text-slate-900 truncate">{contact.name}</h4>
-                      <span className="text-[10px] text-slate-500">{contact.time}</span>
-                    </div>
-                    <p className="text-xs text-slate-500 truncate">{contact.lastMsg}</p>
-                  </div>
-                </motion.button>
-              ))
-            ) : (
-              <div className="flex items-center justify-center h-full text-slate-500 text-sm">
-                No conversations found
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </div>
-
-      <div className="min-h-0 min-w-0">
-        {selectedContact ? (
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="h-full min-h-0 min-w-0 p-4 lg:p-6 rounded-[28px] lg:rounded-[32px] bg-white border border-slate-200 shadow-sm flex flex-col overflow-hidden"
-          >
-            <div className="shrink-0 flex items-center justify-between pb-4 lg:pb-6 border-b border-slate-200 mb-4 lg:mb-6 min-w-0">
-              <div className="min-w-0 flex items-center gap-3 lg:gap-4 cursor-pointer" onClick={() => setIsViewingGroupInfo(true)}>
-                <div className="w-12 h-12 rounded-2xl bg-orange-100 flex items-center justify-center text-orange-600">
-                  <UsersThree size={24} weight="duotone" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="truncate text-lg font-bold text-slate-900">{selectedContact.name}</h3>
-                  <p className="text-xs text-green-500 font-bold">Online</p>
-                </div>
-              </div>
-              <button className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-all">
-                <DotsThreeVertical size={20} weight="bold" />
+        {kindsPresent.length > 1 && (
+          <div className="mb-2.5 flex flex-wrap gap-1.5">
+            {(["all", ...kindsPresent] as const).map((k) => (
+              <button
+                key={k}
+                onClick={() => setKindFilter(k)}
+                className={`h-6 rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
+                  kindFilter === k
+                    ? "bg-[var(--fg-ink)] text-white"
+                    : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {k === "all" ? "All" : KIND_LABEL[k]}
               </button>
-            </div>
+            ))}
+          </div>
+        )}
 
-            <div ref={messagesContainerRef} className="min-h-0 flex-1 overflow-y-auto space-y-4 pr-1 lg:pr-2 mb-4 lg:mb-6">
-              {Object.entries(groupedMessages).length > 0 ? (
-                Object.entries(groupedMessages).map(([date, msgs]) => (
-                  <div key={date}>
-                    <div className="flex items-center justify-center my-4">
-                      <div className="bg-slate-100 px-3 py-1 rounded-full text-xs text-slate-600 font-medium">
-                        {date}
-                      </div>
-                    </div>
-                    {(msgs as any[]).map((msg: any) => (
-                      <div key={msg.id} className={`flex ${msg.isMe ? 'justify-end' : 'justify-start'} mb-2 group`}>
-                        <div className="relative flex max-w-[min(76%,42rem)] flex-col">
-                          <div 
-                            className={`px-4 py-2 rounded-2xl ${
-                              msg.isMe 
-                                ? 'bg-orange-600 text-white' 
-                                : 'bg-slate-100 text-slate-900'
-                            }`}
-                          >
-                            {!msg.isMe && (
-                              <div className="text-xs font-bold mb-1 opacity-75">{msg.sender}</div>
-                            )}
-                            <div className="text-sm leading-relaxed break-words">
-                              {msg.text?.startsWith('📷 [Image] ') ? (
-                                <a href={msg.text.replace('📷 [Image] ', '')} target="_blank" rel="noopener noreferrer">
-                                  <img
-                                    src={msg.text.replace('📷 [Image] ', '')}
-                                    alt="attachment"
-                                    className="max-w-[220px] rounded-xl mt-1 cursor-pointer"
-                                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                                  />
-                                </a>
-                              ) : msg.text?.startsWith('📎 [File] ') ? (
-                                (() => {
-                                  const parts = msg.text.replace('📎 [File] ', '').split(' — ');
-                                  const name = parts[0];
-                                  const url = parts[1];
-                                  return url
-                                    ? <a href={url} target="_blank" rel="noopener noreferrer" className="underline opacity-80 hover:opacity-100">{name}</a>
-                                    : <span>{name}</span>;
-                                })()
-                              ) : msg.text}
-                            </div>
-                            <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${msg.isMe ? 'text-orange-100' : 'text-slate-500'}`}>
-                              <span>{msg.time}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+        <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1">
+          {groupsLoading ? (
+            <p className="py-10 text-center text-[13px] text-slate-500">Loading conversations...</p>
+          ) : groupsError ? (
+            <p role="alert" className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600">{groupsError}</p>
+          ) : visibleGroups.length === 0 ? (
+            <p className="py-10 text-center text-[13px] text-slate-500">No conversations found</p>
+          ) : (
+            visibleGroups.map((g) => (
+              <button
+                key={g.id}
+                onClick={() => setSelectedId(g.id)}
+                className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                  selectedId === g.id ? "border-orange-200 bg-[var(--fg-orange-soft)]" : "border-transparent hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+                  <KindIcon kind={g.kind} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h4 className="truncate text-[13.5px] font-semibold text-[var(--fg-ink)]">{g.displayName}</h4>
+                    <span className="shrink-0 text-[10.5px] text-slate-400">{listTime(g.lastMessage?.at)}</span>
                   </div>
-                ))
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full text-slate-500">
-                  <ChatCircle size={48} className="text-slate-300 mb-3" weight="duotone" />
-                  <p className="text-sm">No messages yet. Start the conversation!</p>
+                  <p className="truncate text-[12px] text-slate-500">
+                    {g.lastMessage ? (
+                      <>
+                        {g.lastMessage.senderId === myId ? (<span className="font-medium">You: </span>) : g.lastMessage.sender ? (<span className="font-medium">{g.lastMessage.sender.split(" ")[0]}: </span>) : null}
+                        {g.lastMessage.text}
+                      </>
+                    ) : (
+                      <span className="italic text-slate-400">No messages yet</span>
+                    )}
+                  </p>
                 </div>
-              )}
-            </div>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
-            {!isParent ? (
-              <div className="shrink-0 flex items-center gap-2 lg:gap-3 pt-4 lg:pt-6 border-t border-slate-200 min-w-0">
-                <label className="p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-all cursor-pointer">
-                  <Paperclip size={20} weight="bold" />
-                  <input type="file" className="hidden" onChange={handleFileUpload} />
-                </label>
-                
-                <div className="min-w-0 flex-1 bg-slate-50 rounded-xl px-4 py-3 border border-slate-200 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20">
-                  <input 
-                    ref={inputRef}
-                    type="text" 
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                    placeholder="Type a message..."
-                    className="w-full bg-transparent border-none outline-none text-sm text-slate-900 placeholder:text-slate-400"
-                  />
-                </div>
-                
-                <motion.button 
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={handleSendMessage}
-                  disabled={!input.trim()}
-                  className="p-3 bg-orange-600 hover:bg-orange-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-all"
-                >
-                  <PaperPlaneTilt size={20} weight="fill" className="text-white" />
-                </motion.button>
+  const conversation = selected ? (
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--fg-line)] bg-white">
+      <header className="flex shrink-0 items-center gap-3 border-b border-[var(--fg-line)] px-3 py-2.5">
+        {!isPupil && (
+          <button
+            onClick={() => setSelectedId(null)}
+            aria-label="Back to conversations"
+            className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+          >
+            <ArrowLeft size={18} />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setInfoOpen(true)}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+            <KindIcon kind={selected.kind} />
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-[15px] font-bold text-[var(--fg-ink)]">{selected.displayName}</h3>
+            <p className="truncate text-[11.5px] text-slate-500">{headerSubtitle}</p>
+          </div>
+        </button>
+      </header>
+
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        className="min-h-0 flex-1 overflow-y-auto bg-[#F3EEE6] px-3 py-3 sm:px-5"
+        aria-label="Messages"
+      >
+        {hasEarlier && (
+          <div className="mb-3 flex justify-center">
+            <button
+              onClick={loadEarlier}
+              disabled={loadingEarlier}
+              className="rounded-full bg-white px-3.5 py-1 text-[11.5px] font-semibold text-slate-600 shadow-sm hover:bg-slate-50 disabled:opacity-60"
+            >
+              {loadingEarlier ? "Loading..." : "Load earlier messages"}
+            </button>
+          </div>
+        )}
+
+        {messagesLoading ? (
+          <p className="py-16 text-center text-[13px] text-slate-500">Loading messages...</p>
+        ) : messagesError ? (
+          <p role="alert" className="mx-auto max-w-sm rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-center text-xs font-medium text-rose-600">{messagesError}</p>
+        ) : rows.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center text-slate-500">
+            <ChatCircle size={44} className="mb-2 text-slate-300" weight="duotone" />
+            <p className="text-sm">No messages yet.</p>
+          </div>
+        ) : (
+          rows.map((row) =>
+            row.type === "day" ? (
+              <div key={row.key} className="my-3 flex justify-center">
+                <span className="rounded-full bg-white/90 px-3 py-0.5 text-[11px] font-medium text-slate-500 shadow-sm">{row.label}</span>
               </div>
             ) : (
-              <div className="shrink-0 pt-4 lg:pt-6 border-t border-slate-200 text-center">
-                <p className="text-sm text-slate-500 font-medium italic">
-                  Messaging is restricted to read-only for students/parents.
-                </p>
-              </div>
-            )}
-          </motion.div>
-        ) : (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="h-full min-h-0 min-w-0 p-6 rounded-[32px] bg-white border border-slate-200 shadow-sm flex flex-col items-center justify-center overflow-hidden"
-          >
-            <div className="p-4 rounded-full bg-slate-100 mb-4">
-              <ChatCircle size={48} className="text-slate-400" weight="duotone" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-900 mb-2">Your Messages</h3>
-            <p className="text-sm text-slate-500 text-center max-w-[280px]">
-              Select a conversation from the sidebar to start messaging
-            </p>
-          </motion.div>
+              <Bubble
+                key={row.message.id}
+                message={row.message}
+                mine={row.message.senderId === myId}
+                showSender={row.showSender && selected.kind !== "admin"}
+              />
+            )
+          )
         )}
       </div>
+
+      {sendError ? (
+        <div role="alert" className="flex shrink-0 items-start justify-between gap-3 border-t border-rose-100 bg-rose-50 px-4 py-2 text-xs font-medium text-rose-600">
+          <span>{sendError}</span>
+          <button onClick={() => setSendError(null)} className="shrink-0 text-rose-400 hover:text-rose-700">Dismiss</button>
+        </div>
+      ) : null}
+
+      {selected.canPost ? (
+        <div className="shrink-0 border-t border-[var(--fg-line)] bg-white p-2.5">
+          {file ? (
+            <div className="mb-2 flex items-center gap-3 rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9] p-2">
+              {previewUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
+              ) : (
+                <FileText size={28} weight="duotone" className="text-[var(--fg-orange-deep)]" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12.5px] font-semibold text-[var(--fg-ink)]">{file.name}</p>
+                <p className="text-[11px] text-slate-500">{sizeLabel(file.size)} · max 2 MB</p>
+              </div>
+              <button onClick={() => setFile(null)} aria-label="Remove attachment" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-200">
+                <X size={14} />
+              </button>
+            </div>
+          ) : null}
+          <div className="flex items-end gap-2">
+            <input ref={fileInput} type="file" accept={ATTACH_ACCEPT} className="hidden" onChange={pickFile} />
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              aria-label="Attach a file (max 2 MB)"
+              title="Attach a file (max 2 MB)"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100"
+            >
+              <Paperclip size={19} weight="bold" />
+            </button>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+              rows={1}
+              maxLength={4000}
+              placeholder="Type a message"
+              aria-label="Message"
+              className="max-h-32 min-h-[36px] min-w-0 flex-1 resize-none rounded-2xl border border-[var(--fg-line)] bg-[#F6F7F9] px-3.5 py-2 text-[13.5px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-[var(--fg-orange)]"
+            />
+            <motion.button
+              whileTap={{ scale: 0.94 }}
+              onClick={() => void send()}
+              disabled={!text.trim() && !file}
+              aria-label="Send"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fg-ink)] text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              <PaperPlaneTilt size={17} weight="fill" />
+            </motion.button>
+          </div>
+        </div>
+      ) : (
+        <div className="shrink-0 border-t border-[var(--fg-line)] bg-white px-4 py-3 text-center text-[12.5px] text-slate-500">
+          {composerHint}
+        </div>
+      )}
+    </div>
+  ) : (
+    <div className="hidden h-full min-h-0 min-w-0 flex-col items-center justify-center rounded-2xl border border-[var(--fg-line)] bg-white p-6 lg:flex">
+      <div className="mb-3 rounded-full border border-dashed border-slate-300 bg-[#F6F7F9] p-3">
+        <ChatCircle size={36} className="text-slate-400" weight="duotone" />
+      </div>
+      <h3 className="mb-1 text-[15px] font-bold text-[var(--fg-ink)]">Your Messages</h3>
+      <p className="max-w-[280px] text-center text-[12.5px] text-slate-500">Select a conversation to read and reply.</p>
+    </div>
+  );
+
+  return (
+    <div className="h-full max-h-full w-full max-w-full min-w-0 overflow-hidden bg-[var(--fg-app-bg)] p-3 lg:p-5">
+      <div
+        className={`grid h-full min-h-0 min-w-0 grid-cols-1 gap-4 ${
+          isPupil ? "" : "lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]"
+        }`}
+      >
+        {!isPupil && listPanel}
+        <div className={`min-h-0 min-w-0 ${!isPupil && !selected ? "hidden lg:block" : ""}`}>
+          {isPupil && groupsLoading ? (
+            <p className="py-16 text-center text-[13px] text-slate-500">Loading your class conversation...</p>
+          ) : isPupil && groups.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-[var(--fg-line)] bg-white p-6 text-center">
+              <ChatCircle size={40} className="mb-2 text-slate-300" weight="duotone" />
+              <p className="text-[13px] text-slate-500">Your class conversation will appear here once your class teacher starts it.</p>
+            </div>
+          ) : (
+            conversation
+          )}
+        </div>
       </div>
 
-      {/* Modals and Slide-overs */}
-      {isViewingGroupInfo && (
-        <div className="fixed inset-0 z-[110] flex justify-end">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={() => setIsViewingGroupInfo(false)} />
-          <div className="relative w-full max-w-md bg-slate-50 shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-300">
-            <div className="h-16 bg-white px-6 flex items-center gap-6 border-b border-slate-200">
-              <button onClick={() => setIsViewingGroupInfo(false)} className="p-1 hover:bg-slate-100 rounded-full transition-colors">
-                <X size={24} weight="bold" className="text-slate-600" />
-              </button>
-              <h3 className="text-lg font-bold text-slate-800">Group info</h3>
-            </div>
-            <div className="flex-1 overflow-y-auto">
-              <div className="bg-white p-8 flex flex-col items-center border-b border-slate-100 mb-2">
-                <div className="h-40 w-40 rounded-full bg-slate-100 flex items-center justify-center mb-6 relative group cursor-pointer shadow-inner">
-                  <UsersThree size={80} weight="duotone" className="text-orange-500" />
-                </div>
-                <div className="flex items-center gap-3 mb-1">
-                  <h2 className="text-2xl font-bold text-slate-900">{selectedContact?.name}</h2>
-                  {!isParent && (
-                    <button onClick={handleEditGroup} className="p-1.5 hover:bg-orange-50 rounded-lg text-slate-400 hover:text-orange-500 transition-all">
-                      <PencilSimple size={20} weight="bold" />
-                    </button>
-                  )}
-                </div>
-                <p className="text-sm font-medium text-slate-500">Group · {selectedContact?.members?.length || 0} members</p>
-              </div>
-              <div className="bg-white p-4 flex justify-center gap-4 border-b border-slate-100 mb-2">
-                  {!isParent && (
-                    <button onClick={handleOpenAddMembers} className="flex-1 flex flex-col items-center justify-center gap-2 py-4 rounded-2xl hover:bg-orange-50 transition-all border border-slate-100 group">
-                      <div className="h-12 w-12 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <UserPlus size={24} weight="bold" />
-                      </div>
-                      <span className="text-xs font-bold text-orange-600">Add</span>
-                    </button>
-                  )}
-                <button onClick={() => {}} className="flex-1 flex flex-col items-center justify-center gap-2 py-4 rounded-2xl hover:bg-slate-50 transition-all border border-slate-100 group">
-                  <div className="h-12 w-12 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <MagnifyingGlass size={24} weight="bold" />
+      <SidePanel
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        size="md"
+        icon={selected ? <KindIcon kind={selected.kind} size={18} /> : <UsersThree size={18} weight="duotone" />}
+        title={selected?.displayName ?? "Conversation"}
+        subtitle={headerSubtitle}
+        footer={
+          canManage ? (
+            <>
+              <PanelButton onClick={() => { setInfoOpen(false); openEdit(); }}>
+                <span className="flex items-center gap-1.5"><PencilSimple size={14} weight="bold" /> Edit group</span>
+              </PanelButton>
+              <PanelButton variant="primary" onClick={() => void openAddMembers()}>
+                <span className="flex items-center gap-1.5"><UserPlus size={14} weight="bold" /> Add members</span>
+              </PanelButton>
+            </>
+          ) : undefined
+        }
+      >
+        <PanelSection title="About">
+          <p className="text-[13px] leading-relaxed text-slate-600">{selected?.description || "School conversation."}</p>
+        </PanelSection>
+        {!isPupil && (
+          <PanelSection title={`${selected?.members.length ?? 0} members`}>
+            <div className="space-y-3">
+              {(selected?.members ?? []).map((m) => (
+                <div key={m.user.id} className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F6F7F9] text-slate-400">
+                    <User size={16} weight="duotone" />
                   </div>
-                  <span className="text-xs font-bold text-slate-600">Search</span>
-                </button>
-              </div>
-              <div className="bg-white px-6 py-5 border-b border-slate-100 mb-2 group">
-                 <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-extrabold text-orange-600 uppercase tracking-widest">Description</span>
-                 </div>
-                 <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                   {selectedContact?.description || "Welcome to the group."}
-                 </p>
-              </div>
-              <div className="bg-white p-6 border-t border-slate-100">
-                <div className="flex items-center justify-between mb-4">
-                   <h4 className="text-sm font-extrabold text-slate-900 uppercase tracking-widest">{selectedContact?.members?.length || 0} members</h4>
+                  <div>
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--fg-ink)]">
+                      {m.user.name}
+                      {m.user.id === myId && (
+                        <span className="rounded-full bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-orange-deep)]">YOU</span>
+                      )}
+                      {selected?.classTeacherId === m.user.id && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">CLASS TEACHER</span>
+                      )}
+                    </div>
+                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{m.user.role === "parent" ? "student" : m.user.role}</div>
+                  </div>
                 </div>
-                <div className="space-y-4">
-                   {!isParent && (
-                     <button onClick={handleOpenAddMembers} className="w-full flex items-center gap-4 group">
-                       <div className="h-10 w-10 rounded-full bg-orange-500 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-                          <UserPlus size={20} weight="bold" />
-                       </div>
-                       <span className="text-sm font-bold text-orange-600">Add members</span>
-                     </button>
-                   )}
-                   {(selectedContact?.members || []).map((member: any) => (
-                      <div key={member.user.id} className="flex items-center justify-between group">
-                         <div className="flex items-center gap-4">
-                            <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                               <Checks size={20} weight="duotone" />
-                            </div>
-                            <div>
-                               <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                                 {member.user.name}
-                                 {member.user.id === session?.user?.id && <span className="text-[10px] bg-orange-50 text-orange-600 px-1.5 py-0.5 rounded font-black">YOU</span>}
-                               </div>
-                               <div className="text-[10px] font-extrabold text-slate-400 uppercase">{member.user.role}</div>
-                            </div>
-                         </div>
-                      </div>
-                   ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isCreatingGroup && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden flex flex-col p-8 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-start mb-6">
-              <div>
-                <h3 className="text-2xl font-black text-slate-900 tracking-tight">Create Group</h3>
-                <p className="text-sm text-slate-500 mt-1">Setup a new communication channel</p>
-              </div>
-              <button onClick={() => setIsCreatingGroup(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors">
-                <X size={20} weight="bold" className="text-slate-400" />
-              </button>
-            </div>
-            <div className="space-y-6">
-              <div>
-                <label className="block text-[10px] font-black text-orange-600 uppercase tracking-widest mb-2 px-1">Group Name</label>
-                <input 
-                  type="text"
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  placeholder="Enter group name..."
-                  className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 text-sm font-bold outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition-all placeholder:text-slate-300"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-black text-orange-600 uppercase tracking-widest mb-2 px-1">Description (Optional)</label>
-                <textarea 
-                  value={newGroupDescription}
-                  onChange={(e) => setNewGroupDescription(e.target.value)}
-                  placeholder="What's this group about?"
-                  rows={3}
-                  className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-5 py-4 text-sm font-bold outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 transition-all placeholder:text-slate-300 resize-none"
-                />
-              </div>
-            </div>
-            <div className="flex gap-3 mt-8">
-              <button onClick={() => setIsCreatingGroup(false)} className="flex-1 py-4 px-6 rounded-2xl text-slate-600 font-bold hover:bg-slate-50 transition-all">Cancel</button>
-              <button 
-                onClick={handleConfirmCreateGroup}
-                disabled={!newGroupName.trim()}
-                className="flex-[2] py-4 px-6 bg-orange-600 text-white rounded-2xl font-black shadow-xl shadow-orange-600/20 hover:bg-orange-700 disabled:bg-slate-200 disabled:shadow-none transition-all"
-              >
-                Create Group
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isAddingMembers && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[85vh] p-2">
-            <div className="px-6 py-6 flex items-center justify-between">
-              <div>
-                <h3 className="text-xl font-black text-slate-900">Add Members</h3>
-                <p className="text-xs text-slate-500 font-bold uppercase tracking-wider mt-1">To {selectedContact?.name}</p>
-              </div>
-              <button onClick={() => setIsAddingMembers(false)} className="p-2 hover:bg-slate-100 rounded-full transition-colors text-slate-400">
-                <X size={20} weight="bold" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-2">
-              {allUsers.map((user) => (
-                <button 
-                  key={user.id}
-                  onClick={() => handleAddMember(user.id)}
-                  className="w-full flex items-center gap-4 p-4 rounded-3xl hover:bg-orange-50 transition-all group text-left border border-transparent hover:border-orange-100"
-                >
-                  <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-white group-hover:text-orange-500 group-hover:shadow-sm transition-all">
-                    <User size={24} weight="duotone" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-slate-900">{user.name}</div>
-                    <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{user.role}</div>
-                  </div>
-                  <div className="h-6 w-6 rounded-full border-2 border-slate-200 flex items-center justify-center group-hover:border-orange-500 transition-all">
-                    <div className="h-3 w-3 rounded-full bg-orange-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                </button>
               ))}
             </div>
-            <div className="p-4">
-               <button onClick={() => setIsAddingMembers(false)} className="w-full py-4 bg-slate-900 text-white rounded-3xl font-black shadow-xl hover:bg-slate-800 transition-all">Done</button>
-            </div>
-          </div>
-        </div>
-      )}
+          </PanelSection>
+        )}
+      </SidePanel>
 
-      <style jsx>{`
-        .animate-in { animation: 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-        @keyframes zoom-in-95 { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-      `}</style>
+      <SidePanel
+        open={formOpen}
+        onClose={() => !formSaving && setFormOpen(false)}
+        busy={formSaving}
+        size="md"
+        title={formMode === "edit" ? "Edit Group" : "Create Group"}
+        subtitle={formMode === "edit" ? "Update the group name and description" : "Set up a new communication channel"}
+        error={formError}
+        footer={
+          <>
+            <PanelButton onClick={() => setFormOpen(false)} disabled={formSaving}>Cancel</PanelButton>
+            <PanelButton variant="primary" onClick={() => void saveGroup()} loading={formSaving} loadingLabel="Saving...">
+              {formMode === "edit" ? "Save changes" : "Create Group"}
+            </PanelButton>
+          </>
+        }
+      >
+        <form onSubmit={(e) => { e.preventDefault(); void saveGroup(); }}>
+          <PanelSection title="Group details" required>
+            <PanelField label="Group Name" required>
+              <input type="text" value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Enter group name..." className={panelInputCls} />
+            </PanelField>
+            <PanelField label="Description" hint="(optional)">
+              <textarea value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder="What's this group about?" rows={3} className={panelTextareaCls} />
+            </PanelField>
+          </PanelSection>
+          <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
+        </form>
+      </SidePanel>
+
+      <SidePanel
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        size="md"
+        icon={<UserPlus size={18} weight="duotone" />}
+        title="Add Members"
+        subtitle={selected ? `To ${selected.displayName}` : undefined}
+        error={addError}
+        footer={<PanelButton variant="primary" onClick={() => setAddOpen(false)}>Done</PanelButton>}
+      >
+        <PanelSection title="People">
+          {directoryLoading ? (
+            <p className="py-10 text-center text-xs font-medium text-slate-500">Loading directory...</p>
+          ) : (
+            <div className="space-y-1">
+              {directory.filter((u) => u.role !== "parent").map((u) => {
+                const isMember = (selected?.members ?? []).some((m) => m.user.id === u.id);
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    disabled={isMember || addingId === u.id}
+                    onClick={() => void addToGroup(u.id)}
+                    className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-colors hover:border-orange-200 hover:bg-[var(--fg-orange-soft)] disabled:cursor-default disabled:opacity-60 disabled:hover:border-transparent disabled:hover:bg-transparent"
+                  >
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6F7F9] text-slate-400"><User size={18} weight="duotone" /></div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{u.name}</div>
+                      <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{u.role}</div>
+                    </div>
+                    <span className="text-[11.5px] font-semibold text-slate-500">{isMember ? "Added" : addingId === u.id ? "Adding..." : "Add"}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </PanelSection>
+      </SidePanel>
     </div>
   );
 }

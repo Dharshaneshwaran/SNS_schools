@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { screenName } from "../../lib/screen-names";
 import { Bell, MagnifyingGlass, Sun, Moon, ChatCircleDots, List, X, SidebarSimple, DownloadSimple, Plus } from "@phosphor-icons/react";
 import { SidebarNav } from "./sidebar-nav";
 import { NotificationCenter } from "./notification-center";
@@ -28,7 +29,7 @@ export function DashboardLayoutShell({
     }
   }, [session?.user?.id]);
   const [isResizing, setIsResizing] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [sidebarWidth, setSidebarWidth] = useState(242);
 
   useEffect(() => {
     const saved = localStorage.getItem("sidebarWidth");
@@ -117,7 +118,7 @@ export function DashboardLayoutShell({
   const isModern = theme === "modern";
 
   return (
-    <main className={`${isModern ? 'bg-[#FAF9F6]' : 'mesh-bg bg-[#f8fafc]'} flex h-screen relative overflow-hidden`}>
+    <main className={`${isModern ? 'bg-[#FAF9F6]' : 'bg-[var(--fg-app-bg)]'} flex h-screen relative overflow-hidden`}>
       {/* Sidebar Overlay for Mobile */}
       <div className={`fixed inset-0 z-[60] transition-all duration-500 lg:hidden ${
         isSidebarOpen ? "visible opacity-100" : "invisible opacity-0"
@@ -135,10 +136,10 @@ export function DashboardLayoutShell({
 
       {/* Desktop Sidebar */}
       <div 
-        className={`hidden lg:block flex-shrink-0 ${isModern ? 'border-none' : 'border-r border-[#F1F5F9]'} relative group transition-all duration-300 ${isSidebarCollapsed ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'}`}
+        className={`hidden lg:block flex-shrink-0 ${isModern ? 'border-none' : ''} relative group transition-all duration-300 ${isSidebarCollapsed ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'}`}
         style={{ width: isSidebarCollapsed ? '0px' : `${sidebarWidth}px` }}
       >
-        <SidebarNav />
+        <SidebarNav onToggleCollapse={() => setIsSidebarCollapsed(true)} />
         {/* Resize Handle */}
         {!isSidebarCollapsed && !isModern && (
           <div 
@@ -172,7 +173,7 @@ export function DashboardLayoutShell({
                 <span className="text-slate-400">Workspace</span>
                 <span className="text-slate-300">/</span>
                 <span className="text-slate-800 capitalize">
-                  {pathname === "/dashboard" ? "Dashboard" : pathname.split("/").filter(Boolean).pop()?.replace(/-/g, " ") ?? "Dashboard"}
+                  {screenName(pathname)}
                 </span>
               </nav>
             </div>
@@ -233,76 +234,82 @@ export function DashboardLayoutShell({
           </header>
         )}
 
-        {/* ── Classic Header ── */}
+        {/* ── Classic Header (Figma design) ── */}
         {!isModern && (
-          <header className="sticky top-0 h-[64px] bg-white/70 backdrop-blur-xl border-b border-[#F1F5F9] px-6 lg:px-8 flex items-center justify-between z-40 flex-shrink-0">
-            <div className="flex items-center gap-4 flex-1">
-              <button 
+          <header className="sticky top-0 h-[52px] bg-[var(--fg-app-bg)] border-b border-[var(--fg-line)] px-4 lg:px-5 flex items-center justify-between z-40 flex-shrink-0">
+            <div className="flex items-center gap-3">
+              <button
                 onClick={() => setIsSidebarOpen(true)}
-                className="lg:hidden p-2 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 hover:bg-slate-100 transition-colors"
+                className="lg:hidden p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
               >
-                <List size={24} />
+                <List size={18} />
               </button>
 
-              <button 
-                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                className="hidden lg:flex p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 hover:bg-slate-100 transition-all hover:scale-105 active:scale-95 shadow-sm"
-                title={isSidebarCollapsed ? "Show Sidebar" : "Hide Sidebar"}
-              >
-                <SidebarSimple size={22} weight={isSidebarCollapsed ? "bold" : "duotone"} className={isSidebarCollapsed ? "text-[#FF7F50]" : ""} />
-              </button>
+              {isSidebarCollapsed && (
+                <button
+                  onClick={() => setIsSidebarCollapsed(false)}
+                  className="hidden lg:flex p-1.5 rounded-lg border border-slate-200 bg-white text-[var(--fg-orange)] hover:bg-slate-50 transition-colors"
+                  title="Show Sidebar"
+                >
+                  <SidebarSimple size={16} weight="bold" />
+                </button>
+              )}
+
+              <nav className="hidden sm:flex items-center gap-1.5 text-[13px]">
+                <span className="text-slate-500">Workspace</span>
+                <span className="text-slate-400">/</span>
+                <span className="font-semibold text-[var(--fg-ink)] capitalize">
+                  {screenName(pathname)}
+                </span>
+              </nav>
             </div>
-            
-            <div className="flex items-center gap-7">
-              <div className="hidden sm:flex items-center gap-4">
-                  <button 
-                    onClick={() => {
-                      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-                      document.documentElement.setAttribute('data-theme', next);
-                      localStorage.setItem('theme', next);
-                    }}
-                    className="text-slate-500 hover:text-slate-900 transition-colors"
-                    title="Toggle Theme"
-                  >
-                    <Sun size={24} weight="bold" className="dark:hidden" />
-                    <Moon size={24} weight="bold" className="hidden dark:block" />
-                  </button>
-                  
-                  <NotificationCenter />
 
-                  <button 
-                    onClick={() => router.push('/dashboard/chat')}
-                    className="text-slate-500 hover:text-slate-900 transition-colors" 
-                    title="Messages"
-                  >
-                    <ChatCircleDots size={24} />
-                  </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                  document.documentElement.setAttribute('data-theme', next);
+                  localStorage.setItem('theme', next);
+                }}
+                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
+                title="Toggle Theme"
+              >
+                <Moon size={15} />
+              </button>
+
+              <div className="hidden sm:block">
+                <NotificationCenter />
               </div>
 
-              <div className="flex items-center gap-3.5 pl-0 sm:pl-7 sm:border-l border-[#F1F5F9]">
-                  <div className="text-right hidden xs:block">
-                    <p className="text-sm font-extrabold text-slate-900 leading-none">{session.user.name}</p>
-                    <p className="text-[11px] font-bold text-[#FF7F50] mt-1.5 uppercase tracking-wider">{session.user.role}</p>
-                  </div>
-                  <div className="w-11 h-11 rounded-xl bg-slate-100 border-2 border-white shadow-sm overflow-hidden">
-                    <img
-                      src={avatarUrl ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${session.user.name}`}
-                      alt="avatar"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <button
-                    className="ml-4 rounded-xl border border-[#F1F5F9] px-4 py-2 text-xs font-bold text-slate-500 transition hover:bg-rose-50 hover:text-rose-600"
-                    onClick={logout}
-                  >
-                    Logout
-                  </button>
+              <button
+                onClick={() => router.push('/dashboard/chat')}
+                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
+                title="Messages"
+              >
+                <ChatCircleDots size={15} />
+              </button>
+
+              <div
+                className="h-7 w-7 rounded-full bg-[var(--fg-ink)] text-white flex items-center justify-center text-[10px] font-bold overflow-hidden ml-1"
+                title={`${session.user.name} · ${session.user.role}`}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="avatar" className="h-full w-full object-cover" />
+                ) : (
+                  session.user.name.slice(0, 2).toUpperCase()
+                )}
               </div>
+
+              <button
+                className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[var(--fg-ink)] transition hover:bg-rose-50 hover:text-rose-600"
+                onClick={logout}
+              >
+                Logout
+              </button>
             </div>
           </header>
         )}
-
-        <section className={`flex-1 relative z-10 overflow-hidden ${pathname === '/dashboard/chat' ? 'p-0' : isModern ? 'p-0 overflow-y-auto hide-scrollbar' : 'p-6 lg:p-10 overflow-y-auto hide-scrollbar'}`}>
+        <section className={`flex-1 overflow-hidden ${pathname === '/dashboard/chat' ? 'p-0' : isModern ? 'p-0 overflow-y-auto hide-scrollbar' : 'p-4 lg:p-[18px] overflow-y-auto hide-scrollbar'}`}>
           {children}
         </section>
       </div>

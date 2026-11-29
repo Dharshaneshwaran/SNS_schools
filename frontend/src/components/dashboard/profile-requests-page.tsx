@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatDate } from "../../lib/screen-names";
 import { motion } from "framer-motion";
 import { CheckCircle, XCircle, Clock, SpinnerGap, IdentificationCard } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
@@ -21,10 +22,12 @@ interface ProfileRequest {
   };
 }
 
-const statusColor = (s: string) =>
-  s === "approved" ? "#10B981" : s === "rejected" ? "#EF4444" : "#F59E0B";
-const statusBg = (s: string) =>
-  s === "approved" ? "#D1FAE5" : s === "rejected" ? "#FEE2E2" : "#FEF3C7";
+const statusPillCls = (s: string) =>
+  s === "approved"
+    ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+    : s === "rejected"
+      ? "bg-[var(--fg-ink)] text-white"
+      : "border border-dashed border-slate-300 text-slate-600";
 
 export function ProfileRequestsPage() {
   const { session } = useAuth();
@@ -78,94 +81,104 @@ export function ProfileRequestsPage() {
   const resolved = requests.filter((r) => r.status !== "pending");
 
   return (
-    <PageSection
+    <PageSection card
       eyebrow="User Management"
-      title="Profile Update Requests"
+      title="Profile Requests"
       description="Review and approve or reject parent profile change requests."
     >
       {/* Toast */}
       {toast && (
         <motion.div
           initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
-          className="fixed top-5 right-5 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl text-white text-sm font-bold shadow-2xl"
-          style={{ background: toast.type === "success" ? "#10B981" : "#EF4444" }}
+          className={`fixed top-5 right-5 z-[9999] flex items-center gap-2.5 rounded-xl px-4 py-3 text-[13px] font-semibold shadow-lg ${
+            toast.type === "success"
+              ? "bg-[var(--fg-ink)] text-white"
+              : "border border-[var(--fg-line)] bg-white text-[var(--fg-ink)]"
+          }`}
         >
-          {toast.type === "success" ? <CheckCircle size={20} weight="fill" /> : <XCircle size={20} weight="fill" />}
+          {toast.type === "success" ? (
+            <CheckCircle size={18} weight="fill" className="text-[var(--fg-orange)]" />
+          ) : (
+            <XCircle size={18} weight="fill" className="text-rose-500" />
+          )}
           {toast.message}
         </motion.div>
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-24">
-          <SpinnerGap size={40} className="animate-spin text-[#FF7F50]" />
+        <div className="flex items-center justify-center py-20">
+          <SpinnerGap size={32} className="animate-spin text-[var(--fg-orange)]" />
         </div>
       ) : requests.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 text-slate-400">
-          <IdentificationCard size={64} weight="duotone" className="mb-4 opacity-30" />
-          <p className="font-bold text-lg">No profile update requests yet.</p>
+        <div className="rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-12 text-center text-slate-400">
+          <IdentificationCard size={44} weight="duotone" className="mx-auto mb-2 opacity-40" />
+          <p className="text-sm font-semibold text-slate-600">No profile update requests yet.</p>
         </div>
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-6">
           {pending.length > 0 && (
             <section>
-              <h3 className="text-xs font-extrabold uppercase tracking-widest text-[#FF7F50] mb-4 flex items-center gap-2">
-                <Clock size={16} weight="bold" /> Pending ({pending.length})
+              <h3 className="mb-3 flex items-center gap-2 border-b border-[var(--fg-line)] pb-2.5 text-[15px] font-bold text-[var(--fg-ink)]">
+                <Clock size={15} weight="bold" className="text-[var(--fg-orange)]" /> Pending
+                <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--fg-orange-deep)]">
+                  {pending.length}
+                </span>
               </h3>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {pending.map((req, i) => (
                   <motion.div
                     key={req.id}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: i * 0.06 }}
-                    className="bg-white rounded-[2rem] border border-slate-100 shadow-[0_8px_30px_rgba(15,23,42,0.05)] p-6 md:p-8"
+                    className="rounded-2xl border border-[var(--fg-line)] bg-white p-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
+                    <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="font-black text-slate-900 text-lg">{req.user.name}</p>
-                        <p className="text-sm text-slate-400 font-medium">{req.user.email} · <span className="capitalize">{req.user.role}</span></p>
-                        <p className="text-xs text-slate-400 mt-1">{new Date(req.createdAt).toLocaleString()}</p>
+                        <p className="text-[15px] font-bold text-[var(--fg-ink)]">{req.user.name}</p>
+                        <p className="text-[12.5px] text-slate-500">{req.user.email} · <span className="capitalize">{req.user.role}</span></p>
+                        <p className="mt-0.5 text-[11.5px] text-slate-400">{new Date(req.createdAt).toLocaleString()}</p>
                       </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-black uppercase" style={{ background: statusBg(req.status), color: statusColor(req.status) }}>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${statusPillCls(req.status)}`}>
                         {req.status}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+                    <div className="mb-4 grid grid-cols-1 gap-2 md:grid-cols-2">
                       {Object.entries(req.changes).map(([field, value]) => (
-                        <div key={field} className="bg-slate-50 rounded-xl px-4 py-3 border border-slate-100">
-                          <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1">{field}</p>
-                          <p className="text-sm font-bold text-slate-800">{value}</p>
+                        <div key={field} className="rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2">
+                          <p className="mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">{field}</p>
+                          <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{value}</p>
                         </div>
                       ))}
                     </div>
 
-                    <div className="mb-4">
-                      <label className="text-xs font-bold text-slate-400 uppercase tracking-widest block mb-2">Admin Note (optional)</label>
+                    <div className="mb-3">
+                      <label className="mb-1 block text-xs font-medium text-slate-600">Admin Note (optional)</label>
                       <input
                         type="text"
                         placeholder="Add a note for the parent..."
                         value={noteInputs[req.id] || ""}
                         onChange={(e) => setNoteInputs({ ...noteInputs, [req.id]: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium text-slate-800 outline-none focus:border-[#FF7F50] focus:ring-2 focus:ring-[#FF7F50]/10 transition-all"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors placeholder:text-slate-400 focus:border-[var(--fg-orange)] focus:bg-white"
                       />
                     </div>
 
-                    <div className="flex gap-3">
+                    <div className="flex gap-2">
                       <button
                         onClick={() => handleResolve(req.id, "approved")}
                         disabled={actionId === req.id}
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm transition-all disabled:opacity-50"
+                        className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
                       >
-                        {actionId === req.id ? <SpinnerGap size={16} className="animate-spin" /> : <CheckCircle size={16} weight="bold" />}
+                        {actionId === req.id ? <SpinnerGap size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
                         Approve
                       </button>
                       <button
                         onClick={() => handleResolve(req.id, "rejected")}
                         disabled={actionId === req.id}
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-sm transition-all disabled:opacity-50"
+                        className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
                       >
-                        {actionId === req.id ? <SpinnerGap size={16} className="animate-spin" /> : <XCircle size={16} weight="bold" />}
+                        {actionId === req.id ? <SpinnerGap size={14} className="animate-spin" /> : <XCircle size={14} weight="bold" />}
                         Reject
                       </button>
                     </div>
@@ -177,16 +190,21 @@ export function ProfileRequestsPage() {
 
           {resolved.length > 0 && (
             <section>
-              <h3 className="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-4">Resolved ({resolved.length})</h3>
-              <div className="space-y-3">
+              <h3 className="mb-3 flex items-center gap-2 border-b border-[var(--fg-line)] pb-2.5 text-[15px] font-bold text-[var(--fg-ink)]">
+                Resolved
+                <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-[11.5px] font-semibold text-slate-500">
+                  {resolved.length}
+                </span>
+              </h3>
+              <div className="space-y-2">
                 {resolved.map((req) => (
-                  <div key={req.id} className="bg-white rounded-2xl border border-slate-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                  <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--fg-line)] bg-white px-4 py-3">
                     <div>
-                      <p className="font-bold text-slate-900">{req.user.name}</p>
-                      <p className="text-xs text-slate-400">{new Date(req.createdAt).toLocaleDateString()}</p>
-                      {req.adminNote && <p className="text-xs text-slate-500 italic mt-1">Note: {req.adminNote}</p>}
+                      <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{req.user.name}</p>
+                      <p className="text-[11.5px] text-slate-500">{formatDate(req.createdAt)}</p>
+                      {req.adminNote && <p className="mt-1 text-[11.5px] italic text-slate-500">Note: {req.adminNote}</p>}
                     </div>
-                    <span className="px-3 py-1 rounded-full text-xs font-black uppercase" style={{ background: statusBg(req.status), color: statusColor(req.status) }}>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${statusPillCls(req.status)}`}>
                       {req.status}
                     </span>
                   </div>

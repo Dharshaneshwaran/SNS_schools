@@ -51,7 +51,11 @@ export async function bulkSaveResults(data: {
   section: string;
   term: string;
   academicYear: string;
-  students: { studentId: string; name: string; subjects: { subject: string; internal: number; exam: number; total: number }[] }[];
+  students: {
+    studentId: string;
+    name: string;
+    subjects: { subject: string; internal: number; exam: number; absent?: boolean }[];
+  }[];
 }): Promise<{ saved: number }> {
   return apiRequest('/exams/results/bulk', { method: 'POST', body: JSON.stringify(data) });
 }
@@ -78,6 +82,9 @@ export interface SchoolInfo {
   board: string;
   contactPhone: string;
   address: string;
+  affiliationNo?: string;
+  schoolCode?: string;
+  website?: string;
 }
 
 export interface ReportCardSubject {
@@ -86,6 +93,9 @@ export interface ReportCardSubject {
   exam: number;
   total: number;
   maxMark: number;
+  theoryMax: number;
+  internalMax: number;
+  absent: boolean;
   grade: string;
   remark: string;
   passed: boolean;
@@ -102,8 +112,13 @@ export interface ReportCard {
     admissionNo: string;
     gender: string;
     dob: string;
+    classRoll: number | null;
+    className: string;
+    fatherName: string;
+    motherName: string;
   };
   term: string;
+  displayTerm: string;
   subjects: ReportCardSubject[];
   summary: {
     totalObtained: number;
@@ -143,4 +158,18 @@ export function getReportCards(
 ): Promise<ReportCardsResponse> {
   const query = new URLSearchParams({ class: cls, section, term });
   return apiRequest<ReportCardsResponse>(`/exams/report-cards?${query}`);
+}
+
+/** Theory / internal maximums for a class and exam (default 80 + 20). */
+export interface ExamScheme {
+  classCode: string;
+  term: string;
+  displayTerm: string;
+  default: { theoryMax: number; internalMax: number };
+  overrides: Record<string, { theoryMax: number; internalMax: number }>;
+}
+
+export function getExamScheme(cls: string, term: string): Promise<ExamScheme> {
+  const query = new URLSearchParams({ class: cls, term });
+  return apiRequest<ExamScheme>(`/exams/scheme?${query}`);
 }

@@ -1,25 +1,38 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatDate } from "../../lib/screen-names";
 import { useAuthResource } from "../../hooks/use-auth-resource";
 import { getAttendance } from "../../services/mock-data-service";
-import { DataTable } from "./data-table";
-import { MetricCard } from "./metric-card";
 import { PageSection } from "./page-section";
+import { DailySummaryPanel } from "./daily-summary-panel";
 import { ResourceError, ResourceLoading } from "./resource-states";
-import { Users, Student, CheckCircle, XCircle, GraduationCap, CaretLeft, UserCircle, FloppyDisk, SpinnerGap, CheckSquare, WarningCircle, Clock, CalendarBlank, TrendDown, BellRinging } from "@phosphor-icons/react";
-import { motion } from "framer-motion";
+import { Users, Check, X, CaretLeft, CaretRight, MagnifyingGlass, FloppyDisk, SpinnerGap, Clock, CalendarBlank, TrendDown, BellRinging } from "@phosphor-icons/react";
 import { markAttendance, markTeacherAttendance, updateAttendanceRules } from "../../services/attendance-service";
 import { useAuth } from "../../hooks/use-auth";
 
 export function AttendancePage() {
   const { session } = useAuth();
-  const [view, setView] = useState<"teacher" | "class" | "student" | "rules">("teacher");
+  const [view, setView] = useState<"teacher" | "class" | "student" | "daily" | "rules">("teacher");
+  // A class teacher opens straight onto her pupils; the office starts on the staff register.
+  const roleNow = session?.user.role;
+  useEffect(() => {
+    if (roleNow === "teacher") setView("student");
+  }, [roleNow]);
   const [selectedClass, setSelectedClass] = useState<string | null>(null);
   // localAttendance: keyed by class for students, "__TEACHERS__" for teachers
   const [localAttendance, setLocalAttendance] = useState<Record<string, Record<string, string>>>({});
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  // What a tick-box click records: "Present" or "Absent".
+  const [mode, setMode] = useState<"Present" | "Absent">("Present");
+  const [teacherSearch, setTeacherSearch] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [classSearch, setClassSearch] = useState("");
+  const [pctFilter, setPctFilter] = useState("all");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentStatusFilter, setStudentStatusFilter] = useState("All");
 
   // Attendance rules panel (admin-only writes)
   const [rulesDraft, setRulesDraft] = useState<Record<string, number> | null>(null);
@@ -84,7 +97,7 @@ export function AttendancePage() {
     const currentStatus = localAttendance[selectedClass]?.[rollNo] ||
       data?.studentsAttendance[selectedClass]?.find(s => s.rollNo === rollNo)?.status ||
       "Present";
-    const newStatus = currentStatus === "Present" ? "Absent" : "Present";
+    const newStatus = currentStatus === mode ? (mode === "Present" ? "Absent" : "Present") : mode;
     setLocalAttendance({
       ...localAttendance,
       [selectedClass]: { ...(localAttendance[selectedClass] || {}), [rollNo]: newStatus },
@@ -139,7 +152,7 @@ export function AttendancePage() {
   const toggleTeacherStatus = (empId: string) => {
     const teacher = data?.teachers?.find(t => t.empId === empId);
     const currentStatus = localAttendance[TEACHER_KEY]?.[empId] || teacher?.status || "Not Marked";
-    const newStatus = currentStatus === "Present" ? "Absent" : "Present";
+    const newStatus = currentStatus === mode ? (mode === "Present" ? "Absent" : "Present") : mode;
     setLocalAttendance({
       ...localAttendance,
       [TEACHER_KEY]: { ...(localAttendance[TEACHER_KEY] || {}), [empId]: newStatus },
@@ -179,179 +192,239 @@ export function AttendancePage() {
   const getTeacherCount = () => {
     if (!data?.teachers) return { present: 0, absent: 0, notMarked: 0, total: 0 };
     let present = 0, absent = 0, notMarked = 0;
-    data.teachers.forEach(t => {
+    // A teacher only marks herself, so her counts are her own row, not the whole staff.
+    const rows = canMarkAllTeachers ? data.teachers : teacherRows;
+    rows.forEach(t => {
       const st = localAttendance[TEACHER_KEY]?.[t.empId] || t.status;
       if (st === "Present") present++; else if (st === "Absent") absent++; else notMarked++;
     });
-    return { present, absent, notMarked, total: data.teachers.length };
+    return { present, absent, notMarked, total: rows.length };
   };
 
   // Derive class list
   const CLASSES = data ? Object.keys(data.studentsAttendance ?? {}).filter(k => k !== 'Unassigned') : [];
 
-  return (
-    <PageSection
-      eyebrow="Attendance"
-      title={
-        selectedClass ? `Attendance: Class ${selectedClass}` :
-        view === "teacher" ? "Teacher Attendance" :
-        view === "rules" ? "Attendance Rules & Alerts" :
-        "Attendance Management"
-      }
-      description="Manage presence for both faculty and students. Admins can mark and update records in real-time."
+  const pctOf = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+
+  const tabs = (
+    [
+      { id: "teacher", label: roleNow === "teacher" ? "My Attendance" : "Teacher Attendance" },
+      { id: "class", label: "Class-wise Summary" },
+      { id: "student", label: "Student Attendance" },
+      { id: "daily", label: "Daily Report" },
+      { id: "rules", label: "Rules & Alerts" },
+    ] as const
+  ).filter((t) => t.id !== "rules" || roleNow !== "teacher").map((t) => (
+    <button
+      key={t.id}
+      onClick={() => { setView(t.id); setSelectedClass(null); }}
+      className={`h-8 rounded-full px-4 text-[12.5px] font-medium transition-colors ${
+        view === t.id
+          ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] font-semibold border border-orange-200"
+          : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+      }`}
     >
-      <div className="flex flex-wrap gap-4 mb-8">
-        <button
-          onClick={() => { setView("teacher"); setSelectedClass(null); }}
-          className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${view === "teacher"
-              ? "bg-slate-900 text-white shadow-lg"
-              : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"
+      {t.label}
+    </button>
+  ));
+
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  // ── Teacher tab derived data ──
+  const teacherCounts = getTeacherCount();
+  const teacherStatusOf = (t: { empId: string; status: string }) =>
+    localAttendance[TEACHER_KEY]?.[t.empId] || t.status || "Not Marked";
+  const departments = Array.from(new Set(teacherRows.map((t) => t.department).filter(Boolean)));
+  const visibleTeachers = teacherRows.filter((t) => {
+    const q = teacherSearch.trim().toLowerCase();
+    if (q && !`${t.name} ${t.empId}`.toLowerCase().includes(q)) return false;
+    if (deptFilter && t.department !== deptFilter) return false;
+    if (statusFilter !== "All") {
+      const st = teacherStatusOf(t);
+      if (statusFilter === "Not Marked" ? st === "Present" || st === "Absent" : st !== statusFilter) return false;
+    }
+    return true;
+  });
+
+  // ── Class / student tab derived data ──
+  const classRows = (data?.classWiseAttendance ?? []).filter((entry) => {
+    const q = classSearch.trim().toLowerCase();
+    if (q && !entry.class.toLowerCase().includes(q)) return false;
+    if (pctFilter !== "all") {
+      const p = parseInt(entry.percentage, 10);
+      if (Number.isNaN(p)) return false;
+      if (pctFilter === "95" && p < 95) return false;
+      if (pctFilter === "90" && (p < 90 || p >= 95)) return false;
+      if (pctFilter === "low" && p >= 90) return false;
+    }
+    return true;
+  });
+  const totalStudents = Object.entries(data?.studentsAttendance ?? {})
+    .filter(([k]) => k !== "Unassigned")
+    .reduce((n, [, list]) => n + list.length, 0);
+  const marked = (data?.summary.present ?? 0) + (data?.summary.onLeave ?? 0);
+
+  const studentStatusOf = (s: { rollNo: string; status: string }) =>
+    (selectedClass && localAttendance[selectedClass]?.[s.rollNo]) || s.status;
+  const visibleStudents = (selectedClass ? data?.studentsAttendance?.[selectedClass] ?? [] : []).filter((s) => {
+    const q = studentSearch.trim().toLowerCase();
+    if (q && !`${s.name} ${s.rollNo}`.toLowerCase().includes(q)) return false;
+    if (studentStatusFilter !== "All") {
+      const st = studentStatusOf(s);
+      const norm = st === "P" ? "Present" : st === "A" ? "Absent" : st;
+      if (norm !== studentStatusFilter) return false;
+    }
+    return true;
+  });
+  const visibleClassCards = CLASSES.filter((c) => c.toLowerCase().includes(classSearch.trim().toLowerCase()));
+
+  const markControls = (
+    counts: { present: number; absent: number; notMarked: number },
+    onAllPresent: (() => void) | null,
+    onAllAbsent: (() => void) | null,
+    onSave: () => void,
+  ) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center rounded-lg bg-slate-100 p-0.5">
+        {(["Present", "Absent"] as const).map((m) => (
+          <button
+            key={m}
+            onClick={() => setMode(m)}
+            className={`flex h-7 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+              mode === m ? "bg-white text-[var(--fg-orange-deep)] shadow-sm" : "text-slate-600"
             }`}
-        >
-          <Users size={20} weight="duotone" />
-          Teacher Attendance
-        </button>
-        <button
-          onClick={() => { setView("class"); setSelectedClass(null); }}
-          className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${view === "class"
-              ? "bg-slate-900 text-white shadow-lg"
-              : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"
-            }`}
-        >
-          <GraduationCap size={20} weight="duotone" />
-          Class-wise Summary
-        </button>
-        <button
-          onClick={() => { setView("student"); setSelectedClass(null); }}
-          className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${view === "student"
-              ? "bg-slate-900 text-white shadow-lg"
-              : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"
-            }`}
-        >
-          <Student size={20} weight="duotone" />
-          Student Attendance
-        </button>
-        <button
-          onClick={() => { setView("rules"); setSelectedClass(null); }}
-          className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${view === "rules"
-              ? "bg-slate-900 text-white shadow-lg"
-              : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"
-            }`}
-        >
-          <WarningCircle size={20} weight="duotone" />
-          Rules &amp; Alerts
-        </button>
+          >
+            {m === "Present" ? <Check size={12} weight="bold" /> : <X size={12} weight="bold" />}
+            Mark {m}
+          </button>
+        ))}
       </div>
 
+      {onAllPresent && (
+        <button onClick={onAllPresent} className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          All Present
+        </button>
+      )}
+      {onAllAbsent && (
+        <button onClick={onAllAbsent} className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+          All Absent
+        </button>
+      )}
+      <button
+        onClick={onSave}
+        disabled={saving}
+        className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors disabled:opacity-60"
+      >
+        {saving && <SpinnerGap size={13} className="animate-spin" />}
+        {saving ? "Saving..." : "Save Attendance"}
+      </button>
+      {saveMsg && <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-600">{saveMsg}</span>}
+    </div>
+  );
+
+  return (
+    <PageSection
+      card
+      eyebrow="Attendance"
+      title={selectedClass ? `Attendance · Class ${selectedClass}` : "Attendance"}
+      description="Mark and review daily attendance for teachers and students."
+      tabs={tabs}
+    >
       {isLoading ? <ResourceLoading label="attendance" /> : null}
       {error ? <ResourceError label="attendance" message={error} /> : null}
-      
+
       {data && (
-        <div className="space-y-8">
+        <div className="space-y-4">
 
           {/* ═══════════════════════════════════════════════════════
               TEACHER ATTENDANCE TAB
               ═══════════════════════════════════════════════════════ */}
+          {view === "daily" && <DailySummaryPanel />}
+
           {view === "teacher" && (
-            <div className="space-y-6">
-              {/* Teacher-specific metrics */}
-              <div className="grid gap-4 md:grid-cols-4">
-                <MetricCard label="Total Faculty" value={String(data.teacherSummary?.total ?? data.teachers?.length ?? 0)} />
-                <MetricCard label="Present" value={String((() => { const c = getTeacherCount(); return c.present; })())} />
-                <MetricCard label="Absent" value={String((() => { const c = getTeacherCount(); return c.absent; })())} />
-                <MetricCard label="Not Marked" value={String((() => { const c = getTeacherCount(); return c.notMarked; })())} />
+            <div className="space-y-4">
+              <StatStrip
+                cells={[
+                  { label: "Total Faculty", value: String(teacherCounts.total), dot: "bg-[var(--fg-ink)]" },
+                  { label: "Present", value: String(teacherCounts.present), tag: `${pctOf(teacherCounts.present, teacherCounts.total)}%`, dot: "bg-[var(--fg-orange)]", warm: true },
+                  { label: "Absent", value: String(teacherCounts.absent), tag: `${pctOf(teacherCounts.absent, teacherCounts.total)}%`, dot: "bg-[var(--fg-ink)]" },
+                  { label: "Not Marked", value: String(teacherCounts.notMarked), tag: `${pctOf(teacherCounts.notMarked, teacherCounts.total)}%`, dot: "bg-slate-400" },
+                ]}
+                bar={[
+                  { pct: pctOf(teacherCounts.present, teacherCounts.total), cls: "bg-[var(--fg-orange)]" },
+                  { pct: pctOf(teacherCounts.absent, teacherCounts.total), cls: "bg-[var(--fg-ink)]" },
+                ]}
+              />
+
+              <div>
+                <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Faculty Attendance</h3>
+                <p className="mt-0.5 text-[11.5px] text-slate-500">
+                  {canMarkAllTeachers
+                    ? `Mode: Click any tick box to mark ${mode} (unmarked stay as-is) · ${today}`
+                    : `Mark your own attendance · ${today}`}
+                </p>
               </div>
 
-              {/* Action bar */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-2">
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">Faculty Attendance</h3>
-                  <p className="text-xs text-slate-500 font-medium">
-                    {canMarkAllTeachers
-                      ? `Mark attendance for all teachers · ${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}`
-                      : `Mark your own attendance · ${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}`}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 flex-wrap">
-                  {/* Live counters */}
-                  {(() => {
-                    const counts = getTeacherCount();
-                    return (
-                      <div className="flex items-center gap-2 mr-2">
-                        <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-lg">{counts.present}P</span>
-                        <span className="text-[10px] font-bold bg-rose-50 text-rose-600 px-2.5 py-1 rounded-lg">{counts.absent}A</span>
-                        {counts.notMarked > 0 && <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-lg">{counts.notMarked} unmarked</span>}
-                      </div>
-                    );
-                  })()}
+              {markControls(
+                teacherCounts,
+                canMarkAllTeachers ? markAllTeachersPresent : null,
+                canMarkAllTeachers ? markAllTeachersAbsent : null,
+                handleSaveTeacherAttendance,
+              )}
 
-                  {saveMsg && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl">{saveMsg}</span>}
-
-                  {canMarkAllTeachers && (
-                  <button onClick={markAllTeachersPresent}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-500/25 hover:bg-emerald-600 transition-all active:scale-95">
-                    <CheckSquare size={16} weight="bold" /> All Present
-                  </button>
-                  )}
-                  {canMarkAllTeachers && (
-                  <button onClick={markAllTeachersAbsent}
-                    className="flex items-center gap-2 px-4 py-2.5 bg-rose-500 text-white rounded-2xl font-bold text-sm shadow-lg shadow-rose-500/25 hover:bg-rose-600 transition-all active:scale-95">
-                    <XCircle size={16} weight="bold" /> All Absent
-                  </button>
-                  )}
-                  <button onClick={handleSaveTeacherAttendance} disabled={saving}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-[#FF7F50] text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#FF7F50]/25 hover:bg-[#e66a3e] transition-all disabled:opacity-60">
-                    {saving ? <SpinnerGap size={16} className="animate-spin" /> : <FloppyDisk size={16} weight="bold" />}
-                    {saving ? "Saving..." : "Save Attendance"}
-                  </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SearchBox value={teacherSearch} onChange={setTeacherSearch} placeholder="Search teacher or Emp ID..." />
+                  <select
+                    value={deptFilter}
+                    onChange={(e) => setDeptFilter(e.target.value)}
+                    className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-2.5 text-xs text-slate-600 outline-none"
+                  >
+                    <option value="">All Departments / Wings</option>
+                    {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
                 </div>
+                <ChipGroup options={["All", "Present", "Absent", "Not Marked"]} value={statusFilter} onChange={setStatusFilter} />
               </div>
 
-              {/* Teacher table */}
               {teacherRows.length > 0 ? (
-                <DataTable
-                  columns={["Photo", "Emp ID", "Teacher Name", "Department", "Status", "Action"]}
-                  rows={teacherRows.map((teacher) => {
-                    const currentStatus = localAttendance[TEACHER_KEY]?.[teacher.empId] || teacher.status;
-                    return [
-                      <div key={`photo-${teacher.id}`} className="h-10 w-10 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center">
-                        <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${teacher.name}`} alt={teacher.name} className="h-full w-full object-cover" />
-                      </div>,
-                      <span key={`emp-${teacher.id}`} className="font-bold text-slate-400 text-xs font-mono">#{teacher.empId.slice(0, 8)}</span>,
-                      <div key={`name-${teacher.id}`}>
-                        <div className="font-bold text-slate-900">{teacher.name}</div>
-                        <div className="text-[10px] text-slate-400 font-medium">{teacher.designation}</div>
-                      </div>,
-                      <span key={`dept-${teacher.id}`} className="text-sm text-slate-600 font-medium">{teacher.department || 'N/A'}</span>,
-                      <span key={`status-${teacher.id}`} className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                        currentStatus === 'Present' ? 'bg-emerald-50 text-emerald-600' :
-                        currentStatus === 'Absent' ? 'bg-rose-50 text-rose-600' :
-                        'bg-amber-50 text-amber-600'
-                      }`}>
-                        {currentStatus}
-                      </span>,
-                      <button
-                        key={`btn-${teacher.id}`}
-                        onClick={() => toggleTeacherStatus(teacher.empId)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-                          currentStatus === 'Present'
-                            ? 'text-rose-500 hover:bg-rose-50'
-                            : 'text-emerald-500 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {currentStatus === 'Present' ? <XCircle size={14} weight="bold" /> : <CheckCircle size={14} weight="bold" />}
-                        {currentStatus === 'Present' ? 'Mark Absent' : 'Mark Present'}
-                      </button>
-                    ];
+                <AttTable
+                  columns={[
+                    { label: "Photo", cls: "w-16" },
+                    { label: "Emp ID" },
+                    { label: "Teacher Name" },
+                    { label: "Department / Wing" },
+                    { label: "Status" },
+                    { label: "Tick", cls: "w-14 text-center" },
+                  ]}
+                  rows={visibleTeachers.map((teacher) => {
+                    const st = teacherStatusOf(teacher);
+                    return {
+                      key: teacher.id,
+                      cells: [
+                        <Initials key="p" name={teacher.name} />,
+                        <span key="e" className="text-xs font-bold text-slate-600">{teacher.empId.length > 14 ? `#${teacher.empId.slice(0, 8)}` : teacher.empId}</span>,
+                        <div key="n">
+                          <div className="font-bold text-[var(--fg-ink)]">{teacher.name}</div>
+                          <div className="text-[11px] text-slate-500">{teacher.designation}</div>
+                        </div>,
+                        <span key="d" className="text-slate-600">{teacher.department || "N/A"}</span>,
+                        <StatusPill key="s" status={st} />,
+                        <div key="t" className="flex justify-center">
+                          <TickBox status={st} onClick={() => toggleTeacherStatus(teacher.empId)} />
+                        </div>,
+                      ],
+                    };
                   })}
+                  empty="No teachers match your filters."
                 />
               ) : (
-                <div className="text-center py-16">
-                  <Users size={48} weight="duotone" className="mx-auto text-slate-300 mb-4" />
-                  <p className="text-slate-400 font-bold text-sm">
+                <div className="py-16 text-center">
+                  <Users size={40} weight="duotone" className="mx-auto mb-3 text-slate-300" />
+                  <p className="text-sm font-semibold text-slate-500">
                     {canMarkAllTeachers ? "No teachers found in the database." : "Your attendance record was not found."}
                   </p>
-                  <p className="text-slate-300 text-xs mt-1">
+                  <p className="mt-1 text-xs text-slate-400">
                     {canMarkAllTeachers ? "Add teacher accounts to see them here." : "Ask the admin to add your faculty profile."}
                   </p>
                 </div>
@@ -364,27 +437,65 @@ export function AttendancePage() {
               ═══════════════════════════════════════════════════════ */}
           {view === "class" && (
             <div className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-3">
-                <MetricCard label="Total Present" value={String(data.summary.present)} />
-                <MetricCard label="On Leave/Absent" value={String(data.summary.onLeave)} />
-                <MetricCard label="Late arrivals" value={String(data.summary.lateArrivals)} />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 px-2">Class-wise Report</h3>
-              <DataTable
-                columns={["Class", "Total Students", "Present", "Absent", "Percentage"]}
-                rows={(data.classWiseAttendance || []).map((entry) => [
-                  <button
-                    key={entry.class}
-                    onClick={() => { setSelectedClass(entry.class); setView("student"); }}
-                    className="text-blue-600 font-bold hover:underline"
+              <StatStrip
+                cells={[
+                  { label: "Total Present", value: String(data.summary.present), tag: `${pctOf(data.summary.present, marked)}%`, dot: "bg-[var(--fg-orange)]", warm: true },
+                  { label: "Absent", value: String(data.summary.onLeave), tag: `${pctOf(data.summary.onLeave, marked)}%`, dot: "bg-[var(--fg-ink)]" },
+                  { label: "Late Arrivals", value: String(data.summary.lateArrivals), tag: `${pctOf(data.summary.lateArrivals, marked)}%`, dot: "bg-slate-400" },
+                ]}
+                bar={[
+                  { pct: pctOf(data.summary.present, marked), cls: "bg-[var(--fg-orange)]" },
+                  { pct: pctOf(data.summary.onLeave, marked), cls: "bg-[var(--fg-ink)]" },
+                ]}
+              />
+
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fg-line)] pb-3">
+                <div>
+                  <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Class-wise Report</h3>
+                  <p className="mt-0.5 text-[11.5px] text-slate-500">Click any class to mark or view student attendance</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <SearchBox value={classSearch} onChange={setClassSearch} placeholder="Search class..." />
+                  <select
+                    value={pctFilter}
+                    onChange={(e) => setPctFilter(e.target.value)}
+                    className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-2.5 text-xs text-slate-600 outline-none"
                   >
-                    {entry.class}
-                  </button>,
-                  String(entry.total),
-                  String(entry.present),
-                  String(entry.absent),
-                  entry.percentage,
-                ])}
+                    <option value="all">All Attendance %</option>
+                    <option value="95">95% and above</option>
+                    <option value="90">90% – 94%</option>
+                    <option value="low">Below 90%</option>
+                  </select>
+                </div>
+              </div>
+
+              <AttTable
+                columns={[
+                  { label: "Class" },
+                  { label: "Total Students" },
+                  { label: "Present" },
+                  { label: "Absent" },
+                  { label: "Percentage" },
+                ]}
+                rows={classRows.map((entry) => ({
+                  key: entry.class,
+                  cells: [
+                    <button
+                      key="c"
+                      onClick={() => { setSelectedClass(entry.class); setView("student"); }}
+                      className="flex items-center gap-1 font-bold text-[var(--fg-ink)] hover:text-[var(--fg-orange)] transition-colors"
+                    >
+                      {entry.class} <CaretRight size={11} weight="bold" />
+                    </button>,
+                    <span key="t" className="text-slate-600">{entry.total}</span>,
+                    <span key="p" className="text-slate-600">{entry.present}</span>,
+                    <span key="a" className="text-slate-600">{entry.absent}</span>,
+                    <span key="pc" className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+                      {entry.percentage}
+                    </span>,
+                  ],
+                }))}
+                empty="No classes match your filters."
               />
             </div>
           )}
@@ -394,106 +505,94 @@ export function AttendancePage() {
               ═══════════════════════════════════════════════════════ */}
           {view === "student" && (
             !selectedClass ? (
-              <div className="space-y-6">
-                <div className="grid gap-4 md:grid-cols-3">
-                  <MetricCard label="Total Present" value={String(data.summary.present)} />
-                  <MetricCard label="On Leave/Absent" value={String(data.summary.onLeave)} />
-                  <MetricCard label="Late arrivals" value={String(data.summary.lateArrivals)} />
+              <div className="space-y-4">
+                <StatStrip
+                  cells={[
+                    { label: "Total Students", value: totalStudents.toLocaleString(), tag: `${CLASSES.length} Classes`, dot: "bg-[var(--fg-ink)]" },
+                    { label: "Present", value: String(data.summary.present), tag: `${pctOf(data.summary.present, marked)}%`, dot: "bg-[var(--fg-orange)]", warm: true },
+                    { label: "Absent", value: String(data.summary.onLeave), tag: `${pctOf(data.summary.onLeave, marked)}%`, dot: "bg-[var(--fg-ink)]" },
+                    { label: "Late Arrivals", value: String(data.summary.lateArrivals), tag: `${pctOf(data.summary.lateArrivals, marked)}%`, dot: "bg-slate-400" },
+                  ]}
+                  bar={[
+                    { pct: pctOf(data.summary.present, marked), cls: "bg-[var(--fg-orange)]" },
+                    { pct: pctOf(data.summary.onLeave, marked), cls: "bg-[var(--fg-ink)]" },
+                  ]}
+                />
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fg-line)] pb-3">
+                  <div>
+                    <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Select Class &amp; Section</h3>
+                    <p className="mt-0.5 text-[11.5px] text-slate-500">{CLASSES.length} active sections</p>
+                  </div>
+                  <SearchBox value={classSearch} onChange={setClassSearch} placeholder="Search class..." />
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-                  {CLASSES.map((cls) => (
-                    <motion.button
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+                  {visibleClassCards.map((cls) => (
+                    <button
                       key={cls}
-                      whileHover={{ y: -5 }}
                       onClick={() => setSelectedClass(cls)}
-                      className="flex flex-col items-center justify-center p-8 bg-white border border-slate-100 rounded-[2.5rem] shadow-sm hover:shadow-xl transition-all gap-4"
+                      className="rounded-xl border border-[var(--fg-line)] bg-white p-3 text-left transition-colors hover:border-[var(--fg-orange)]"
                     >
-                      <div className="h-16 w-16 rounded-3xl bg-slate-50 flex items-center justify-center text-[#FF7F50]">
-                        <GraduationCap size={32} weight="duotone" />
-                      </div>
-                      <span className="text-2xl font-black text-slate-900">{cls}</span>
-                      <span className="text-[10px] text-slate-400 font-bold">
+                      <span className="block text-[14px] font-bold text-[var(--fg-ink)]">{cls}</span>
+                      <span className="mt-0.5 block text-[11.5px] text-slate-500">
                         {data.studentsAttendance[cls]?.length || 0} students
                       </span>
-                    </motion.button>
+                    </button>
                   ))}
+                  {visibleClassCards.length === 0 && (
+                    <p className="col-span-full py-8 text-center text-sm text-slate-400">No classes found.</p>
+                  )}
                 </div>
               </div>
             ) : (
-              <div className="space-y-6">
-                <button 
-                  onClick={() => setSelectedClass(null)}
-                  className="flex items-center gap-2 text-sm font-bold text-slate-400 hover:text-slate-900 transition-all"
-                >
-                  <CaretLeft size={16} weight="bold" /> Back to Classes
-                </button>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-2">
-                  <div>
-                    <h3 className="text-xl font-black text-slate-900 tracking-tight">Student Attendance</h3>
-                    <p className="text-xs text-slate-500 font-medium">Currently viewing records for <span className="text-blue-600 font-bold">Class {selectedClass}</span></p>
-                  </div>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    {(() => {
-                      const counts = getStudentCount();
-                      return (
-                        <div className="flex items-center gap-2 mr-2">
-                          <span className="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2.5 py-1 rounded-lg">{counts.present}P</span>
-                          <span className="text-[10px] font-bold bg-rose-50 text-rose-600 px-2.5 py-1 rounded-lg">{counts.absent}A</span>
-                          {counts.notMarked > 0 && <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2.5 py-1 rounded-lg">{counts.notMarked} unmarked</span>}
-                        </div>
-                      );
-                    })()}
-                    {saveMsg && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl">{saveMsg}</span>}
-                    <button onClick={markAllStudentsPresent}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-500/25 hover:bg-emerald-600 transition-all active:scale-95">
-                      <CheckSquare size={16} weight="bold" /> All Present
-                    </button>
-                    <button onClick={markAllStudentsAbsent}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-rose-500 text-white rounded-2xl font-bold text-sm shadow-lg shadow-rose-500/25 hover:bg-rose-600 transition-all active:scale-95">
-                      <XCircle size={16} weight="bold" /> All Absent
-                    </button>
-                    <button onClick={handleSaveStudentAttendance} disabled={saving}
-                      className="flex items-center gap-2 px-5 py-2.5 bg-[#FF7F50] text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#FF7F50]/25 hover:bg-[#e66a3e] transition-all disabled:opacity-60">
-                      {saving ? <SpinnerGap size={16} className="animate-spin" /> : <FloppyDisk size={16} weight="bold" />}
-                      {saving ? "Saving..." : "Save Attendance"}
-                    </button>
-                  </div>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={() => setSelectedClass(null)}
+                    className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    <CaretLeft size={12} weight="bold" /> Back to Classes
+                  </button>
+                  <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Student Attendance</h3>
+                </div>
+                <p className="-mt-2 text-[11.5px] text-slate-500">Currently viewing records for Class {selectedClass}</p>
+
+                {markControls(getStudentCount(), markAllStudentsPresent, markAllStudentsAbsent, handleSaveStudentAttendance)}
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <SearchBox value={studentSearch} onChange={setStudentSearch} placeholder="Search student or roll no..." />
+                  <ChipGroup options={["All", "Present", "Absent"]} value={studentStatusFilter} onChange={setStudentStatusFilter} />
                 </div>
 
-                <DataTable
-                  columns={["Photo", "Roll No", "Student Name", "Status", "Action"]}
-                  rows={(data.studentsAttendance?.[selectedClass] || []).map((student) => {
-                    const currentStatus = localAttendance[selectedClass]?.[student.rollNo] || student.status;
-                    return [
-                      <div key={`photo-${student.rollNo}`} className="h-10 w-10 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
-                        {student.photo
-                          ? <img src={student.photo} alt={student.name} className="h-full w-full object-cover" />
-                          : <UserCircle size={28} weight="duotone" />}
-                      </div>,
-                      <span key={`roll-${student.rollNo}`} className="font-bold text-slate-400">#{student.rollNo}</span>,
-                      <div key={`name-${student.rollNo}`} className="font-bold text-slate-900">{student.name}</div>,
-                      <span key={`status-${student.rollNo}`} className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                        currentStatus === 'Present' || currentStatus === 'P' ? 'bg-emerald-50 text-emerald-600' :
-                        currentStatus === 'Absent' || currentStatus === 'A' ? 'bg-rose-50 text-rose-600' :
-                        currentStatus === 'L' || currentStatus === 'Leave' ? 'bg-blue-50 text-blue-600' :
-                        'bg-amber-50 text-amber-600'
-                      }`}>
-                        {currentStatus === 'L' ? 'Leave' : currentStatus}
-                      </span>,
-                      <button
-                        key={`btn-${student.rollNo}`}
-                        onClick={() => toggleStudentStatus(student.rollNo)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
-                          currentStatus === 'Present'
-                            ? 'text-rose-500 hover:bg-rose-50'
-                            : 'text-emerald-500 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {currentStatus === 'Present' ? <XCircle size={14} weight="bold" /> : <CheckCircle size={14} weight="bold" />}
-                        {currentStatus === 'Present' ? 'Mark Absent' : 'Mark Present'}
-                      </button>
-                    ];
+                <AttTable
+                  columns={[
+                    { label: "Photo", cls: "w-16" },
+                    { label: "Roll No" },
+                    { label: "Student Name" },
+                    { label: "Status" },
+                    { label: "Tick", cls: "w-14 text-center" },
+                  ]}
+                  rows={visibleStudents.map((student) => {
+                    const st = studentStatusOf(student);
+                    return {
+                      key: student.rollNo,
+                      cells: [
+                        student.photo ? (
+                          <div key="p" className="h-8 w-8 overflow-hidden rounded-full border border-slate-200 bg-slate-100">
+                            <img src={student.photo} alt={student.name} className="h-full w-full object-cover" />
+                          </div>
+                        ) : (
+                          <Initials key="p" name={student.name} />
+                        ),
+                        <span key="r" className="text-xs font-bold text-slate-600">{student.rollNo}</span>,
+                        <span key="n" className="font-bold text-[var(--fg-ink)]">{student.name}</span>,
+                        <StatusPill key="s" status={st} />,
+                        <div key="t" className="flex justify-center">
+                          <TickBox status={st} onClick={() => toggleStudentStatus(student.rollNo)} />
+                        </div>,
+                      ],
+                    };
                   })}
+                  empty="No students match your filters."
                 />
               </div>
             )
@@ -504,10 +603,10 @@ export function AttendancePage() {
           {view === "rules" && (
             <div className="space-y-8">
               {/* ── Rules ─────────────────────────────────────────── */}
-              <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-7">
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-7">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-50">
                   <div>
-                    <h3 className="text-lg font-black text-slate-900 tracking-tight">Attendance Rules</h3>
+                    <h3 className="text-lg font-bold text-slate-900 tracking-tight">Attendance Rules</h3>
                     <p className="text-xs text-slate-500 font-medium mt-1">
                       These drive the late mark, the low-attendance list and the absence alerts.
                     </p>
@@ -519,7 +618,7 @@ export function AttendancePage() {
                       <button
                         onClick={handleSaveRules}
                         disabled={savingRules || !rulesDraft}
-                        className="flex items-center gap-2 px-5 py-2.5 bg-[#FF7F50] text-white rounded-2xl font-bold text-sm shadow-lg shadow-[#FF7F50]/25 hover:bg-[#e66a3e] transition-all disabled:opacity-60"
+                        className="flex items-center gap-2 px-5 py-2.5 bg-[#E8832A] text-white rounded-2xl font-bold text-sm shadow-lg hover:bg-[#e66a3e] transition-all disabled:opacity-60"
                       >
                         {savingRules ? <SpinnerGap size={16} className="animate-spin" /> : <FloppyDisk size={16} weight="bold" />}
                         {savingRules ? "Saving..." : "Save Rules"}
@@ -537,7 +636,7 @@ export function AttendancePage() {
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {RULE_FIELDS.map((field) => (
                     <div key={field.key} className="space-y-2">
-                      <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                         {field.label}
                       </label>
                       <div className="relative">
@@ -551,9 +650,9 @@ export function AttendancePage() {
                             const next = Number(e.target.value);
                             setRulesDraft((prev) => ({ ...(prev ?? {}), [field.key]: next }));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 pr-24 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10 disabled:cursor-not-allowed disabled:text-slate-500"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 pr-24 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#E8832A]/10 disabled:cursor-not-allowed disabled:text-slate-500"
                         />
-                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                           {field.suffix}
                         </span>
                       </div>
@@ -565,7 +664,7 @@ export function AttendancePage() {
 
               {/* ── Needs attention ───────────────────────────────── */}
               <div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight mb-1">Needs attention</h3>
+                <h3 className="text-lg font-bold text-slate-900 tracking-tight mb-1">Needs attention</h3>
                 <p className="text-xs text-slate-500 font-medium mb-5">
                   Computed live from today&apos;s marks and the rules above.
                 </p>
@@ -596,7 +695,7 @@ export function AttendancePage() {
                       <AttentionRow
                         key={leave.id}
                         primary={leave.studentName}
-                        secondary={`Class ${leave.class}-${leave.section} · ${leave.startDate}${leave.endDate && leave.endDate !== leave.startDate ? ` → ${leave.endDate}` : ""}`}
+                        secondary={`Class ${leave.class}-${leave.section} · ${formatDate(leave.startDate)}${leave.endDate && leave.endDate !== leave.startDate ? ` → ${formatDate(leave.endDate)}` : ""}`}
                         trailing={leave.status}
                       />
                     ))}
@@ -656,7 +755,7 @@ function AttentionRow({ primary, secondary, trailing }: { primary: string; secon
         <p className="text-[11px] text-slate-400 font-medium truncate">{secondary}</p>
       </div>
       {trailing && (
-        <span className="shrink-0 text-[10px] font-black uppercase tracking-widest text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg">
+        <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg">
           {trailing}
         </span>
       )}
@@ -688,15 +787,15 @@ function AttentionCard({
   } as const;
 
   return (
-    <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6 flex flex-col">
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 flex flex-col">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <span className={`h-8 w-8 rounded-xl flex items-center justify-center ${tones[tone].chip}`}>
             {icon}
           </span>
-          <h4 className="text-sm font-black text-slate-900 tracking-tight">{title}</h4>
+          <h4 className="text-sm font-bold text-slate-900 tracking-tight">{title}</h4>
         </div>
-        <span className={`text-[10px] font-black px-2.5 py-1 rounded-lg ${tones[tone].badge}`}>
+        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-lg ${tones[tone].badge}`}>
           {count}
         </span>
       </div>
@@ -708,6 +807,169 @@ function AttentionCard({
           children
         )}
       </div>
+    </div>
+  );
+}
+
+/* ── Figma attendance primitives ─────────────────────────────── */
+
+function StatStrip({
+  cells,
+  bar,
+}: {
+  cells: { label: string; value: string; tag?: string; dot: string; warm?: boolean }[];
+  bar: { pct: number; cls: string }[];
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-[var(--fg-line)]">
+      <div className={`grid grid-cols-2 divide-x divide-[var(--fg-line)] ${cells.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"}`}>
+        {cells.map((c) => (
+          <div key={c.label} className="px-4 py-3">
+            <div className="flex items-start justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
+                {c.label}
+              </p>
+              {c.tag ? (<span
+                className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                  c.warm
+                    ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+                    : "border border-dashed border-slate-300 text-slate-500"
+                }`}
+              >
+                {c.tag}
+              </span>) : null}
+            </div>
+            <p className="mt-1 text-[26px] font-bold leading-none text-[var(--fg-ink)]">{c.value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="flex h-[3px] w-full bg-slate-200">
+        {bar.map((b, i) => (
+          <div key={i} className={b.cls} style={{ width: `${b.pct}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <label className="flex h-8 items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-white px-2.5">
+      <MagnifyingGlass size={13} className="text-slate-400" />
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-52 bg-transparent text-xs outline-none placeholder:text-slate-400"
+      />
+    </label>
+  );
+}
+
+function ChipGroup({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {options.map((o) => (
+        <button
+          key={o}
+          onClick={() => onChange(o)}
+          className={`h-7 rounded-full px-3 text-xs font-medium transition-colors ${
+            value === o
+              ? "bg-[var(--fg-ink)] text-white"
+              : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Initials({ name }: { name: string }) {
+  const initials = name
+    .replace(/^(mrs|mr|ms|dr)\.?\s+/i, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+  return (
+    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[10.5px] font-bold text-slate-600">
+      {initials || "?"}
+    </div>
+  );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const label = status === "P" ? "Present" : status === "A" ? "Absent" : status === "L" ? "Leave" : status;
+  const cls =
+    label === "Present"
+      ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+      : label === "Absent"
+      ? "bg-[var(--fg-ink)] text-white"
+      : "border border-dashed border-slate-300 text-slate-500";
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
+}
+
+function TickBox({ status, onClick }: { status: string; onClick: () => void }) {
+  const isPresent = status === "Present" || status === "P";
+  const isAbsent = status === "Absent" || status === "A";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
+        isPresent
+          ? "border border-orange-300 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+          : isAbsent
+          ? "bg-[var(--fg-ink)] text-white"
+          : "border border-dashed border-slate-300 text-transparent hover:border-slate-400"
+      }`}
+      title={isPresent ? "Present" : isAbsent ? "Absent" : "Not marked"}
+    >
+      {isAbsent ? <X size={12} weight="bold" /> : <Check size={12} weight="bold" />}
+    </button>
+  );
+}
+
+function AttTable({
+  columns,
+  rows,
+  empty,
+}: {
+  columns: { label: string; cls?: string }[];
+  rows: { key: string; cells: React.ReactNode[] }[];
+  empty: string;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-[13px]">
+        <thead>
+          <tr className="border-b border-[var(--fg-line)]">
+            {columns.map((c) => (
+              <th key={c.label} className={`px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 ${c.cls ?? ""}`}>
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} className="border-b border-[var(--fg-line)] last:border-0 hover:bg-slate-50/60 transition-colors">
+              {r.cells.map((cell, i) => (
+                <td key={i} className="px-3 py-2.5 align-middle">{cell}</td>
+              ))}
+            </tr>
+          ))}
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={columns.length} className="py-10 text-center text-sm text-slate-400">{empty}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }

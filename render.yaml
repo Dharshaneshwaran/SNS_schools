@@ -1,17 +1,58 @@
+# Secrets are never stored in this file. `sync: false` means Render asks for the
+# value in the dashboard (Environment tab) the first time the blueprint is applied.
 services:
   - type: web
     name: sns-backend
     runtime: node
     buildCommand: cd backend && npm ci && npm run build
     startCommand: cd backend && npm run start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_OPTIONS
         value: "--max-old-space-size=2048"
+      # Database (Neon). Use the pooled URL for DATABASE_URL and the direct URL for DIRECT_URL.
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      # Render generates strong random values once; they are not in the repo.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Comma-separated list of frontend URLs, e.g. https://sns-frontend.onrender.com
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
+      # Demo/seed admin (kept while testing is going on). Change before real use.
+      - key: DEMO_USER_EMAIL
+        sync: false
+      - key: DEMO_USER_PASSWORD
+        sync: false
+      # Firebase Admin (push notifications)
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      # Optional SMTP for password-reset emails
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
     plan: standard
     maxInstances: 1
-    
+
   - type: web
     name: sns-frontend
     runtime: node
@@ -22,5 +63,21 @@ services:
         value: production
       - key: NODE_OPTIONS
         value: "--max-old-space-size=1024"
+      - key: NEXT_PUBLIC_API_BASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_APP_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_VAPID_KEY
+        sync: false
     plan: standard
     maxInstances: 1

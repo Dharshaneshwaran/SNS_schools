@@ -53,7 +53,11 @@ export async function apiRequest<T>(
     
     const errorPayload = data as unknown as { message?: string; error?: string };
     const errorMessage = errorPayload.message || errorPayload.error || text || `HTTP ${response.status}`;
-    console.error(`API Error [${response.status}] ${cleanPath}:`, errorMessage);
+    // 4xx are expected, user-facing outcomes (validation, conflicts); the caller
+    // shows the message. Only unexpected server failures are logged as errors,
+    // so they do not raise the Next.js dev error overlay on every validation hint.
+    const log = response.status >= 500 ? console.error : console.warn;
+    log(`API Error [${response.status}] ${cleanPath}:`, errorMessage);
     throw new Error(errorMessage);
   }
 

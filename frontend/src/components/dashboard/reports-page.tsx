@@ -1,119 +1,129 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { 
-  FileText, 
-  DownloadSimple, 
-  ChartLineUp, 
-  ChartPieSlice,
-  FilePdf,
-  FileXls,
-  CheckCircle,
-  ClockCounterClockwise
-} from "@phosphor-icons/react";
+import Link from "next/link";
+import { CalendarCheck, ClipboardText, DownloadSimple, SpinnerGap, Student, Table } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
+import {
+  downloadStudentTemplate,
+  downloadWorkbook,
+  exportStudentsExcel,
+  exportTimetableExcel,
+} from "../../services/excel-service";
 
-const reportTypes = [
-  { id: "attendance", title: "Monthly Attendance", icon: <ChartLineUp size={28} />, desc: "Summary of student/staff presence by grade.", color: "emerald" },
-  { id: "academic", title: "Term Result Analysis", icon: <ChartPieSlice size={28} />, desc: "Performance breakdown by subject and class.", color: "sky" },
-  { id: "finance", title: "Fee Collection Status", icon: <FileText size={28} />, desc: "Tracking paid, pending, and overdue fees.", color: "amber" },
-  { id: "demographic", title: "Student Demographics", icon: <FilePdf size={28} />, desc: "Distribution of students by gender and area.", color: "rose" },
+type Report = {
+  id: string;
+  title: string;
+  desc: string;
+  icon: React.ReactNode;
+  /** Runs the real download. Omit for reports that need a class and term first. */
+  run?: () => Promise<unknown> | void;
+  /** Where to go instead when the report needs choices first. */
+  href?: string;
+  action: string;
+};
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+const REPORTS: Report[] = [
+  {
+    id: "students",
+    title: "Student register",
+    desc: "Every enrolled student with class, section and parent contacts.",
+    icon: <Student size={20} />,
+    run: () => exportStudentsExcel(),
+    action: "Download Excel",
+  },
+  {
+    id: "daily",
+    title: "Daily attendance summary",
+    desc: "Today's sheet in the school's Daily Summary format.",
+    icon: <CalendarCheck size={20} />,
+    run: () => downloadWorkbook(`/excel/daily-summary?date=${today()}`, `daily-summary-${today()}.xlsx`),
+    action: "Download Excel",
+  },
+  {
+    id: "timetable",
+    title: "Timetables",
+    desc: "Every class timetable in one workbook.",
+    icon: <Table size={20} />,
+    run: () => exportTimetableExcel(),
+    action: "Download Excel",
+  },
+  {
+    id: "marks",
+    title: "Mark sheets and report cards",
+    desc: "Pick a class and term in Results, then download the mark sheet or print the report cards.",
+    icon: <ClipboardText size={20} />,
+    href: "/dashboard/results",
+    action: "Open Results",
+  },
+  {
+    id: "template",
+    title: "Student import template",
+    desc: "A blank sheet for enrolling many students at once.",
+    icon: <DownloadSimple size={20} />,
+    run: () => downloadStudentTemplate(),
+    action: "Download template",
+  },
 ];
 
 export function ReportsPage() {
-  const [isGenerating, setIsGenerating] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleGenerate = (id: string) => {
-    setIsGenerating(id);
-    setTimeout(() => {
-      setIsGenerating(null);
-    }, 2000);
+  const run = async (report: Report) => {
+    if (!report.run) return;
+    setBusy(report.id);
+    setError(null);
+    try {
+      await report.run();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The download failed. Try again.");
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
     <PageSection
+      card
       eyebrow="Data & Insights"
-      title="Reporting Center"
-      description="Generate comprehensive academic and administrative reports. Export data in professional PDF or Excel formats."
+      title="Reports"
+      description="Download the school's registers and sheets as Excel files."
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left: Report Selection */}
-        <div className="lg:col-span-8 flex flex-col gap-6">
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {reportTypes.map((report) => (
-                <div key={report.id} className="p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-[0_20px_50px_rgba(0,0,0,0.03)] hover:shadow-xl hover:border-[#FF7F50]/30 transition-all group">
-                   <div className={`h-14 w-14 rounded-2xl flex items-center justify-center mb-6 transition-colors ${
-                     report.color === 'emerald' ? 'bg-emerald-50 text-emerald-500 group-hover:bg-emerald-500 group-hover:text-white' : 
-                     report.color === 'sky' ? 'bg-sky-50 text-sky-500 group-hover:bg-sky-500 group-hover:text-white' :
-                     report.color === 'amber' ? 'bg-amber-50 text-amber-500 group-hover:bg-amber-500 group-hover:text-white' : 
-                     'bg-rose-50 text-rose-500 group-hover:bg-rose-500 group-hover:text-white'
-                   }`}>
-                      {report.icon}
-                   </div>
-                   <h4 className="text-xl font-bold text-slate-900 mb-2">{report.title}</h4>
-                   <p className="text-sm text-slate-500 leading-relaxed mb-8">{report.desc}</p>
-                   
-                   <div className="flex gap-2">
-                      <button 
-                        onClick={() => handleGenerate(report.id)}
-                        className="flex-1 flex items-center justify-center gap-2 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/20"
-                      >
-                         {isGenerating === report.id ? "Processing..." : "Generate PDF"}
-                         <DownloadSimple size={18} />
-                      </button>
-                      <button className="p-3 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition-all">
-                         <FileXls size={20} />
-                      </button>
-                   </div>
-                </div>
-              ))}
-           </div>
-        </div>
-
-        {/* Right: History & Downloads */}
-        <div className="lg:col-span-4 space-y-6">
-           <div className="rounded-[2.5rem] border border-slate-100 bg-white p-8 shadow-[0_24px_70px_rgba(15,23,42,0.05)]">
-              <h4 className="font-bold text-slate-900 mb-8 flex items-center gap-2">
-                 <ClockCounterClockwise size={20} className="text-[#FF7F50]" />
-                 Recent Exports
-              </h4>
-              <div className="space-y-4">
-                 {[
-                   { name: "May_Attendance_Final.pdf", size: "2.4 MB", date: "Today, 10:15 AM" },
-                   { name: "Term1_Subject_Stats.xlsx", size: "1.1 MB", date: "Yesterday" },
-                   { name: "New_Admissions_Q2.pdf", size: "4.8 MB", date: "May 28" },
-                 ].map((file, i) => (
-                   <div key={i} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between group">
-                      <div className="min-w-0">
-                         <div className="text-xs font-bold text-slate-900 truncate">{file.name}</div>
-                         <div className="text-[10px] text-slate-400 font-bold uppercase mt-0.5">{file.size} • {file.date}</div>
-                      </div>
-                      <button className="h-8 w-8 rounded-lg bg-white border border-slate-100 text-slate-300 flex items-center justify-center hover:text-[#FF7F50] hover:border-[#FF7F50]/30 transition-all">
-                         <DownloadSimple size={16} />
-                      </button>
-                   </div>
-                 ))}
-              </div>
-           </div>
-
-           <div className="rounded-[2.5rem] bg-slate-900 p-8 text-white">
-              <div className="flex items-center gap-3 mb-6">
-                 <div className="h-10 w-10 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
-                    <CheckCircle size={24} weight="fill" />
-                 </div>
-                 <h4 className="font-bold">System Status</h4>
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed mb-6">
-                 All data nodes are synchronized. Academic reports reflect the latest marks published as of 12:00 PM today.
-              </p>
-              <button className="w-full py-3 bg-white/10 rounded-xl text-xs font-bold hover:bg-white/20 transition-all">
-                 Verify Data Consistency
+      {error ? (
+        <p role="alert" className="mb-3 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-[13px] font-medium text-rose-600">
+          {error}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {REPORTS.map((report) => (
+          <div key={report.id} className="flex flex-col rounded-2xl border border-[var(--fg-line)] bg-white p-4">
+            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+              {report.icon}
+            </div>
+            <h4 className="mb-1 text-[15px] font-bold text-[var(--fg-ink)]">{report.title}</h4>
+            <p className="mb-4 flex-1 text-[13px] leading-relaxed text-slate-500">{report.desc}</p>
+            {report.href ? (
+              <Link
+                href={report.href}
+                className="flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                {report.action}
+              </Link>
+            ) : (
+              <button
+                onClick={() => run(report)}
+                disabled={busy !== null}
+                className="flex h-9 items-center justify-center gap-2 rounded-lg bg-[var(--fg-ink)] text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+              >
+                {busy === report.id ? <SpinnerGap size={15} className="animate-spin" /> : <DownloadSimple size={15} weight="bold" />}
+                {busy === report.id ? "Preparing…" : report.action}
               </button>
-           </div>
-        </div>
-
+            )}
+          </div>
+        ))}
       </div>
     </PageSection>
   );

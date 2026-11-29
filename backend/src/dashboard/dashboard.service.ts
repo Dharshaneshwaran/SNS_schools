@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { PrismaService } from '../prisma.service';
+import { studentKeys } from '../common/utils/student-keys';
 
 @Injectable()
 export class DashboardService {
@@ -69,10 +70,11 @@ export class DashboardService {
     try {
       [newUsersThisWeek, recentUsers, enrollmentByMonth] = await Promise.all([
         this.prisma.user.count({
-          where: { createdAt: { gte: sevenDaysAgo } },
+          where: { createdAt: { gte: sevenDaysAgo }, status: { not: 'inactive' } },
         }),
         this.prisma.user.findMany({
-          where: { role: { in: ['parent', 'teacher'] } },
+          // Inactive accounts (alumni, the "unassigned teacher" placeholder) are not registrations.
+          where: { role: { in: ['parent', 'teacher'] }, status: { not: 'inactive' } },
           orderBy: { createdAt: 'desc' },
           take: 5,
           select: {
@@ -218,13 +220,15 @@ export class DashboardService {
     const currentYear = now.getFullYear();
     const monthStr = `${currentYear}-${currentMonth.toString().padStart(2, '0')}`;
 
-    // Get attendance records for current month
+    // Get attendance records for current month. The caller may pass the profile
+    // id or the student number, so look the pupil up under every identifier.
+    const keys = await studentKeys(this.prisma, studentId);
     const [attendance, examResults] = await Promise.all([
       this.prisma.attendance.findMany({
-        where: { studentId, date: { startsWith: monthStr.slice(0, 7) } },
+        where: { studentId: { in: keys }, date: { startsWith: monthStr.slice(0, 7) } },
       }),
       this.prisma.examResult.findMany({
-        where: { studentId },
+        where: { studentId: { in: keys } },
         orderBy: { createdAt: 'desc' },
         take: 1,
       }),
@@ -263,12 +267,22 @@ export class DashboardService {
     const dayName = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][today.getDay()];
     const currentTime = today.toTimeString().slice(0, 5); // HH:MM
 
-    // 1. School Presence (Attendance for today across all students)
+    // 1. School Presence: today's pupil attendance (teacher rows are stored under class FACULTY).
     const todayAttendance = await this.prisma.attendance.findMany({
-      where: { date: dateString }
+      where: { date: dateString, NOT: { class: 'FACULTY' } }
     });
-    const totalPresent = todayAttendance.filter(a => a.status === 'P').length;
-    const totalAbsent = todayAttendance.filter(a => a.status !== 'P').length;
+    const isPresent = (s: string) => s === 'Present' || s === 'P';
+    const totalPresent = todayAttendance.filter(a => isPresent(a.status)).length;
+    const totalAbsent = todayAttendance.filter(a => !isPresent(a.status)).length;
+
+    // The classes this teacher takes (from the timetable) and the ones she is class teacher of.
+    const [taught, classTeacherOf] = await Promise.all([
+      this.prisma.timetableEntry.findMany({ where: { teacherId }, select: { class: true, section: true }, distinct: ['class', 'section'] }),
+      this.prisma.classSection.findMany({ where: { classTeacherId: teacherId }, select: { name: true, class: { select: { code: true } } } }),
+    ]);
+    const myClasses = new Map<string, { class: string; section: string; classTeacher: boolean }>();
+    for (const t of taught) myClasses.set(`|${t.section}`, { class: t.class, section: t.section, classTeacher: false });
+    for (const c of classTeacherOf) myClasses.set(`|${c.name}`, { class: c.class.code, section: c.name, classTeacher: true });
 
     // 2. Celebrations (Birthdays)
     const [studentProfiles, teacherProfiles] = await Promise.all([
@@ -339,6 +353,7 @@ export class DashboardService {
     });
 
     return {
+      myClasses: [...myClasses.values()],
       schoolPresence: {
         present: totalPresent,
         absent: totalAbsent,

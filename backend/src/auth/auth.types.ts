@@ -17,6 +17,9 @@ export interface AuthUser {
   role: AppRole;
   department: string;
   status: 'active' | 'away';
+  roleGroupId?: string | null;
+  permissions?: string[];
+  phone?: string | null;
   teacherProfile?: any;
   studentProfile?: any;
 }
@@ -26,12 +29,15 @@ export interface AuthTokenPayload {
   email: string;
   name: string;
   role: AppRole;
+  /** Session (device) id; absent on tokens issued before device tracking. */
+  sid?: string;
   type: 'access' | 'refresh';
   exp: number;
   iat: number;
 }
 
 export interface AuthSession {
+  sessionId?: string;
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
@@ -42,6 +48,7 @@ export interface AuthSession {
     role: AppRole;
     department: string;
     status: 'active' | 'away';
+    phone?: string | null;
     teacherProfile?: any;
     studentProfile?: any;
   };

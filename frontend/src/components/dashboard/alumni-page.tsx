@@ -112,143 +112,141 @@ export function AlumniPage() {
   const emptyMessage = view === "passed-out" ? "No alumni records found" : "No inactive students found";
 
   return (
-    <PageSection
+    <PageSection card
       eyebrow="Student Records"
-      title="Alumni & Inactive Students"
+      title="Alumni"
       description="Track graduated students and those who have left the institution."
+      tabs={
+        <>
+          <button
+            onClick={() => {
+              setView("passed-out");
+              setSearch("");
+            }}
+            className={`flex h-8 items-center gap-1.5 px-4 rounded-full text-[12.5px] transition-all ${
+              view === "passed-out"
+                ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] border border-orange-200 font-semibold"
+                : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <GraduationCap size={15} weight="duotone" />
+            Passed Out Students
+          </button>
+          <button
+            onClick={() => {
+              setView("inactivated");
+              setSearch("");
+            }}
+            className={`flex h-8 items-center gap-1.5 px-4 rounded-full text-[12.5px] transition-all ${
+              view === "inactivated"
+                ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] border border-orange-200 font-semibold"
+                : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <Student size={15} weight="duotone" />
+            Inactivated Students
+          </button>
+        </>
+      }
     >
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4">
-          <div className="flex gap-3 shrink-0">
-            <button
-              onClick={() => {
-                setView("passed-out");
-                setSearch("");
-              }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${
-                view === "passed-out"
-                  ? "bg-slate-900 text-white shadow-lg"
-                  : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <GraduationCap size={20} weight="duotone" />
-              Passed Out Students
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-2 h-[34px] bg-[#F6F7F9] px-3 rounded-lg border border-[var(--fg-line)] focus-within:border-[var(--fg-orange)] transition-colors">
+          <MagnifyingGlass size={15} className="text-slate-400 shrink-0" />
+          <input
+            type="text"
+            placeholder="Search by name, ID, class, contact..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="flex-1 bg-transparent text-[13px] outline-none text-[var(--fg-ink)] placeholder:text-slate-400"
+          />
+          {search && (
+            <button onClick={() => setSearch("")} className="text-slate-400 hover:text-slate-600 transition-colors">
+              <X size={14} weight="bold" />
             </button>
-            <button
-              onClick={() => {
-                setView("inactivated");
-                setSearch("");
-              }}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm transition-all ${
-                view === "inactivated"
-                  ? "bg-slate-900 text-white shadow-lg"
-                  : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <Student size={20} weight="duotone" />
-              Inactivated Students
-            </button>
-          </div>
-
-          <div className="flex-1 flex items-center gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-100 shadow-sm">
-            <MagnifyingGlass size={18} className="text-slate-400 shrink-0" />
-            <input
-              type="text"
-              placeholder="Search by name, ID, class, contact..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 bg-transparent text-sm outline-none text-slate-900 placeholder:text-slate-400"
-            />
-            {search && (
-              <button onClick={() => setSearch("")} className="text-slate-300 hover:text-slate-600 transition-colors">
-                <X size={16} weight="bold" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className={`rounded-[2rem] p-6 text-white flex items-center justify-between shadow-lg ${
-          view === "passed-out" ? "bg-[#FF7F50] shadow-[#FF7F50]/20" : "bg-slate-800 shadow-slate-900/20"
-        }`}>
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest opacity-70 mb-1">
-              {view === "passed-out" ? "Total Alumni" : "Inactive Records"}
-            </div>
-            <div className="text-4xl font-black">{filteredRecords.length}</div>
-            <p className="text-xs opacity-60 mt-1">
-              {search ? `Showing results for "${search}"` : "Student records marked inactive in the system"}
-            </p>
-          </div>
-          {view === "passed-out" ? (
-            <GraduationCap size={64} weight="duotone" className="opacity-25" />
-          ) : (
-            <Student size={64} weight="duotone" className="opacity-25" />
           )}
         </div>
 
+        <div className="rounded-xl border border-[var(--fg-line)] bg-white overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3">
+            <div>
+              <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-orange)]" />
+                {view === "passed-out" ? "Total Alumni" : "Inactive Records"}
+              </div>
+              <div className="text-[26px] leading-8 font-bold text-[var(--fg-ink)]">{filteredRecords.length}</div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {search ? `Showing results for "${search}"` : "Student records marked inactive in the system"}
+              </p>
+            </div>
+            <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+              {view === "passed-out" ? "Alumni" : "Inactive"}
+            </span>
+          </div>
+          <div className="h-[3px] bg-[var(--fg-orange)]" />
+        </div>
+
         {error && (
-          <div className="rounded-2xl border border-rose-100 bg-rose-50 px-5 py-4 text-sm font-semibold text-rose-600">
+          <div className="rounded-xl border border-orange-200 bg-[var(--fg-orange-soft)] px-4 py-3 text-[13px] font-semibold text-[var(--fg-orange-deep)]">
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
           {isLoading ? (
-            <div className="col-span-full py-20 text-center">
-              <div className="mx-auto mb-3 h-8 w-8 rounded-full border-4 border-[#FF7F50] border-t-transparent animate-spin" />
-              <p className="text-sm font-bold text-slate-400">Loading student records...</p>
+            <div className="col-span-full py-14 text-center">
+              <div className="mx-auto mb-3 h-7 w-7 rounded-full border-[3px] border-[var(--fg-orange)] border-t-transparent animate-spin" />
+              <p className="text-[13px] text-slate-500">Loading student records...</p>
             </div>
           ) : filteredRecords.length > 0 ? (
             filteredRecords.map((student) => (
               <motion.div
                 key={student.dbId}
-                whileHover={{ y: -5 }}
-                className="bg-white rounded-[2.5rem] border border-slate-100 p-8 shadow-[0_20px_50px_rgba(0,0,0,0.03)] group flex flex-col"
+                className="bg-white rounded-2xl border border-[var(--fg-line)] hover:border-[var(--fg-orange)] transition-colors p-4 group flex flex-col"
               >
-                <div className="h-16 w-16 rounded-3xl bg-slate-50 flex items-center justify-center text-slate-400 mb-6 group-hover:bg-[#FF7F50] group-hover:text-white transition-all duration-500">
-                  <Student size={32} weight="duotone" />
+                <div className="h-10 w-10 rounded-lg bg-[var(--fg-orange-soft)] flex items-center justify-center text-[var(--fg-orange-deep)] mb-3">
+                  <Student size={22} weight="duotone" />
                 </div>
-                <div className="mb-5 flex-1">
-                  <h4 className="text-lg font-bold text-slate-900 mb-2">{student.name}</h4>
-                  <div className="flex items-center gap-2 flex-wrap mb-4">
-                    <span className="text-[10px] font-bold uppercase bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
+                <div className="mb-3 flex-1">
+                  <h4 className="text-[15px] font-bold text-[var(--fg-ink)] mb-1.5">{student.name}</h4>
+                  <div className="flex items-center gap-2 flex-wrap mb-3">
+                    <span className="text-xs font-semibold border border-dashed border-slate-300 text-slate-600 px-2.5 py-0.5 rounded-full">
                       {student.className ? `Class ${student.className}${student.section ? `-${student.section}` : ""}` : "No class"}
                     </span>
-                    <span className="text-[10px] font-bold uppercase text-[#FF7F50]">{student.status}</span>
+                    <span className="text-xs font-semibold bg-[var(--fg-ink)] text-white px-2.5 py-0.5 rounded-full capitalize">{student.status}</span>
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <IdentificationCard size={16} className="text-slate-300 shrink-0" />
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 text-[13px] text-slate-600">
+                      <IdentificationCard size={15} className="text-slate-400 shrink-0" />
                       <span className="truncate">{student.admissionNo || student.studentId}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <Phone size={16} className="text-slate-300 shrink-0" />
+                    <div className="flex items-center gap-2 text-[13px] text-slate-600">
+                      <Phone size={15} className="text-slate-400 shrink-0" />
                       <span className="truncate">{student.contact || "No contact added"}</span>
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-2 pt-5 border-t border-slate-50 mt-auto">
+                <div className="flex gap-2 pt-3 border-t border-[var(--fg-line)] mt-auto">
                   <a
                     href={`mailto:${student.email}`}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold hover:bg-sky-50 hover:text-sky-600 transition-all"
+                    className="flex-1 flex h-8 items-center justify-center gap-1.5 border border-slate-200 bg-white text-slate-700 rounded-lg text-[13px] font-semibold hover:bg-slate-50 transition-all"
                   >
-                    <EnvelopeSimple size={16} /> Email
+                    <EnvelopeSimple size={15} /> Email
                   </a>
                   <a
                     href={student.contact ? `tel:${student.contact}` : undefined}
                     aria-disabled={!student.contact}
-                    className="p-3 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100 hover:text-slate-900 transition-all aria-disabled:pointer-events-none aria-disabled:opacity-40"
+                    className="h-8 w-8 flex items-center justify-center border border-slate-200 bg-white text-slate-500 rounded-lg hover:bg-slate-50 hover:text-[var(--fg-ink)] transition-all aria-disabled:pointer-events-none aria-disabled:opacity-40"
                   >
-                    <Phone size={16} />
+                    <Phone size={15} />
                   </a>
                 </div>
               </motion.div>
             ))
           ) : (
-            <div className="col-span-full py-20 text-center text-slate-400 font-medium">
+            <div className="col-span-full py-14 text-center text-[13px] text-slate-500">
               {search ? (
                 <>
-                  {emptyMessage} matching <span className="font-bold text-slate-600">"{search}"</span>
+                  {emptyMessage} matching <span className="font-semibold text-[var(--fg-ink)]">"{search}"</span>
                 </>
               ) : (
                 emptyMessage

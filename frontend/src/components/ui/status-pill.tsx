@@ -7,13 +7,15 @@ export function StatusPill({
 }) {
   const toneClass =
     tone === "success"
-      ? "bg-emerald-100 text-emerald-800"
+      ? "border border-orange-200 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
       : tone === "warning"
-        ? "bg-amber-100 text-amber-800"
-        : "bg-slate-100 text-slate-700";
+        ? "bg-[var(--fg-ink)] text-white"
+        : "border border-dashed border-slate-300 text-slate-600";
 
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${toneClass}`}>
+    <span
+      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${toneClass}`}
+    >
       {label}
     </span>
   );

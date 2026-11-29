@@ -96,6 +96,17 @@ export class AcademicsController {
     return this.academics.addSection(id, name);
   }
 
+  @Patch('classes/:id/sections/:sectionId')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  setClassTeacher(
+    @Param('id') id: string,
+    @Param('sectionId') sectionId: string,
+    @Body('classTeacherId') classTeacherId: string | null,
+  ) {
+    return this.academics.setClassTeacher(id, sectionId, classTeacherId || null);
+  }
+
   @Delete('classes/:id/sections/:sectionId')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('admin', 'leader')

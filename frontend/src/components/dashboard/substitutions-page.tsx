@@ -134,51 +134,72 @@ export function SubstitutionsPage() {
     t.department.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const fieldCls =
+    "w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-9 pr-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-400 outline-none transition-colors focus:border-[var(--fg-orange)] focus:bg-white";
+  const labelCls = "flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.1em]";
+
+  const statCells = [
+    { label: "Pending Requests", value: summary.pendingApproval, dot: "bg-[var(--fg-orange)]", warm: true, tag: undefined as string | undefined },
+    { label: "Emergency Replacements", value: summary.emergencyReplacements, dot: "bg-[var(--fg-ink)]", warm: false, tag: undefined as string | undefined },
+    { label: "Auto Assignments", value: summary.autoAssigned, dot: "bg-slate-400", warm: false, tag: undefined as string | undefined },
+  ];
+  const statTotal =
+    (Number(summary.pendingApproval) || 0) +
+    (Number(summary.emergencyReplacements) || 0) +
+    (Number(summary.autoAssigned) || 0);
+  const statPct = (n: number) => (statTotal ? Math.round(((Number(n) || 0) / statTotal) * 100) : 0);
+
   return (
-    <PageSection
+    <PageSection card
       eyebrow="Admin Operations"
-      title="Substitution Management"
+      title="Substitutions"
       description="Manage staff absences by intelligently assigning available substitutes based on timetable and specialization."
     >
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-        {[
-          { label: "Pending Requests", value: summary.pendingApproval, icon: <Clock size={20} />, color: "orange" },
-          { label: "Emergency Replacements", value: summary.emergencyReplacements, icon: <Warning size={20} />, color: "rose" },
-          { label: "Auto Assignments", value: summary.autoAssigned, icon: <TrendUp size={20} />, color: "emerald" },
-        ].map((stat, i) => (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            key={stat.label}
-            className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex items-center gap-6"
-          >
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${stat.color}-50 text-${stat.color}-500`}>
-              {stat.icon}
+      <div className="mb-4 overflow-hidden rounded-xl border border-[var(--fg-line)]">
+        <div className="grid grid-cols-1 divide-y divide-[var(--fg-line)] md:grid-cols-3 md:divide-x md:divide-y-0">
+          {statCells.map((stat) => (
+            <div key={stat.label} className="px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                  <span className={`h-1.5 w-1.5 rounded-full ${stat.dot}`} />
+                  {stat.label}
+                </p>
+                {stat.tag ? (<span
+                  className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                    stat.warm
+                      ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+                      : "border border-dashed border-slate-300 text-slate-500"
+                  }`}
+                >
+                  {stat.tag}
+                </span>) : null}
+              </div>
+              <p className="mt-1 text-[26px] font-bold leading-none text-[var(--fg-ink)]">{stat.value}</p>
             </div>
-            <div>
-              <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</div>
-              <div className="text-2xl font-black text-slate-900">{stat.value}</div>
-            </div>
-          </motion.div>
-        ))}
+          ))}
+        </div>
+        <div className="flex h-[3px] w-full bg-slate-200">
+          <div className="bg-[var(--fg-orange)]" style={{ width: `${statPct(summary.pendingApproval)}%` }} />
+          <div className="bg-[var(--fg-ink)]" style={{ width: `${statPct(summary.emergencyReplacements)}%` }} />
+          <div className="bg-slate-400" style={{ width: `${statPct(summary.autoAssigned)}%` }} />
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         
         {/* Wizard Column */}
         <div className="lg:col-span-8">
-           <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-[0_24px_70px_rgba(15,23,42,0.05)] overflow-hidden">
-              <div className="p-10">
-                <div className="flex items-center justify-between mb-10">
-                  <h3 className="text-xl font-black text-slate-900 flex items-center gap-3">
-                    <Selection size={28} className="text-[#FF7F50]" weight="fill" />
+           <div className="bg-white rounded-2xl border border-[var(--fg-line)] overflow-hidden">
+              <div className="p-5">
+                <div className="flex items-center justify-between border-b border-[var(--fg-line)] pb-2.5 mb-4">
+                  <h3 className="text-[15px] font-bold text-[var(--fg-ink)] flex items-center gap-1.5">
+                    <Selection size={16} className="text-[var(--fg-orange)]" weight="fill" />
                     New Assignment Wizard
                   </h3>
                   <div className="flex items-center gap-1">
                     {[1, 2, 3].map((s) => (
-                      <div key={s} className={`h-1.5 w-8 rounded-full transition-all duration-500 ${step >= s ? "bg-[#FF7F50]" : "bg-slate-100"}`} />
+                      <div key={s} className={`h-[3px] w-8 rounded-full transition-all duration-500 ${step >= s ? "bg-[var(--fg-orange)]" : "bg-slate-200"}`} />
                     ))}
                   </div>
                 </div>
@@ -190,53 +211,53 @@ export function SubstitutionsPage() {
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className="space-y-8"
+                      className="space-y-4"
                     >
                       {step === 1 && (
-                        <div className="space-y-6">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Assignment Date</label>
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <label className={labelCls}>Assignment Date</label>
                               <div className="relative">
-                                <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                                 <input 
                                   type="date" 
                                   value={selectedDate}
                                   onChange={(e) => setSelectedDate(e.target.value)}
-                                  className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold focus:ring-2 focus:ring-[#FF7F50]/20 transition-all outline-none"
+                                  className={fieldCls}
                                 />
                               </div>
                             </div>
-                            <div className="space-y-2">
-                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Search Teacher</label>
+                            <div className="space-y-1.5">
+                              <label className={labelCls}>Search Teacher</label>
                               <div className="relative">
-                                <MagnifyingGlass size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                                 <input 
                                   type="text" 
                                   placeholder="Search by name or dept..." 
                                   value={searchQuery}
                                   onChange={(e) => setSearchQuery(e.target.value)}
-                                  className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-bold focus:ring-2 focus:ring-[#FF7F50]/20 transition-all outline-none"
+                                  className={fieldCls}
                                 />
                               </div>
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
                             {filteredTeachers.map((t) => (
                               <button
                                 key={t.id}
                                 onClick={() => { setSelectedTeacher(t); setStep(2); }}
-                                className={`p-4 rounded-2xl border text-left transition-all hover:shadow-lg flex items-center gap-4 ${
-                                  selectedTeacher?.id === t.id ? "border-[#FF7F50] bg-[#FF7F50]/5" : "border-slate-50 bg-slate-50/50 hover:bg-white"
+                                className={`p-3 rounded-xl border text-left transition-colors flex items-center gap-3 ${
+                                  selectedTeacher?.id === t.id ? "border-orange-200 bg-[var(--fg-orange-soft)]/50" : "border-[var(--fg-line)] bg-white hover:bg-slate-50"
                                 }`}
                               >
-                                <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
-                                  <UserCircle size={24} weight="duotone" />
+                                <div className="w-8 h-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-400">
+                                  <UserCircle size={20} weight="duotone" />
                                 </div>
-                                <div>
-                                  <div className="text-sm font-black text-slate-900">{t.name}</div>
-                                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{t.department} • {t.teacherProfile?.specialization || 'General'}</div>
+                                <div className="min-w-0">
+                                  <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{t.name}</div>
+                                  <div className="text-[11px] text-slate-500">{t.department} • {t.teacherProfile?.specialization || 'General'}</div>
                                 </div>
                               </button>
                             ))}
@@ -245,37 +266,40 @@ export function SubstitutionsPage() {
                       )}
 
                       {step === 2 && (
-                        <div className="space-y-6">
-                          <div className="flex items-center gap-4 p-4 rounded-2xl bg-orange-50 border border-orange-100">
-                            <div className="w-12 h-12 rounded-xl bg-[#FF7F50] text-white flex items-center justify-center">
-                              <UserFocus size={24} weight="fill" />
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--fg-orange-soft)]/50 border border-orange-200">
+                            <div className="w-9 h-9 rounded-lg bg-[var(--fg-orange)] text-white flex items-center justify-center">
+                              <UserFocus size={20} weight="fill" />
                             </div>
                             <div>
-                              <div className="text-xs font-bold text-slate-400 uppercase">Absent Teacher</div>
-                              <div className="text-lg font-black text-slate-900">{selectedTeacher?.name}</div>
+                              <div className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.1em]">Absent Teacher</div>
+                              <div className="text-[15px] font-bold text-[var(--fg-ink)]">{selectedTeacher?.name}</div>
                             </div>
-                            <button onClick={() => setStep(1)} className="ml-auto p-2 text-slate-400 hover:text-slate-600 transition-colors">
-                              <Faders size={20} />
+                            <button onClick={() => setStep(1)} className="ml-auto p-1.5 text-slate-500 hover:text-slate-900 transition-colors">
+                              <Faders size={16} />
                             </button>
                           </div>
 
-                          <div className="space-y-4">
+                          <div className="space-y-2.5">
                             <div className="flex items-center justify-between">
-                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2">Select Absent Periods</label>
+                              <label className={labelCls}>
+                                <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-ink)]" />
+                                Select Absent Periods
+                              </label>
                               <button 
                                 onClick={selectAllPeriods}
-                                className="text-[10px] font-black text-[#FF7F50] uppercase tracking-widest bg-[#FF7F50]/5 px-3 py-1 rounded-lg"
+                                className="h-7 rounded-full border border-dashed border-slate-300 px-3 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
                               >
                                 {selectedPeriods.length === 8 ? "Deselect All" : "Select All"}
                               </button>
                             </div>
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                               {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => (
                                 <button
                                   key={p}
                                   onClick={() => togglePeriod(p)}
-                                  className={`py-4 rounded-2xl border-2 font-black transition-all ${
-                                    selectedPeriods.includes(p) ? "border-[#FF7F50] bg-[#FF7F50] text-white shadow-lg shadow-orange-500/20" : "border-slate-50 bg-slate-50 text-slate-400 hover:border-slate-200"
+                                  className={`h-9 rounded-lg border text-[13px] font-semibold transition-colors ${
+                                    selectedPeriods.includes(p) ? "border-[var(--fg-ink)] bg-[var(--fg-ink)] text-white" : "border-dashed border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
                                   }`}
                                 >
                                   Period {p}
@@ -287,14 +311,14 @@ export function SubstitutionsPage() {
                           <button 
                             onClick={handleFetchAvailable}
                             disabled={isLoading || selectedPeriods.length === 0}
-                            className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black uppercase tracking-widest hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                            className="w-full h-9 bg-[var(--fg-ink)] text-white rounded-lg text-[13px] font-semibold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                           >
                             {isLoading ? (
-                               <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                             ) : (
                               <>
                                 Find Available Substitutes
-                                <ArrowRight size={18} />
+                                <ArrowRight size={14} />
                               </>
                             )}
                           </button>
@@ -302,20 +326,20 @@ export function SubstitutionsPage() {
                       )}
 
                       {step === 3 && (
-                        <div className="space-y-6">
+                        <div className="space-y-4">
                           <div className="flex items-center justify-between">
-                             <div className="flex items-center gap-2">
-                               <Sparkle size={20} weight="fill" className="text-[#FF7F50]" />
-                               <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Available Substitutes</span>
+                             <div className="flex items-center gap-1.5">
+                               <Sparkle size={14} weight="fill" className="text-[var(--fg-orange)]" />
+                               <span className={labelCls}>Available Substitutes</span>
                              </div>
-                             <button onClick={() => setStep(2)} className="text-[10px] font-black text-[#FF7F50] uppercase tracking-widest">Back to Periods</button>
+                             <button onClick={() => setStep(2)} className="text-xs font-semibold text-[var(--fg-orange-deep)] hover:underline">Back to Periods</button>
                           </div>
 
-                          <div className="space-y-3">
+                          <div className="space-y-2">
                             {availableSubstitutes.length === 0 ? (
-                              <div className="p-10 text-center border-2 border-dashed border-slate-100 rounded-[2rem]">
-                                <Warning size={40} className="mx-auto text-slate-200 mb-4" />
-                                <div className="text-slate-400 font-bold">No free teachers found for this period.</div>
+                              <div className="rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center">
+                                <Warning size={28} className="mx-auto text-slate-300 mb-2" />
+                                <div className="text-sm font-semibold text-slate-600">No free teachers found for this period.</div>
                               </div>
                             ) : (
                               availableSubstitutes.map((sub, i) => (
@@ -324,31 +348,29 @@ export function SubstitutionsPage() {
                                   animate={{ opacity: 1, x: 0 }}
                                   transition={{ delay: i * 0.05 }}
                                   key={sub.id}
-                                  className="group flex items-center justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100 transition-all hover:bg-white hover:shadow-xl hover:border-[#FF7F50]/30"
+                                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white border border-[var(--fg-line)] transition-colors hover:bg-slate-50"
                                 >
-                                  <div className="flex items-center gap-4">
-                                    <div className="relative">
-                                      <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center text-slate-300 border border-slate-100">
-                                        <UserCircle size={32} weight="duotone" />
-                                      </div>
-                                      {sub.score > 0 && (
-                                        <div className="absolute -top-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full border-2 border-white flex items-center justify-center shadow-sm">
-                                          <CheckCircle size={12} weight="fill" className="text-white" />
-                                        </div>
-                                      )}
+                                  <div className="flex items-center gap-3 min-w-0">
+                                    <div className="w-8 h-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-400">
+                                      <UserCircle size={20} weight="duotone" />
                                     </div>
-                                    <div>
-                                      <div className="text-sm font-black text-slate-900 flex items-center gap-2">
+                                    <div className="min-w-0">
+                                      <div className="text-[13px] font-semibold text-[var(--fg-ink)] flex items-center gap-2">
                                         {sub.name}
-                                        {sub.score > 0 && <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[8px] font-black uppercase tracking-widest">Best Match</span>}
+                                        {sub.score > 0 && (
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+                                            <CheckCircle size={11} weight="fill" />
+                                            Best Match
+                                          </span>
+                                        )}
                                       </div>
-                                      <div className="text-[10px] font-bold text-slate-400 uppercase">{sub.dept} • {sub.specialization || 'General'}</div>
+                                      <div className="text-[11px] text-slate-500">{sub.dept} • {sub.specialization || 'General'}</div>
                                     </div>
                                   </div>
                                   <button
                                     onClick={() => handleAssign(sub.id)}
                                     disabled={isSubmitting}
-                                    className="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all hover:bg-[#FF7F50] hover:scale-105 active:scale-95 disabled:opacity-50"
+                                    className="h-8 rounded-lg bg-[var(--fg-ink)] px-3.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
                                   >
                                     {isSubmitting ? "Assigning..." : "Assign"}
                                   </button>
@@ -361,20 +383,20 @@ export function SubstitutionsPage() {
                     </motion.div>
                   ) : (
                     <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
+                      initial={{ opacity: 0, scale: 0.97 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className="py-10 text-center"
+                      className="py-8 text-center"
                     >
-                      <div className="w-24 h-24 bg-emerald-50 text-emerald-500 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-lg shadow-emerald-500/10">
-                        <CheckCircle size={56} weight="fill" />
+                      <div className="w-14 h-14 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] rounded-full flex items-center justify-center mx-auto mb-4">
+                        <CheckCircle size={32} weight="fill" />
                       </div>
-                      <h4 className="text-2xl font-black text-slate-900 mb-2">Assignment Complete!</h4>
-                      <p className="text-slate-500 text-sm max-w-xs mx-auto mb-10 font-medium">
+                      <h4 className="text-[15px] font-bold text-[var(--fg-ink)] mb-1">Assignment Complete!</h4>
+                      <p className="text-[12.5px] text-slate-500 max-w-xs mx-auto mb-5">
                         The substitution for {selectedTeacher?.name} has been successfully recorded and the substitute has been notified.
                       </p>
                       <button
                         onClick={resetWizard}
-                        className="px-10 py-4 bg-[#FF7F50] text-white rounded-2xl text-sm font-black uppercase tracking-widest shadow-xl shadow-[#FF7F50]/20 hover:scale-105 transition-all active:scale-95"
+                        className="h-9 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors"
                       >
                         Start New Assignment
                       </button>
@@ -385,17 +407,17 @@ export function SubstitutionsPage() {
 
               {/* Wizard Footer */}
               {!isSuccess && (
-                <div className="bg-slate-50/50 p-6 border-t border-slate-100 flex items-center justify-between">
-                   <div className="flex items-center gap-4">
+                <div className="px-5 py-3 border-t border-[var(--fg-line)] flex items-center justify-between">
+                   <div className="flex flex-wrap items-center gap-2">
                       {selectedTeacher && (
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-100 text-[10px] font-bold text-slate-600">
-                          <UserFocus size={14} className="text-[#FF7F50]" />
+                        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--fg-orange-soft)] text-xs font-semibold text-[var(--fg-orange-deep)]">
+                          <UserFocus size={12} />
                           {selectedTeacher.name}
                         </div>
                       )}
                       {selectedPeriods.length > 0 && (
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-100 text-[10px] font-bold text-slate-600">
-                          <Clock size={14} className="text-[#FF7F50]" />
+                        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-dashed border-slate-300 text-xs font-medium text-slate-600">
+                          <Clock size={12} />
                           Periods: {selectedPeriods.sort((a,b) => a-b).join(", ")}
                         </div>
                       )}
@@ -403,7 +425,7 @@ export function SubstitutionsPage() {
                    {step > 1 && (
                      <button 
                       onClick={() => setStep(step - 1)}
-                      className="text-xs font-black text-slate-400 uppercase tracking-widest hover:text-slate-900 transition-colors"
+                      className="h-8 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
                      >
                         Cancel Wizard
                      </button>
@@ -414,36 +436,35 @@ export function SubstitutionsPage() {
         </div>
 
         {/* History Column */}
-        <div className="lg:col-span-4 space-y-6">
-           <div className="bg-white rounded-[2rem] border border-slate-100 p-8 shadow-[0_24px_70px_rgba(15,23,42,0.05)]">
-              <h3 className="text-lg font-black text-slate-900 mb-8 flex items-center gap-3">
-                 <ArrowsLeftRight size={24} className="text-[#FF7F50]" weight="duotone" />
+        <div className="lg:col-span-4 space-y-4">
+           <div className="bg-white rounded-2xl border border-[var(--fg-line)] p-4">
+              <h3 className="text-[15px] font-bold text-[var(--fg-ink)] border-b border-[var(--fg-line)] pb-2.5 mb-3 flex items-center gap-1.5">
+                 <ArrowsLeftRight size={16} className="text-[var(--fg-orange)]" weight="duotone" />
                  Recent Assignments
               </h3>
-              <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+              <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1 custom-scrollbar">
                 {history.length === 0 ? (
                   <div className="text-center py-10">
-                    <Clock size={32} className="mx-auto text-slate-100 mb-2" />
-                    <p className="text-[10px] font-bold text-slate-300 uppercase">No recent history</p>
+                    <Clock size={24} className="mx-auto text-slate-300 mb-2" />
+                    <p className="text-xs text-slate-500">No recent history</p>
                   </div>
                 ) : (
                   history.map((log) => (
-                    <div key={log.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-100 relative group overflow-hidden">
-                       <div className="absolute right-0 top-0 w-1 h-full bg-[#FF7F50] opacity-0 group-hover:opacity-100 transition-all" />
-                       <div className="flex justify-between items-start mb-3">
-                          <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{log.date}</div>
-                          <div className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest ${
-                            log.status === 'completed' ? 'bg-emerald-50 text-emerald-500' : 'bg-orange-50 text-orange-500'
+                    <div key={log.id} className="p-3 rounded-xl border border-[var(--fg-line)] bg-white">
+                       <div className="flex justify-between items-start mb-2">
+                          <div className="text-[11px] text-slate-500">{log.date}</div>
+                          <div className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
+                            log.status === 'completed' ? 'bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]' : 'border border-dashed border-slate-300 text-slate-600'
                           }`}>
                             {log.status}
                           </div>
                        </div>
-                       <div className="flex items-center gap-3 mb-2">
-                          <div className="text-xs font-black text-slate-900">{log.absentTeacher}</div>
-                          <ArrowRight size={12} className="text-slate-300" />
-                          <div className="text-xs font-black text-slate-900">{log.suggestedTeacher}</div>
+                       <div className="flex items-center gap-2 mb-1.5">
+                          <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{log.absentTeacher}</div>
+                          <ArrowRight size={12} className="text-slate-400" />
+                          <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{log.suggestedTeacher}</div>
                        </div>
-                       <div className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-2">
+                       <div className="text-[11.5px] text-slate-500 flex items-center gap-1.5">
                           <Clock size={12} />
                           Period {log.period} • {log.mode}
                        </div>

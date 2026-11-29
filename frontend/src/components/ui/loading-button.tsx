@@ -13,7 +13,7 @@ export function LoadingButton({
   return (
     <button
       {...props}
-      className={`w-full rounded-2xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-70 ${className}`}
+      className={`h-9 w-full rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70 ${className}`}
     >
       {isLoading ? "Please wait..." : children}
     </button>

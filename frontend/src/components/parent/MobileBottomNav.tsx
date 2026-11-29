@@ -64,7 +64,7 @@ export default function MobileBottomNav({ activeMenu, academicTab, theme, onNavi
       style={{
         background: theme.cardBg,
         borderTop: `1px solid ${theme.border}`,
-        boxShadow: "0 -6px 24px rgba(0,0,0,0.06)",
+        boxShadow: "0 1px 2px rgba(16,24,40,0.04)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
         transition: "background 0.3s ease",
       }}

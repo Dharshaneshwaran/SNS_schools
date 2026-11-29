@@ -16,6 +16,9 @@ import { toast } from "sonner";
 import { createAnnouncement } from "../../services/announcements-service";
 import { uploadFile } from "../../lib/supabase";
 
+const fieldCls =
+  "w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-orange)] placeholder:text-slate-400";
+
 export function NoticePostPage() {
   const router = useRouter();
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -91,171 +94,169 @@ export function NoticePostPage() {
   const busy = isUploading || isPosting;
 
   return (
-    <PageSection
+    <PageSection card
       eyebrow="School Bulletin"
-      title="Create New Post"
+      title="New Post"
       description="Publish official announcements, event updates, and news stories with rich media to the school community."
     >
-      <div className="max-w-5xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
 
-          {/* Post Editor */}
-          <div className="lg:col-span-8">
-            <div className="bg-white border border-slate-100 rounded-[3rem] p-10 shadow-sm space-y-8">
+        {/* Post Editor */}
+        <div className="lg:col-span-8">
+          <div className="space-y-4 rounded-2xl border border-[var(--fg-line)] bg-white p-5">
 
-              {/* Title */}
-              <div className="space-y-3">
-                <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Announcement Headline
-                </label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Annual Cultural Festival 2026"
-                  className="w-full px-8 py-6 bg-slate-50 border border-slate-100 rounded-[2rem] focus:ring-2 focus:ring-[#FF7F50]/10 focus:border-[#FF7F50] outline-none transition-all font-black text-xl placeholder:text-slate-300"
-                />
-              </div>
-
-              {/* Content */}
-              <div className="space-y-3">
-                <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Content Detail
-                </label>
-                <textarea
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Write your announcement details here..."
-                  className="w-full h-64 px-8 py-8 bg-slate-50 border border-slate-100 rounded-[2.5rem] focus:ring-2 focus:ring-[#FF7F50]/10 focus:border-[#FF7F50] outline-none transition-all resize-none leading-relaxed text-slate-700 font-medium placeholder:text-slate-300"
-                />
-              </div>
-
-              {/* Media */}
-              <div className="space-y-3">
-                <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                  Media Attachments
-                </label>
-
-                {/* Hidden file input */}
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleImageSelect}
-                />
-
-                {imagePreview ? (
-                  /* Preview with remove button */
-                  <div className="relative w-full rounded-3xl overflow-hidden border border-slate-100 bg-slate-50">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="w-full max-h-72 object-cover"
-                    />
-                    {isUploading && (
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                        <SpinnerGap size={36} className="text-white animate-spin" />
-                        <span className="ml-3 text-white font-bold text-sm">Uploading…</span>
-                      </div>
-                    )}
-                    <button
-                      onClick={removeImage}
-                      disabled={busy}
-                      className="absolute top-3 right-3 w-8 h-8 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-black/80 transition-all disabled:opacity-50"
-                    >
-                      <X size={14} weight="bold" />
-                    </button>
-                  </div>
-                ) : (
-                  /* Upload button */
-                  <button
-                    onClick={() => imageInputRef.current?.click()}
-                    className="h-32 w-40 rounded-3xl border-2 border-dashed border-slate-100 bg-slate-50 flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-[#FF7F50]/40 hover:text-[#FF7F50] transition-all group"
-                  >
-                    <ImageIcon size={28} weight="duotone" className="group-hover:scale-110 transition-transform" />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Add Image</span>
-                  </button>
-                )}
-              </div>
-
+            {/* Title */}
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Announcement Headline
+              </label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Annual Cultural Festival 2026"
+                className={`${fieldCls} h-[34px]`}
+              />
             </div>
-          </div>
 
-          {/* Publishing Controls */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-8 shadow-sm">
-              <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-6 flex items-center gap-2">
-                <Globe size={18} weight="fill" className="text-[#FF7F50]" />
-                Publish Settings
-              </h4>
+            {/* Content */}
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Content Detail
+              </label>
+              <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Write your announcement details here..."
+                className={`${fieldCls} h-64 resize-none py-2.5 leading-relaxed`}
+              />
+            </div>
 
-              <div className="space-y-4">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Target Audience</p>
-                {[
-                  { id: "all",     label: "Global",  desc: "Everyone",     icon: <Globe     size={20} /> },
-                  { id: "parents", label: "Parents", desc: "Parent Portal", icon: <Bell      size={20} /> },
-                  { id: "staff",   label: "Faculty", desc: "Staff Only",    icon: <Megaphone size={20} /> },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => setTarget(t.id as "all" | "parents" | "staff")}
-                    className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 text-left transition-all ${
-                      target === t.id
-                        ? "border-[#FF7F50] bg-[#FF7F50]/5"
-                        : "border-slate-50 hover:border-slate-100"
-                    }`}
-                  >
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-                      target === t.id ? "bg-[#FF7F50] text-white" : "bg-slate-50 text-slate-400"
-                    }`}>
-                      {t.icon}
+            {/* Media */}
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">
+                Media Attachments
+              </label>
+
+              {/* Hidden file input */}
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageSelect}
+              />
+
+              {imagePreview ? (
+                /* Preview with remove button */
+                <div className="relative w-full overflow-hidden rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9]">
+                  <img
+                    src={imagePreview}
+                    alt="Preview"
+                    className="max-h-72 w-full object-cover"
+                  />
+                  {isUploading && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                      <SpinnerGap size={28} className="animate-spin text-white" />
+                      <span className="ml-3 text-[13px] font-semibold text-white">Uploading…</span>
                     </div>
-                    <div>
-                      <p className="text-xs font-black text-slate-900">{t.label}</p>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t.desc}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-8 pt-8 border-t border-slate-50">
-                <button
-                  onClick={handlePost}
-                  disabled={busy}
-                  className="w-full flex items-center justify-center gap-3 px-8 py-5 bg-[#FF7F50] text-white rounded-3xl font-black uppercase tracking-widest shadow-xl shadow-[#FF7F50]/20 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-60"
-                >
-                  {busy ? (
-                    <>
-                      <SpinnerGap size={20} className="animate-spin" />
-                      {isUploading ? "Uploading…" : "Publishing…"}
-                    </>
-                  ) : (
-                    <>
-                      <PaperPlaneTilt size={20} weight="fill" />
-                      Publish Post
-                    </>
                   )}
+                  <button
+                    onClick={removeImage}
+                    disabled={busy}
+                    className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fg-ink)]/70 text-white transition-colors hover:bg-[var(--fg-ink)] disabled:opacity-50"
+                  >
+                    <X size={14} weight="bold" />
+                  </button>
+                </div>
+              ) : (
+                /* Upload button */
+                <button
+                  onClick={() => imageInputRef.current?.click()}
+                  className="flex h-28 w-40 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-[#F6F7F9] text-slate-500 transition-colors hover:border-[var(--fg-orange)] hover:text-[var(--fg-orange-deep)]"
+                >
+                  <ImageIcon size={24} weight="duotone" />
+                  <span className="text-xs font-medium">Add Image</span>
                 </button>
-              </div>
+              )}
             </div>
 
-            <div className="p-6 bg-slate-900 rounded-[2rem] text-white">
-              <h5 className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-4">Post Guidelines</h5>
-              <ul className="space-y-3">
-                <li className="flex items-start gap-3 text-xs font-medium text-white/80">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#FF7F50] mt-1.5 shrink-0" />
-                  <span>Postings are immediate and cannot be undone once published.</span>
-                </li>
-                <li className="flex items-start gap-3 text-xs font-medium text-white/80">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#FF7F50] mt-1.5 shrink-0" />
-                  <span>Images are uploaded to secure cloud storage (max 10 MB).</span>
-                </li>
-              </ul>
+          </div>
+        </div>
+
+        {/* Publishing Controls */}
+        <div className="space-y-4 lg:col-span-4">
+          <div className="rounded-2xl border border-[var(--fg-line)] bg-white p-5">
+            <h4 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-[var(--fg-ink)]">
+              <Globe size={16} weight="fill" className="text-[var(--fg-orange)]" />
+              Publish Settings
+            </h4>
+
+            <div className="space-y-2">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">Target Audience</p>
+              {[
+                { id: "all",     label: "Global",  desc: "Everyone",      icon: <Globe     size={16} /> },
+                { id: "parents", label: "Parents", desc: "Parent Portal", icon: <Bell      size={16} /> },
+                { id: "staff",   label: "Faculty", desc: "Staff Only",    icon: <Megaphone size={16} /> },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTarget(t.id as "all" | "parents" | "staff")}
+                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
+                    target === t.id
+                      ? "border-orange-200 bg-[var(--fg-orange-soft)]"
+                      : "border-dashed border-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                    target === t.id ? "bg-[var(--fg-ink)] text-white" : "bg-[#F6F7F9] text-slate-500"
+                  }`}>
+                    {t.icon}
+                  </div>
+                  <div>
+                    <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{t.label}</p>
+                    <p className="text-[11px] text-slate-500">{t.desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 border-t border-[var(--fg-line)] pt-4">
+              <button
+                onClick={handlePost}
+                disabled={busy}
+                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[var(--fg-ink)] text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+              >
+                {busy ? (
+                  <>
+                    <SpinnerGap size={16} className="animate-spin" />
+                    {isUploading ? "Uploading…" : "Publishing…"}
+                  </>
+                ) : (
+                  <>
+                    <PaperPlaneTilt size={16} weight="fill" />
+                    Publish Post
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
+          <div className="rounded-2xl border border-[var(--fg-line)] bg-[#F6F7F9] p-4">
+            <h5 className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">Post Guidelines</h5>
+            <ul className="space-y-2">
+              <li className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fg-orange)]" />
+                <span>Postings are immediate and cannot be undone once published.</span>
+              </li>
+              <li className="flex items-start gap-2 text-[12.5px] text-slate-600">
+                <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fg-orange)]" />
+                <span>Images are uploaded to secure cloud storage (max 10 MB).</span>
+              </li>
+            </ul>
+          </div>
         </div>
+
       </div>
     </PageSection>
   );

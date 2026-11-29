@@ -16,7 +16,7 @@ export function DashboardOverview() {
   const { data, error, isLoading } = useAuthResource(loadOverview);
 
   return (
-    <PageSection
+    <PageSection card
       eyebrow="Overview"
       title="Operational dashboard"
       description="Attendance coverage, substitution queue, staff availability, and quick actions are all fed from the protected mock API."
@@ -25,50 +25,52 @@ export function DashboardOverview() {
       {error ? <ResourceError label="dashboard overview" message={error} /> : null}
       {data ? (
         <>
-          <div className="rounded-[2rem] border border-[var(--border)] bg-white/95 px-6 py-7 shadow-[0_24px_70px_rgba(15,23,42,0.05)] sm:px-8">
-            <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+          <div className="flex flex-col gap-4">
+          <div className="rounded-2xl border border-[var(--fg-line)] bg-white px-5 py-4">
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
               <div className="max-w-3xl">
-                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[var(--accent)]">
+                <p className="flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-orange)]" />
                   Teacher Roster & Deployment
                 </p>
-                <h2 className="mt-4 text-4xl font-bold tracking-tight text-slate-950 sm:text-6xl">
+                <h2 className="font-display mt-1 text-[22px] leading-7 font-bold tracking-tight text-[var(--fg-ink)]">
                   Staffing Overview
                 </h2>
-                <p className="mt-4 text-lg leading-8 text-slate-500">
+                <p className="mt-1 text-[12.5px] text-slate-500">
                   A denser control room for staffing, subject readiness, and
                   teacher workload coordination across the week.
                 </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <span className="rounded-full bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)]">
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <span className="rounded-full border border-orange-200 bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
                     20 Teachers
                   </span>
-                  <span className="rounded-full bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)]">
+                  <span className="rounded-full border border-orange-200 bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
                     11 Subjects
                   </span>
-                  <span className="rounded-full bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)]">
+                  <span className="rounded-full border border-orange-200 bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
                     18 Ready for Scheduling
                   </span>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-3 xl:max-w-md xl:justify-end">
-                <button className="rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.24)] transition hover:bg-[var(--accent-strong)]">
+              <div className="flex flex-wrap gap-2 xl:max-w-md xl:justify-end">
+                <button className="h-9 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800">
                   Review approvals
                 </button>
-                <button className="rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.24)] transition hover:bg-[var(--accent-strong)]">
+                <button className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
                   Special classes
                 </button>
-                <button className="rounded-2xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(79,70,229,0.24)] transition hover:bg-[var(--accent-strong)]">
+                <button className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
                   Manage absences
                 </button>
               </div>
             </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {data.stats.map((stat) => (
               <StatCard key={stat.label} {...stat} />
             ))}
           </div>
-          <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+          <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
             <InfoListCard
               title="Operational Snapshot"
               items={data.panels.map((panel) => ({
@@ -77,6 +79,7 @@ export function DashboardOverview() {
               }))}
             />
             <InfoListCard title="Quick Actions" items={data.quickActions} />
+          </div>
           </div>
         </>
       ) : null}

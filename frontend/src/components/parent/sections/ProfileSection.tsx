@@ -51,20 +51,20 @@ export default function ProfileSection({ student, theme }: { student: Student; t
         style={{ padding: "48px 32px", textAlign: "center" }}
       >
         <div style={{
-          width: 140, height: 140, borderRadius: 40,
-          background: "linear-gradient(135deg,#FF7F50,#e66a3e)",
-          color: "white", fontWeight: 900, fontSize: 48,
+          width: 140, height: 140, borderRadius: 16,
+          background: "#E8832A",
+          color: "white", fontWeight: 700, fontSize: 48,
           display: "flex", alignItems: "center", justifyContent: "center",
           margin: "0 auto 24px",
-          boxShadow: "0 20px 40px rgba(255,127,80,0.25)",
+          boxShadow: "0 1px 2px rgba(16,24,40,0.04)",
           border: `4px solid ${theme.border}`
         }}>{student.avatar}</div>
         
-        <h2 style={{ fontSize: 24, fontWeight: 900, color: theme.text, marginBottom: 8, letterSpacing: "-0.02em" }}>{student.name}</h2>
-        <p style={{ color: "#FF7F50", fontSize: 14, fontWeight: 800, marginBottom: 24, letterSpacing: "0.05em", textTransform: "uppercase" }}>Class {student.class}-{student.section}</p>
+        <h2 style={{ fontSize: 24, fontWeight: 700, color: theme.text, marginBottom: 8, letterSpacing: "-0.02em" }}>{student.name}</h2>
+        <p style={{ color: "#E8832A", fontSize: 14, fontWeight: 700, marginBottom: 24, letterSpacing: "0.05em", textTransform: "uppercase" }}>Class {student.class}-{student.section}</p>
         
         <div style={{ padding: "16px", borderRadius: 16, background: theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC", border: `1px solid ${theme.border}`, textAlign: "left" }}>
-          <p style={{ fontSize: 11, fontWeight: 800, color: theme.textMuted, textTransform: "uppercase", marginBottom: 8 }}>Permanent Address</p>
+          <p style={{ fontSize: 11, fontWeight: 700, color: theme.textMuted, textTransform: "uppercase", marginBottom: 8 }}>Permanent Address</p>
           <p style={{ fontSize: 13, fontWeight: 600, color: theme.text, lineHeight: 1.5 }}>{student.address}</p>
         </div>
       </motion.div>
@@ -79,8 +79,8 @@ export default function ProfileSection({ student, theme }: { student: Student; t
         <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
           {/* Student Info Group */}
           <div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: theme.text, letterSpacing: "-0.01em", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#FF7F50" }} /> Student Information
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: theme.text, letterSpacing: "-0.01em", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#E8832A" }} /> Student Information
             </h3>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               {studentInfo.map((d, i) => (
@@ -89,9 +89,9 @@ export default function ProfileSection({ student, theme }: { student: Student; t
                   borderRadius: 14, background: theme.isDark ? "rgba(255,255,255,0.02)" : "#F8FAFC", 
                   border: `1px solid ${theme.border}`,
                 }}>
-                  <div style={{ color: "#FF7F50", flexShrink: 0 }}>{d.icon}</div>
+                  <div style={{ color: "#E8832A", flexShrink: 0 }}>{d.icon}</div>
                   <div>
-                    <p style={{ fontSize: 9, color: theme.textMuted, fontWeight: 800, textTransform: "uppercase", marginBottom: 2 }}>{d.label}</p>
+                    <p style={{ fontSize: 9, color: theme.textMuted, fontWeight: 700, textTransform: "uppercase", marginBottom: 2 }}>{d.label}</p>
                     <p style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>{d.value}</p>
                   </div>
                 </div>
@@ -101,8 +101,8 @@ export default function ProfileSection({ student, theme }: { student: Student; t
 
           {/* Combined Parent Details Group */}
           <div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: theme.text, letterSpacing: "-0.01em", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#FF7F50" }} /> Parent Information
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: theme.text, letterSpacing: "-0.01em", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#E8832A" }} /> Parent Information
             </h3>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
               {parentDetails.map((p, i) => (
@@ -112,7 +112,7 @@ export default function ProfileSection({ student, theme }: { student: Student; t
                   border: `1px solid ${theme.border}`,
                   boxShadow: "0 4px 12px rgba(0,0,0,0.02)"
                 }}>
-                  <p style={{ fontSize: 11, fontWeight: 900, color: theme.primary, textTransform: "uppercase", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: theme.primary, textTransform: "uppercase", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
                     <User size={14} weight="bold" /> {p.type}: {p.name}
                   </p>
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -132,7 +132,7 @@ export default function ProfileSection({ student, theme }: { student: Student; t
             {/* Guardian Information Below */}
             <div style={{ 
               padding: "16px 20px", borderRadius: 16, 
-              background: theme.isDark ? "rgba(255,127,80,0.05)" : "rgba(255,127,80,0.02)", 
+              background: theme.isDark ? "rgba(232,131,42,0.05)" : "rgba(232,131,42,0.02)", 
               border: `1px dashed ${theme.accent}`,
               display: "flex", alignItems: "center", justifyContent: "space-between"
             }}>
@@ -141,12 +141,12 @@ export default function ProfileSection({ student, theme }: { student: Student; t
                   <User size={20} weight="fill" />
                 </div>
                 <div>
-                  <p style={{ fontSize: 10, fontWeight: 800, color: theme.textMuted, textTransform: "uppercase" }}>Guardian / Emergency Contact</p>
+                  <p style={{ fontSize: 10, fontWeight: 700, color: theme.textMuted, textTransform: "uppercase" }}>Guardian / Emergency Contact</p>
                   <p style={{ fontSize: 14, fontWeight: 700, color: theme.text }}>{guardianDetail.name} ({guardianDetail.relation})</p>
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <p style={{ fontSize: 10, fontWeight: 800, color: theme.textMuted, textTransform: "uppercase" }}>Contact Number</p>
+                <p style={{ fontSize: 10, fontWeight: 700, color: theme.textMuted, textTransform: "uppercase" }}>Contact Number</p>
                 <p style={{ fontSize: 14, fontWeight: 700, color: theme.primary }}>{guardianDetail.mobile}</p>
               </div>
             </div>
@@ -154,8 +154,8 @@ export default function ProfileSection({ student, theme }: { student: Student; t
 
           {/* Academic Contact Group */}
           <div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: theme.text, letterSpacing: "-0.01em", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
-              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#FF7F50" }} /> Academic Contact
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: theme.text, letterSpacing: "-0.01em", marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#E8832A" }} /> Academic Contact
             </h3>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               {teacherDetails.map((d, i) => (
@@ -164,9 +164,9 @@ export default function ProfileSection({ student, theme }: { student: Student; t
                   borderRadius: 14, background: theme.isDark ? "rgba(255,255,255,0.02)" : "#F8FAFC", 
                   border: `1px solid ${theme.border}`,
                 }}>
-                  <div style={{ color: "#FF7F50", flexShrink: 0 }}>{d.icon}</div>
+                  <div style={{ color: "#E8832A", flexShrink: 0 }}>{d.icon}</div>
                   <div>
-                    <p style={{ fontSize: 9, color: theme.textMuted, fontWeight: 800, textTransform: "uppercase", marginBottom: 2 }}>{d.label}</p>
+                    <p style={{ fontSize: 9, color: theme.textMuted, fontWeight: 700, textTransform: "uppercase", marginBottom: 2 }}>{d.label}</p>
                     <p style={{ fontSize: 13, fontWeight: 700, color: theme.text }}>{d.value}</p>
                   </div>
                 </div>

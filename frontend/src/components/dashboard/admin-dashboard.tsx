@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import {
+  BookOpen,
   Users,
   UserSquare,
   TrendUp,
@@ -27,6 +28,8 @@ import {
   CheckCircle,
   Cake,
   Heart,
+  CaretRight,
+  DotsThree,
 } from "@phosphor-icons/react";
 import { useState, useEffect } from "react";
 import { AdminStatCard } from "./admin-stat-card";
@@ -41,6 +44,7 @@ import {
 } from "../../services/dashboard-service";
 import Link from "next/link";
 import { useAuth } from "../../hooks/use-auth";
+import { apiRequest } from "../../services/api-client";
 
 interface DashboardUser {
   name: string;
@@ -48,6 +52,7 @@ interface DashboardUser {
   department: string;
   status: string;
   role: string;
+  studentProfile?: { class?: string; section?: string; dob?: string } | null;
 }
 
 const QUICK_ACTIONS = [
@@ -74,20 +79,10 @@ const ALL_MODULES = [
   { icon: ChatCircleDots,  label: "Chat",          href: "/dashboard/chat" },
 ];
 
-import { ModernDashboard } from "./modern-dashboard";
-
+// The "Modern" skin used to open a static mock dashboard (made-up names, fees and
+// attendance). Every skin now shows this real, data-backed home page.
 export function AdminDashboard() {
   const { session } = useAuth();
-  const [theme, setTheme] = useState("classic");
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("sns_theme");
-    if (savedTheme) setTheme(savedTheme);
-  }, []);
-
-  if (theme === "modern") {
-    return <ModernDashboard />;
-  }
 
   return <ClassicDashboard session={session} />;
 }
@@ -100,10 +95,18 @@ export function ClassicDashboard({ session }: { session: any }) {
   const [birthdays, setBirthdays] = useState<any[]>([]);
   const [anniversaries, setAnniversaries] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [pulseTab, setPulseTab] = useState<"Pulse" | "Birthdays" | "Anniversaries">("Pulse");
 
   const firstName = session?.user?.name?.split(" ")[0] || "Admin";
   // Teachers get their own live overview — /dashboard/overview is admin-only.
   const isTeacher = session?.user?.role === "teacher";
+  const [myPeriods, setMyPeriods] = useState<{ id: string; day: string; period: number; time: string; subject: string; class: string; section: string }[] | null>(null);
+  useEffect(() => {
+    if (!isTeacher) return;
+    apiRequest<NonNullable<typeof myPeriods>>("/timetable/mine").then(setMyPeriods).catch(() => setMyPeriods([]));
+  }, [isTeacher]);
+  const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
+  const todaysClasses = (myPeriods ?? []).filter((p) => p.day === todayName).sort((a, b) => a.period - b.period);
 
   useEffect(() => {
     async function fetchData() {
@@ -169,7 +172,15 @@ export function ClassicDashboard({ session }: { session: any }) {
     fetchData();
   }, [isTeacher]);
 
-  const filteredUsers = users.filter(
+  // A teacher sees the pupils of the classes she takes, not the whole school.
+  const myClassKeys = new Set((teacherOverview?.myClasses ?? []).map((c) => `|${c.section}`));
+  const rosterUsers = isTeacher
+    ? users.filter((u: any) => {
+        const p = u.studentProfile;
+        return Boolean(p) && myClassKeys.has(`|${p.section ?? ''}`);
+      })
+    : users;
+  const filteredUsers = rosterUsers.filter(
     (u) =>
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.email.toLowerCase().includes(searchQuery.toLowerCase())
@@ -249,7 +260,7 @@ export function ClassicDashboard({ session }: { session: any }) {
         { icon: UserList,          label: "Attendance", desc: "Mark & review",  href: "/dashboard/attendance", color: "#FF7F50" },
         { icon: Calendar,          label: "Timetable",  desc: "My schedule",    href: "/dashboard/timetable",  color: "#4f46e5" },
         { icon: GraduationCap,     label: "Results",    desc: "Publish marks",  href: "/dashboard/results",    color: "#f59e0b" },
-        { icon: FileText,          label: "Reports",    desc: "Generate data",  href: "/dashboard/reports",    color: "#8b5cf6" },
+        { icon: BookOpen,          label: "Homework",   desc: "Post & review",  href: "/dashboard/homework",   color: "#8b5cf6" },
         { icon: ChatCircleDots,    label: "Chat",       desc: "Direct messaging", href: "/dashboard/chat",     color: "#ec4899" },
         { icon: Bell,              label: "Notices",    desc: "Announcements",  href: "/dashboard/notifications", color: "#10b981" },
       ]
@@ -258,401 +269,360 @@ export function ClassicDashboard({ session }: { session: any }) {
   const modules = isTeacher
     ? ALL_MODULES.filter(
         (mod) =>
-          !["/dashboard/users", "/dashboard/admission", "/dashboard/staff"].includes(mod.href),
+          !["/dashboard/users", "/dashboard/admission", "/dashboard/staff", "/dashboard/alumni", "/dashboard/transport", "/dashboard/reports", "/dashboard/settings", "/dashboard/notice-post"].includes(mod.href),
       )
     : ALL_MODULES;
 
   return (
-    <div className="flex flex-col gap-8 pb-12">
+    <div className="flex flex-col gap-3.5 pb-8 text-[var(--fg-ink)]">
 
-
-      {/* ── Stats Grid ── */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* ── Stats ── */}
+      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat, i) => (
           <motion.div
             key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.07, duration: 0.35 }}
+            transition={{ delay: i * 0.05, duration: 0.3 }}
           >
             <AdminStatCard {...stat} />
           </motion.div>
         ))}
       </section>
 
-      {/* ── Main Content ── */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
 
-        {/* Left Column */}
-        <div className="lg:col-span-8 flex flex-col gap-8">
+        {/* Quick Actions */}
+        <Panel className={isTeacher ? "lg:col-span-6" : "lg:col-span-4"} title="Quick Actions" aside={<span className="text-[10.5px] text-slate-500">{isTeacher ? "Shortcuts" : "Admin shortcuts"}</span>}>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {quickActions.map((action) => {
+              const Icon = action.icon;
+              return (
+                <Link key={action.label} href={action.href}>
+                  <div className="group flex items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-white px-2.5 py-2 transition-colors hover:border-[var(--fg-orange)]">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--fg-orange-soft)] text-[var(--fg-orange)]">
+                      <Icon size={14} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12px] font-bold leading-tight">{action.label}</p>
+                      <p className="truncate text-[10.5px] text-slate-500">{action.desc}</p>
+                    </div>
+                    <CaretRight size={10} className="shrink-0 text-slate-400" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </Panel>
 
-          {/* Quick Actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-8 shadow-[0_24px_70px_rgba(15,23,42,0.05)]"
-          >
-            <div className="flex items-center gap-2 mb-7">
-              <ListChecks size={20} className="text-[#FF7F50]" />
-              <h3 className="text-lg font-bold text-slate-900">Quick Actions</h3>
+        {/* Enrollment Trends */}
+        <Panel
+          className={isTeacher ? "hidden" : "lg:col-span-5"}
+          title="Enrollment Trends"
+          sub="Current year"
+          aside={
+            <div className="flex items-center gap-3 text-[10.5px] font-medium text-slate-600">
+              <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-orange)]" />Boys</span>
+              <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-[#3A3D44]" />Girls</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {quickActions.map((action, i) => {
-                const Icon = action.icon;
-                return (
-                  <Link key={i} href={action.href}>
-                    <motion.div
-                      whileHover={{ y: -4, boxShadow: "0 16px 32px rgba(0,0,0,0.08)" }}
-                      transition={{ duration: 0.18 }}
-                      className="flex flex-col items-center gap-3 p-5 rounded-2xl border border-slate-100 transition-all cursor-pointer text-center group"
-                      style={{ background: `${action.color}06` }}
-                    >
-                      <div
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 duration-200"
-                        style={{ background: `${action.color}18`, color: action.color }}
-                      >
-                        <Icon size={24} weight="duotone" />
-                      </div>
+          }
+        >
+          <div className="flex h-36 w-full items-end gap-1.5">
+            {(
+              overview?.monthlyChart ??
+              Array.from({ length: 12 }, (_, i) => ({
+                month: i + 1,
+                boys: 0,
+                girls: 0,
+                boysCount: 0,
+                girlsCount: 0,
+              }))
+            ).map((data: MonthlyChartEntry, i: number) => (
+              <div key={i} className="group relative flex h-full flex-1 items-end gap-px">
+                <motion.div
+                  initial={{ height: 0 }}
+                  animate={{ height: `${data.boys || 0}%` }}
+                  transition={{ duration: 0.8, delay: i * 0.04, ease: "easeOut" }}
+                  className="flex-1 rounded-t-[2px] bg-[var(--fg-orange)]"
+                />
+                <motion.div
+                  initial={{ height: 0 }}
+                  animate={{ height: `${data.girls || 0}%` }}
+                  transition={{ duration: 0.8, delay: i * 0.04 + 0.08, ease: "easeOut" }}
+                  className="flex-1 rounded-t-[2px] bg-[#3A3D44]"
+                />
+                <div className="pointer-events-none absolute -top-14 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-800 px-3 py-2 text-[9px] text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
+                  <span className="mb-1 block font-bold">{MONTHS[i] ?? `Month ${data.month}`}</span>
+                  <div className="flex justify-between gap-3">
+                    <span>Boys</span>
+                    <span className="font-bold text-[var(--fg-orange)]">{data.boysCount}</span>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span>Girls</span>
+                    <span className="font-bold text-slate-300">{data.girlsCount}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-1.5 flex gap-1.5 text-center text-[9px] font-medium text-slate-500">
+            {MONTHS.map((m) => (
+              <span key={m} className="flex-1">{m}</span>
+            ))}
+          </div>
+        </Panel>
+
+        {/* Right column: Recent Registrations, Pending Approvals, Pulse & Today */}
+        <div className={isTeacher ? "hidden" : "flex flex-col gap-3.5 lg:col-span-3 lg:row-span-2"}>
+          {!isTeacher && (
+            <Panel
+              title="Recent Registrations"
+              aside={
+                overview?.newUsersThisWeek != null && overview.newUsersThisWeek > 0 ? (
+                  <span className="rounded-full bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--fg-orange-deep)]">
+                    {overview.newUsersThisWeek} this week
+                  </span>
+                ) : undefined
+              }
+            >
+              <div className="flex flex-col gap-2">
+                {isLoading ? (
+                  <p className="py-4 text-center text-xs text-slate-400">Loading…</p>
+                ) : overview?.recentRegistrations?.length ? (
+                  overview.recentRegistrations.map((item: RecentRegistration, i: number) => (
+                    <RegistrationItem key={i} name={item.name} type={item.type} date={item.date} />
+                  ))
+                ) : (
+                  <p className="py-4 text-center text-xs text-slate-400">No recent registrations.</p>
+                )}
+              </div>
+              <Link href="/dashboard/users">
+                <button className="mt-2.5 w-full rounded-lg bg-[var(--fg-orange-soft)] py-2 text-xs font-semibold text-[var(--fg-orange-deep)] transition-colors hover:brightness-95">
+                  View All Users
+                </button>
+              </Link>
+            </Panel>
+          )}
+
+          {!isTeacher && (
+            <Panel title="Pending Approvals" aside={<span className="text-[10.5px] text-slate-500">Action needed</span>} tinted>
+              <div className="flex flex-col gap-2.5">
+                <PendingItem label="3 Leave Requests" type="Teachers"   href="/dashboard/attendance" />
+                <PendingItem label="5 New Admissions" type="Students"   href="/dashboard/admission" />
+                <PendingItem label="2 Staff Changes"  type="Management" href="/dashboard/staff" />
+              </div>
+            </Panel>
+          )}
+
+          <Panel
+            className={isTeacher ? "hidden" : undefined}
+            title="Pulse & Today"
+            aside={
+              <div className="flex rounded-md bg-slate-100 p-0.5 text-[10.5px] font-medium">
+                {(["Pulse", "Birthdays", "Anniversaries"] as const).map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setPulseTab(t)}
+                    className={`rounded px-2 py-0.5 transition-colors ${
+                      pulseTab === t ? "bg-[var(--fg-orange)] text-white" : "text-slate-600"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            {pulseTab === "Pulse" && (
+              <div className="grid grid-cols-2 gap-2">
+                <PulseItem label="Database Sync"    status="Operational" />
+                <PulseItem label="Staff Portal"     status="Active"      />
+                <PulseItem label="Notification Hub" status="Healthy"     />
+                <PulseItem label="Parent Portal"    status="Online"      />
+              </div>
+            )}
+            {pulseTab === "Birthdays" && (
+              <div className="flex flex-col gap-2">
+                {isLoading ? (
+                  <p className="py-3 text-center text-xs text-slate-400">Loading…</p>
+                ) : birthdays.length > 0 ? (
+                  birthdays.map((bday, i) => (
+                    <div key={i} className="flex items-center justify-between rounded-lg border border-orange-100 bg-[var(--fg-orange-soft)]/50 px-3 py-2">
                       <div>
-                        <p className="text-sm font-bold text-slate-900">{action.label}</p>
-                        <p className="text-[10px] text-slate-400 uppercase tracking-tight mt-0.5">
-                          {action.desc}
-                        </p>
+                        <p className="text-xs font-bold">{bday.name}</p>
+                        <p className="text-[10.5px] font-medium text-[var(--fg-orange-deep)]">{bday.type}</p>
                       </div>
-                    </motion.div>
-                  </Link>
-                );
-              })}
-            </div>
-          </motion.div>
-
-          {/* All System Modules */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.32 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-8 shadow-[0_24px_70px_rgba(15,23,42,0.05)]"
-          >
-            <div className="flex items-center gap-2 mb-7">
-              <CheckCircle size={20} className="text-[#FF7F50]" />
-              <h3 className="text-lg font-bold text-slate-900">System Modules</h3>
-            </div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-              {modules.map((mod, i) => {
-                const Icon = mod.icon;
-                return (
-                  <Link key={i} href={mod.href}>
-                    <motion.div
-                      whileHover={{ y: -3 }}
-                      className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-[#FF7F50]/30 hover:bg-white hover:shadow-lg transition-all text-center group cursor-pointer"
-                    >
-                      <div className="text-slate-400 group-hover:text-[#FF7F50] transition-colors">
-                        <Icon size={26} weight="duotone" />
-                      </div>
-                      <span className="text-xs font-bold text-slate-700 group-hover:text-slate-900 transition-colors leading-tight">
-                        {mod.label}
-                      </span>
-                    </motion.div>
-                  </Link>
-                );
-              })}
-            </div>
-          </motion.div>
-
-          {/* Student Roster */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.38 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-8 shadow-[0_24px_70px_rgba(15,23,42,0.05)]"
-          >
-            <div className="flex items-center justify-between mb-7">
-              <h3 className="text-lg font-semibold text-slate-900">Student Roster</h3>
-              <div className="flex gap-3">
-                <div className="relative">
-                  <MagnifyingGlass
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Search…"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-900 focus:border-[#FF7F50] outline-none transition-colors w-44"
-                  />
-                </div>
+                      <Cake size={15} className="text-[var(--fg-orange)]" />
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-3 text-center text-xs text-slate-400">No birthdays today</p>
+                )}
               </div>
-            </div>
+            )}
+            {pulseTab === "Anniversaries" && (
+              <div className="flex flex-col gap-2">
+                {isLoading ? (
+                  <p className="py-3 text-center text-xs text-slate-400">Loading…</p>
+                ) : anniversaries.length > 0 ? (
+                  anniversaries.map((anniv, i) => (
+                    <div key={i} className="flex items-center justify-between rounded-lg border border-rose-100 bg-rose-50 px-3 py-2">
+                      <div>
+                        <p className="text-xs font-bold">{anniv.name}</p>
+                        <p className="text-[10.5px] font-medium text-rose-600">Wedding Anniversary</p>
+                      </div>
+                      <Heart size={15} weight="fill" className="text-rose-500" />
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-3 text-center text-xs text-slate-400">No anniversaries today</p>
+                )}
+              </div>
+            )}
+          </Panel>
+        </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="text-[10px] text-slate-400 uppercase tracking-widest border-b border-slate-100">
-                    <th className="pb-4 font-bold">Student Name</th>
-                    <th className="pb-4 font-bold">Email</th>
-                    <th className="pb-4 font-bold">Department</th>
-                    <th className="pb-4 font-bold">Status</th>
-                    <th className="pb-4 font-bold text-right">Action</th>
+        {/* Teacher: today's own periods, from the timetable */}
+        {isTeacher && (
+          <Panel className="lg:col-span-6" title="Today's Classes" aside={<Link href="/dashboard/timetable" className="text-[10.5px] font-semibold text-[var(--fg-orange-deep)] hover:underline">Full timetable</Link>}>
+            {todaysClasses.length === 0 ? (
+              <p className="py-8 text-center text-[12.5px] text-slate-400">{myPeriods === null ? "Loading…" : "No classes in your timetable today."}</p>
+            ) : (
+              <ul className="divide-y divide-[var(--fg-line)]">
+                {todaysClasses.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 py-2.5">
+                    <span className="w-24 shrink-0 text-[11.5px] font-semibold tabular-nums text-slate-500">{p.time || `Period ${p.period}`}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--fg-ink)]">{p.subject}</span>
+                    <span className="rounded-md bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-orange-deep)]">{p.class}-{p.section}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+
+        {/* System Modules */}
+        <Panel className={isTeacher ? "hidden" : "lg:col-span-4"} title="System Modules" aside={<span className="text-[10.5px] text-slate-500">{modules.length} active</span>}>
+          <div className="grid grid-cols-3 gap-2">
+            {modules.map((mod) => {
+              const Icon = mod.icon;
+              return (
+                <Link key={mod.href} href={mod.href}>
+                  <div className="group flex h-[60px] flex-col items-center justify-center gap-1 rounded-lg border border-[var(--fg-line)] bg-white text-center transition-colors hover:border-[var(--fg-orange)]">
+                    <span className="text-[var(--fg-orange)]"><Icon size={16} /></span>
+                    <span className="text-[11px] font-medium leading-tight text-slate-700">{mod.label}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </Panel>
+
+        {/* Student Roster */}
+        <Panel
+          className={isTeacher ? "lg:col-span-12" : "lg:col-span-5"}
+          title={isTeacher ? "My Students" : "Student Roster"}
+          aside={
+            <label className="flex h-7 items-center gap-1.5 rounded-md bg-slate-100 px-2">
+              <MagnifyingGlass size={12} className="text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search roster…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-28 bg-transparent text-[11px] outline-none placeholder:text-slate-400"
+              />
+            </label>
+          }
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-[var(--fg-line)] text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                  <th className="pb-2 pr-2">Student Name</th>
+                  <th className="pb-2 pr-2">Email</th>
+                  <th className="pb-2 pr-2">Class</th>
+                  <th className="pb-2 pr-2">Status</th>
+                  <th className="pb-2" />
+                </tr>
+              </thead>
+              <tbody className="text-[12px]">
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400">Loading records from database…</td>
                   </tr>
-                </thead>
-                <tbody className="text-sm">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={5} className="py-10 text-center text-slate-400 font-medium">
-                        Loading records from database…
+                ) : filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                      {searchQuery ? "No students match your search." : isTeacher ? "No classes are assigned to you in the timetable yet." : 'No students found. Use "Admission" to add one.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers.map((student, i) => (
+                    <tr key={i} className="group border-b border-[var(--fg-line)] last:border-0 transition-colors hover:bg-slate-50">
+                      <td className="py-2.5 pr-2 font-bold">{student.name}</td>
+                      <td className="py-2.5 pr-2 text-slate-500">{student.email}</td>
+                      <td className="py-2.5 pr-2 text-slate-600">{classLabel(student)}</td>
+                      <td className="py-2.5 pr-2">
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold ${
+                            student.status?.toLowerCase() === "active"
+                              ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange)]"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {student.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right text-slate-400 transition-colors group-hover:text-[var(--fg-orange)]">
+                        <DotsThree size={18} weight="bold" className="inline-block" />
                       </td>
                     </tr>
-                  ) : filteredUsers.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-10 text-center text-slate-400 font-medium">
-                        {searchQuery
-                          ? "No students match your search."
-                          : 'No students found. Use "Admission" to add one.'}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredUsers.map((student, i) => (
-                      <tr
-                        key={i}
-                        className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors group"
-                      >
-                        <td className="py-4 font-semibold text-slate-900">{student.name}</td>
-                        <td className="py-4 text-slate-500">{student.email}</td>
-                        <td className="py-4 text-slate-500">{student.department}</td>
-                        <td className="py-4">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              student.status?.toLowerCase() === "active"
-                                ? "bg-emerald-50 text-emerald-600"
-                                : "bg-amber-50 text-amber-600"
-                            }`}
-                          >
-                            {student.status}
-                          </span>
-                        </td>
-                        <td className="py-4 text-slate-300 text-right group-hover:text-[#FF7F50] transition-colors cursor-pointer">
-                          <DotsThreeVertical size={20} className="inline-block" />
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </motion.div>
-
-          {/* Enrollment Trend Chart */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.44 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-8 shadow-[0_24px_70px_rgba(15,23,42,0.05)]"
-          >
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-slate-900">
-                Enrollment Trends{" "}
-                <span className="text-xs font-normal text-slate-400">(current year)</span>
-              </h3>
-            </div>
-            <div className="flex items-center gap-6 mb-4 px-2">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-[#FF7F50]" />
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Boys</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-slate-300" />
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Girls</span>
-              </div>
-            </div>
-            <div className="h-56 w-full flex items-end gap-2 px-2">
-              {(
-                overview?.monthlyChart ??
-                Array.from({ length: 12 }, (_, i) => ({
-                  month: i + 1,
-                  boys: 0,
-                  girls: 0,
-                  boysCount: 0,
-                  girlsCount: 0,
-                }))
-              ).map((data: MonthlyChartEntry, i: number) => (
-                <div key={i} className="flex-1 flex items-end gap-0.5 h-full group relative">
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: `${data.boys || 0}%` }}
-                    transition={{ duration: 0.9, delay: i * 0.05, ease: "easeOut" }}
-                    className="flex-1 rounded-t-md bg-[#FF7F50]"
-                  />
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: `${data.girls || 0}%` }}
-                    transition={{ duration: 0.9, delay: i * 0.05 + 0.1, ease: "easeOut" }}
-                    className="flex-1 rounded-t-md bg-slate-200"
-                  />
-                  <div className="absolute -top-16 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[9px] py-2 px-3 rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none whitespace-nowrap">
-                    <span className="font-bold block mb-1">Month {data.month}</span>
-                    <div className="flex justify-between gap-3">
-                      <span>Boys</span>
-                      <span className="text-[#FF7F50] font-bold">{data.boysCount}</span>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <span>Girls</span>
-                      <span className="text-slate-300 font-bold">{data.girlsCount}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-between mt-3 text-[10px] text-slate-400 uppercase tracking-widest font-bold px-2">
-              <span>Jan</span>
-              <span>Mar</span>
-              <span>Jun</span>
-              <span>Sep</span>
-              <span>Dec</span>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* ── Right Column ── */}
-        <div className="lg:col-span-4 flex flex-col gap-8">
-
-          {/* Recent Registrations (management only) */}
-          {!isTeacher && (
-          <motion.div
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.28 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-7 shadow-[0_24px_70px_rgba(15,23,42,0.05)] flex flex-col gap-5"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Recent Registrations</h3>
-              {overview?.newUsersThisWeek != null && overview.newUsersThisWeek > 0 && (
-                <span className="text-[10px] bg-[#FF7F50]/10 text-[#FF7F50] px-2 py-1 rounded-full font-bold uppercase tracking-wider">
-                  {overview.newUsersThisWeek} this week
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-3">
-              {isLoading ? (
-                <p className="text-sm text-slate-400 text-center py-4">Loading…</p>
-              ) : overview?.recentRegistrations?.length ? (
-                overview.recentRegistrations.map((item: RecentRegistration, i: number) => (
-                  <RegistrationItem key={i} name={item.name} type={item.type} date={item.date} />
-                ))
-              ) : (
-                <p className="text-sm text-slate-400 text-center py-4">No recent registrations.</p>
-              )}
-            </div>
-
-            <Link href="/dashboard/users">
-              <button className="w-full py-3 rounded-xl border border-slate-200 text-slate-500 text-sm font-semibold hover:bg-slate-50 hover:text-slate-900 transition-colors flex items-center justify-center gap-2">
-                View All Users
-                <ArrowUpRight size={14} />
-              </button>
-            </Link>
-          </motion.div>
-          )}
-
-          {/* Birthdays */}
-          <motion.div
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.32 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-7 shadow-[0_24px_70px_rgba(15,23,42,0.05)] flex flex-col gap-4"
-          >
-            <div className="flex items-center gap-2">
-              <Cake size={18} className="text-[#FF7F50]" weight="duotone" />
-              <h3 className="text-base font-bold text-slate-900">Today's Birthdays</h3>
-            </div>
-            <div className="flex flex-col gap-2">
-              {isLoading ? (
-                <p className="text-sm text-slate-400 text-center py-4">Loading…</p>
-              ) : birthdays.length > 0 ? (
-                birthdays.map((bday, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-orange-50 border border-orange-100">
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">{bday.name}</p>
-                      <p className="text-[10px] text-orange-600 font-medium">{bday.type}</p>
-                    </div>
-                    <Cake size={16} className="text-orange-500" />
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-slate-400 text-center py-4">No birthdays today</p>
-              )}
-            </div>
-          </motion.div>
-
-          {/* Anniversaries */}
-          <motion.div
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.36 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-7 shadow-[0_24px_70px_rgba(15,23,42,0.05)] flex flex-col gap-4"
-          >
-            <div className="flex items-center gap-2">
-              <Heart size={18} className="text-rose-500" weight="fill" />
-              <h3 className="text-base font-bold text-slate-900">Teacher Anniversaries</h3>
-            </div>
-            <div className="flex flex-col gap-2">
-              {isLoading ? (
-                <p className="text-sm text-slate-400 text-center py-4">Loading…</p>
-              ) : anniversaries.length > 0 ? (
-                anniversaries.map((anniv, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-rose-50 border border-rose-100">
-                    <div>
-                      <p className="text-sm font-bold text-slate-900">{anniv.name}</p>
-                      <p className="text-[10px] text-rose-600 font-medium">Wedding Anniversary</p>
-                    </div>
-                    <Heart size={16} className="text-rose-500" weight="fill" />
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-slate-400 text-center py-4">No anniversaries today</p>
-              )}
-            </div>
-          </motion.div>
-          {/* Pending Approvals (management only) */}
-          {!isTeacher && (
-          <motion.div
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.35 }}
-            className="rounded-[2rem] border border-[var(--border)] bg-white/95 p-7 shadow-[0_24px_70px_rgba(15,23,42,0.05)] flex flex-col gap-4"
-          >
-            <div className="flex items-center gap-2">
-              <Clock size={18} className="text-[#FF7F50]" />
-              <h3 className="text-base font-bold text-slate-900">Pending Approvals</h3>
-            </div>
-            <PendingItem label="3 Leave Requests"  type="Teachers"   color="#f59e0b" href="/dashboard/attendance" />
-            <PendingItem label="5 New Admissions"  type="Students"   color="#FF7F50" href="/dashboard/admission" />
-            <PendingItem label="2 Staff Changes"   type="Management" color="#4f46e5" href="/dashboard/staff" />
-          </motion.div>
-          )}
-
-          {/* System Pulse */}
-          <motion.div
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.42 }}
-            className="rounded-[2rem] border border-[#FF7F50]/20 bg-gradient-to-br from-[#FF7F50]/5 via-white to-white p-7 shadow-[0_24px_60px_rgba(255,127,80,0.07)]"
-          >
-            <div className="flex items-center gap-3 mb-5">
-              <TrendUp size={22} className="text-[#FF7F50]" />
-              <h3 className="text-base font-bold text-slate-900">System Pulse</h3>
-            </div>
-            <div className="flex flex-col gap-4">
-              <PulseItem label="Database Sync"    status="Operational" />
-              <PulseItem label="Staff Portal"     status="Active"      />
-              <PulseItem label="Notification Hub" status="Healthy"     />
-              <PulseItem label="Parent Portal"    status="Online"      />
-            </div>
-          </motion.div>
-        </div>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
       </div>
     </div>
+  );
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function classLabel(u: DashboardUser) {
+  const p = u.studentProfile;
+  if (p?.class) return `${p.class}${p.section ? `-${p.section}` : ""}`;
+  return u.department || "—";
+}
+
+function Panel({
+  title,
+  sub,
+  aside,
+  children,
+  className = "",
+  tinted = false,
+}: {
+  title: string;
+  sub?: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  tinted?: boolean;
+}) {
+  return (
+    <section className={`rounded-2xl border border-[var(--fg-line)] bg-white p-4 ${className}`}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="whitespace-nowrap text-[13.5px] font-bold leading-tight">{title}</h3>
+          {sub && <p className="mt-0.5 text-[10.5px] text-slate-500">{sub}</p>}
+        </div>
+        {aside && <div className="shrink-0">{aside}</div>}
+      </div>
+      <div className={tinted ? "-mx-1 rounded-xl bg-[#ECEEF2] p-2.5" : ""}>{children}</div>
+    </section>
   );
 }
 
@@ -660,47 +630,30 @@ export function ClassicDashboard({ session }: { session: any }) {
 
 function RegistrationItem({ name, type, date }: { name: string; type: string; date: string }) {
   return (
-    <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50/60 border border-slate-100 hover:border-slate-200 hover:bg-white hover:shadow-sm transition-all cursor-pointer group">
-      <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-[#FF7F50]/10 text-[#FF7F50] flex items-center justify-center text-xs font-black">
+    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F3F4F6] px-2.5 py-2">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#3A3D44] text-[10px] font-bold text-white">
           {name.charAt(0).toUpperCase()}
         </div>
-        <div>
-          <p className="text-sm font-bold text-slate-900 group-hover:text-[#FF7F50] transition-colors leading-none">
-            {name}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{type}</p>
+        <div className="min-w-0">
+          <p className="truncate text-[12px] font-bold leading-tight">{name}</p>
+          <p className="text-[10.5px] text-slate-500">{type}</p>
         </div>
       </div>
-      <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">{date}</span>
+      <span className="shrink-0 text-right text-[10px] text-slate-500">{date}</span>
     </div>
   );
 }
 
-function PendingItem({
-  label,
-  type,
-  color,
-  href,
-}: {
-  label: string;
-  type: string;
-  color: string;
-  href: string;
-}) {
+function PendingItem({ label, type, href }: { label: string; type: string; href: string }) {
   return (
     <Link href={href}>
-      <div className="flex items-center justify-between p-4 rounded-xl border border-slate-100 hover:shadow-md hover:border-slate-200 transition-all cursor-pointer group">
+      <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-bold text-slate-900 group-hover:text-slate-700">{label}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{type}</p>
+          <p className="text-[12.5px] font-bold leading-tight">{label}</p>
+          <p className="text-[10.5px] text-slate-500">{type}</p>
         </div>
-        <span
-          className="px-3 py-1 rounded-lg text-xs font-bold"
-          style={{ background: `${color}18`, color }}
-        >
-          Review
-        </span>
+        <span className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--fg-orange)]">Review</span>
       </div>
     </Link>
   );
@@ -708,15 +661,9 @@ function PendingItem({
 
 function PulseItem({ label, status }: { label: string; status: string }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-slate-500 font-medium">{label}</span>
-      <div className="flex items-center gap-2">
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF7F50] opacity-60" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF7F50]" />
-        </span>
-        <span className="text-xs font-bold text-slate-900">{status}</span>
-      </div>
+    <div className="flex items-start justify-between gap-1 rounded-lg bg-[#F3F4F6] px-2.5 py-2">
+      <span className="text-[11px] leading-tight text-slate-600">{label}</span>
+      <span className="text-[10.5px] font-semibold text-[var(--fg-orange)]">{status}</span>
     </div>
   );
 }

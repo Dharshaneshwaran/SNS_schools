@@ -6,9 +6,12 @@ export function MetricCard({
   value: string;
 }) {
   return (
-    <article className="rounded-[1.6rem] border border-[var(--border)] bg-white p-5 shadow-[0_18px_40px_rgba(15,23,42,0.06)]">
-      <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
+    <article className="rounded-2xl border border-[var(--fg-line)] bg-white p-4">
+      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-orange)]" />
+        {label}
+      </p>
+      <p className="mt-2 text-[26px] leading-8 font-bold tracking-tight text-[var(--fg-ink)]">
         {value}
       </p>
     </article>

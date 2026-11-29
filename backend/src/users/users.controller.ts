@@ -75,6 +75,20 @@ export class UsersController {
     return this.usersService.deleteUser(id);
   }
 
+  @Patch(':id/profile')
+  @Roles('admin')
+  async updateProfile(@Param('id') id: string, @Body('name') name?: string) {
+    const trimmed = typeof name === 'string' ? name.trim() : '';
+    if (!trimmed) {
+      throw new HttpException('Name is required', HttpStatus.BAD_REQUEST);
+    }
+    const ok = await this.usersService.updateProfile(id, { name: trimmed });
+    if (!ok) {
+      throw new HttpException('Could not update this user', HttpStatus.NOT_FOUND);
+    }
+    return { success: true };
+  }
+
   @Patch(':id/status')
   @Roles('admin')
   updateStatus(@Param('id') id: string, @Body('status') status: string) {

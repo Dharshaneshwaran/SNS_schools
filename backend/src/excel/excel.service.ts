@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { buildDailySummary } from '../attendance/daily-summary';
+import { classSpellings, loadClasses } from '../common/utils/class-keys';
 import type { Prisma } from '@prisma/client';
 import * as ExcelJS from 'exceljs';
 
@@ -40,7 +42,7 @@ export class ExcelService {
   /** Every pupil, optionally narrowed to one class/section. */
   async exportStudents(classCode?: string, section?: string) {
     const where: Prisma.StudentProfileWhereInput = {};
-    if (classCode) where.class = classCode;
+    if (classCode) where.class = { in: classSpellings(await loadClasses(this.prisma), [classCode]) };
     if (section) where.section = section;
 
     const profiles = await this.prisma.studentProfile.findMany({
@@ -80,7 +82,7 @@ export class ExcelService {
     }
 
     const profiles = await this.prisma.studentProfile.findMany({
-      where: { class: classCode, section },
+      where: { class: { in: classSpellings(await loadClasses(this.prisma), [classCode]) }, section },
       include: { user: true },
       orderBy: { studentId: 'asc' },
     });
@@ -414,6 +416,72 @@ export class ExcelService {
       out += alphabet[Math.floor(Math.random() * alphabet.length)];
     }
     return out;
+  }
+
+  /**
+   * The school's "Daily Summary Report" sheet: one row per class-section with
+   * present / absent / absentee admission numbers / leave / holiday / total / %.
+   */
+  async exportDailySummary(date: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) {
+      throw new BadRequestException('date must be YYYY-MM-DD.');
+    }
+    const summary = await buildDailySummary(this.prisma, date);
+    const [y, m, d] = date.split('-');
+    const title = `Daily Summary Report(${d}-${m}-${y})`;
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'SNS Academy ERP';
+    workbook.created = new Date();
+    const sheet = workbook.addWorksheet(`${d}-${m}-${y}`);
+    sheet.columns = [10, 10, 10, 30, 10, 10, 10, 10].map((width) => ({ width }));
+
+    const border = {
+      top: { style: 'thin' as const },
+      left: { style: 'thin' as const },
+      bottom: { style: 'thin' as const },
+      right: { style: 'thin' as const },
+    };
+    const titleRow = sheet.addRow([title]);
+    sheet.mergeCells('A1:H1');
+    titleRow.font = { name: 'Times New Roman', size: 18 };
+    titleRow.alignment = { horizontal: 'center', vertical: 'middle' };
+    titleRow.height = 28;
+
+    const styled = (row: ExcelJS.Row, bold = false, grey = false) => {
+      row.eachCell((cell) => {
+        cell.font = { name: 'Times New Roman', size: 11, bold };
+        cell.border = border;
+        cell.alignment = { vertical: 'middle', horizontal: 'left', shrinkToFit: true };
+        if (grey) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD3D3D3' } };
+      });
+    };
+
+    styled(sheet.addRow(['Class', 'Present', 'Absent', 'Adm No. of the Absentee/Name', 'Leave', 'Holiday', 'Total', ' %']), true, true);
+
+    for (const r of summary.rows) {
+      styled(
+        sheet.addRow([
+          r.label,
+          r.present,
+          r.absent,
+          r.marked ? r.absentees.join(',') : 'Attendance Not Marked',
+          r.leave,
+          r.holiday,
+          r.total,
+          `${r.percent}%`,
+        ]),
+      );
+    }
+    const t = summary.totals;
+    styled(sheet.addRow(['Total', t.present, t.absent, '', t.leave, t.holiday, t.total, `${t.percent}%`]), true);
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return {
+      buffer: Buffer.from(buffer as ArrayBuffer),
+      fileName: `daily-summary-${date}.xlsx`,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    };
   }
 
   private async toWorkbook(

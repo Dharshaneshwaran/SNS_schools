@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Stack,
   Books,
@@ -10,7 +10,6 @@ import {
   CalendarBlank,
   Translate,
   Plus,
-  PencilSimple,
   Trash,
   X,
   Check,
@@ -18,6 +17,16 @@ import {
 import { PageSection } from "./page-section";
 import { apiRequest } from "../../services/api-client";
 import { ResourceLoading, ResourceError } from "./resource-states";
+import {
+  SidePanel,
+  PanelButton,
+  PanelField,
+  PanelGrid,
+  PanelSection,
+  panelInputCls,
+} from "../ui/side-panel";
+import { ConfirmDialog } from "../ui/confirm-dialog";
+import { getUsersDirectory } from "../../services/users-service";
 
 type Wing = {
   id: string;
@@ -28,7 +37,7 @@ type Wing = {
   _count?: { classes: number };
 };
 
-type Section = { id: string; name: string };
+type Section = { id: string; name: string; classTeacherId?: string | null; classTeacher?: { id: string; name: string } | null };
 
 type ClassSubject = {
   id: string;
@@ -90,12 +99,12 @@ type Overview = {
 type TabKey = "wings" | "classes" | "subjects" | "grading" | "exams" | "medium";
 
 const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-  { key: "wings", label: "Wings", icon: <Stack size={16} weight="duotone" /> },
-  { key: "classes", label: "Classes", icon: <Books size={16} weight="duotone" /> },
-  { key: "subjects", label: "Subjects", icon: <BookOpen size={16} weight="duotone" /> },
-  { key: "grading", label: "Grading", icon: <Percent size={16} weight="duotone" /> },
-  { key: "exams", label: "Exams", icon: <CalendarBlank size={16} weight="duotone" /> },
-  { key: "medium", label: "Medium", icon: <Translate size={16} weight="duotone" /> },
+  { key: "wings", label: "Wings", icon: <Stack size={14} weight="duotone" /> },
+  { key: "classes", label: "Classes", icon: <Books size={14} weight="duotone" /> },
+  { key: "subjects", label: "Subjects", icon: <BookOpen size={14} weight="duotone" /> },
+  { key: "grading", label: "Grading", icon: <Percent size={14} weight="duotone" /> },
+  { key: "exams", label: "Exams", icon: <CalendarBlank size={14} weight="duotone" /> },
+  { key: "medium", label: "Medium", icon: <Translate size={14} weight="duotone" /> },
 ];
 
 const SUBJECT_TYPES = ["scholastic", "co-scholastic", "assessment"];
@@ -106,9 +115,14 @@ export function AcademicsPage() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabKey>("wings");
   const [isSaving, setIsSaving] = useState(false);
+  const [banner, setBanner] = useState<string | null>(null);
 
-  const fetchAll = useCallback(async () => {
-    setIsLoading(true);
+  /**
+   * `silent` refreshes the data without swapping the page for the loading
+   * state. Mutations use it so open panels and per-tab selections survive.
+   */
+  const fetchAll = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setIsLoading(true);
     try {
       const result = await apiRequest<Overview>("/academics/overview");
       setData(result);
@@ -116,7 +130,7 @@ export function AcademicsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load academic structure.");
     } finally {
-      setIsLoading(false);
+      if (!opts?.silent) setIsLoading(false);
     }
   }, []);
 
@@ -124,74 +138,86 @@ export function AcademicsPage() {
     void fetchAll();
   }, [fetchAll]);
 
-  /** Run a mutation, surface failures inline, then refresh. */
-  const run = async (action: () => Promise<unknown>, failure: string) => {
+  /**
+   * Run a mutation and refresh. Resolves to an error message, or null on
+   * success. Forms and dialogs show that message themselves.
+   */
+  const submit: Submit = async (action, failure) => {
     setIsSaving(true);
     try {
       await action();
-      await fetchAll();
-      return true;
+      await fetchAll({ silent: true });
+      return null;
     } catch (err) {
-      alert(`${failure}: ${err instanceof Error ? err.message : "Unknown error"}`);
-      return false;
+      return `${failure}: ${err instanceof Error ? err.message : "Unknown error"}`;
     } finally {
       setIsSaving(false);
     }
   };
 
+  /** Like submit, but reports a failure in the page banner. Resolves to success. */
+  const run: Run = async (action, failure) => {
+    setBanner(null);
+    const message = await submit(action, failure);
+    if (message) setBanner(message);
+    return message === null;
+  };
+
   return (
-    <PageSection
+    <PageSection card
       eyebrow="Academics"
       title="Academic Structure"
       description="Wings, classes, subjects, grading scale and exam types."
+      tabs={TABS.map((t) => (
+        <button
+          key={t.key}
+          onClick={() => { setTab(t.key); setBanner(null); }}
+          className={`flex h-8 items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-colors ${
+            tab === t.key
+              ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+              : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          {t.icon}
+          {t.label}
+        </button>
+      ))}
     >
-      <div className="flex flex-col gap-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-center bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm gap-4">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-slate-50 flex items-center justify-center text-[#FF7F50]">
-              <Books size={24} weight="duotone" />
-            </div>
-            <div>
-              <h4 className="text-lg font-bold text-slate-900">Academic Structure</h4>
-              <p className="text-xs text-slate-500 font-medium">
-                {data
-                  ? `${data.wings.length} wings · ${data.classes.length} classes · ${data.subjects.length} subjects`
-                  : "Loading structure"}
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="flex flex-col gap-4">
+        <p className="text-[12.5px] text-slate-500">
+          {data
+            ? `${data.wings.length} wings · ${data.classes.length} classes · ${data.subjects.length} subjects`
+            : "Loading structure"}
+        </p>
 
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-100 shadow-sm">
-          {TABS.map((t) => (
+        {banner ? (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-[12.5px] font-medium text-rose-600"
+          >
+            <span>{banner}</span>
             <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                tab === t.key
-                  ? "bg-[#FF7F50] text-white shadow-md shadow-[#FF7F50]/20"
-                  : "text-slate-500 hover:bg-slate-50"
-              }`}
+              type="button"
+              onClick={() => setBanner(null)}
+              aria-label="Dismiss"
+              className="shrink-0 text-rose-400 transition-colors hover:text-rose-700"
             >
-              {t.icon}
-              {t.label}
+              <X size={14} />
             </button>
-          ))}
-        </div>
+          </div>
+        ) : null}
 
         {isLoading ? <ResourceLoading label="academic structure" /> : null}
         {error ? <ResourceError label="academic structure" message={error} /> : null}
 
         {!isLoading && !error && data && (
           <>
-            {tab === "wings" && <WingsTab data={data} run={run} isSaving={isSaving} />}
-            {tab === "classes" && <ClassesTab data={data} run={run} isSaving={isSaving} />}
-            {tab === "subjects" && <SubjectsTab data={data} run={run} isSaving={isSaving} />}
-            {tab === "grading" && <GradingTab data={data} run={run} isSaving={isSaving} />}
-            {tab === "exams" && <ExamsTab data={data} run={run} isSaving={isSaving} />}
-            {tab === "medium" && <MediumTab data={data} run={run} isSaving={isSaving} />}
+            {tab === "wings" && <WingsTab data={data} run={run} submit={submit} isSaving={isSaving} />}
+            {tab === "classes" && <ClassesTab data={data} run={run} submit={submit} isSaving={isSaving} />}
+            {tab === "subjects" && <SubjectsTab data={data} run={run} submit={submit} isSaving={isSaving} />}
+            {tab === "grading" && <GradingTab data={data} run={run} submit={submit} isSaving={isSaving} />}
+            {tab === "exams" && <ExamsTab data={data} run={run} submit={submit} isSaving={isSaving} />}
+            {tab === "medium" && <MediumTab data={data} run={run} submit={submit} isSaving={isSaving} />}
           </>
         )}
       </div>
@@ -199,163 +225,286 @@ export function AcademicsPage() {
   );
 }
 
+type Submit = (action: () => Promise<unknown>, failure: string) => Promise<string | null>;
+type Run = (action: () => Promise<unknown>, failure: string) => Promise<boolean>;
+
 type TabProps = {
   data: Overview;
-  run: (action: () => Promise<unknown>, failure: string) => Promise<boolean>;
+  /** Failure goes to the page banner. Resolves to true on success. */
+  run: Run;
+  /** Failure message is returned for the caller to show. Resolves to null on success. */
+  submit: Submit;
   isSaving: boolean;
 };
 
 // ---------------------------------------------------------------- Wings ---
 
-function WingsTab({ data, run, isSaving }: TabProps) {
-  const [form, setForm] = useState({ name: "", gradeRange: "", coordinatorName: "" });
+function WingsTab({ data, submit, isSaving }: TabProps) {
+  const emptyForm = { name: "", gradeRange: "", coordinatorName: "" };
+  const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Wing | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const openForm = () => {
+    setForm(emptyForm);
+    setFormError(null);
+    setShowForm(true);
+  };
 
   const create = async () => {
-    if (!form.name.trim()) return alert("Wing name is required.");
-    const ok = await run(
+    const payload = {
+      name: form.name.trim(),
+      gradeRange: form.gradeRange.trim(),
+      coordinatorName: form.coordinatorName.trim(),
+    };
+    if (!payload.name) {
+      setFormError("Wing name is required.");
+      return;
+    }
+    setFormError(null);
+    const message = await submit(
       () =>
         apiRequest("/academics/wings", {
           method: "POST",
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         }),
       "Failed to create wing",
     );
-    if (ok) {
-      setForm({ name: "", gradeRange: "", coordinatorName: "" });
-      setShowForm(false);
+    if (message) {
+      setFormError(message);
+      return;
     }
+    setShowForm(false);
   };
 
-  const remove = async (wing: Wing) => {
-    if (!window.confirm(`Delete wing "${wing.name}"? Its classes will be kept but unassigned.`)) return;
-    await run(() => apiRequest(`/academics/wings/${wing.id}`, { method: "DELETE" }), "Failed to delete wing");
+  const confirmRemove = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    const message = await submit(
+      () => apiRequest(`/academics/wings/${deleteTarget.id}`, { method: "DELETE" }),
+      "Failed to delete wing",
+    );
+    if (message) {
+      setDeleteError(message);
+      return;
+    }
+    setDeleteTarget(null);
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <button
-          onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-5 py-3 bg-[#FF7F50] text-white rounded-xl font-bold text-sm shadow-lg shadow-[#FF7F50]/20 hover:bg-[#e66a3e] transition-all"
+          onClick={openForm}
+          className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors"
         >
-          {showForm ? <X size={16} weight="bold" /> : <Plus size={16} weight="bold" />}
-          {showForm ? "Cancel" : "Add Wing"}
+          <Plus size={16} weight="bold" />
+          Add Wing
         </button>
       </div>
 
-      <AnimatePresence>
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
-          >
-            <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Field
-                label="Wing name"
+      <SidePanel
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        busy={isSaving}
+        size="md"
+        title="Add Wing"
+        subtitle="A wing groups classes, for example Middle School"
+        error={formError}
+        footer={
+          <>
+            <PanelButton onClick={() => setShowForm(false)} disabled={isSaving}>
+              Cancel
+            </PanelButton>
+            <PanelButton variant="primary" onClick={create} loading={isSaving} loadingLabel="Saving...">
+              Save Wing
+            </PanelButton>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+        >
+          <PanelSection title="Wing details" required>
+            <PanelField label="Wing name" required>
+              <input
+                type="text"
                 value={form.name}
-                onChange={(v) => setForm({ ...form, name: v })}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Middle School"
+                className={panelInputCls}
               />
-              <Field
-                label="Grade range"
+            </PanelField>
+            <PanelField label="Grade range">
+              <input
+                type="text"
                 value={form.gradeRange}
-                onChange={(v) => setForm({ ...form, gradeRange: v })}
+                onChange={(e) => setForm({ ...form, gradeRange: e.target.value })}
                 placeholder="e.g. Grade 6 - 8"
+                className={panelInputCls}
               />
-              <Field
-                label="Coordinator"
+            </PanelField>
+            <PanelField label="Coordinator">
+              <input
+                type="text"
                 value={form.coordinatorName}
-                onChange={(v) => setForm({ ...form, coordinatorName: v })}
+                onChange={(e) => setForm({ ...form, coordinatorName: e.target.value })}
                 placeholder="e.g. Mrs. Gangadevi"
+                className={panelInputCls}
               />
-            </div>
-            <div className="px-6 pb-6">
-              <button
-                onClick={create}
-                disabled={isSaving}
-                className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all disabled:opacity-50"
-              >
-                {isSaving ? "Saving..." : "Save Wing"}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </PanelField>
+          </PanelSection>
+          <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
+        </form>
+      </SidePanel>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete wing?"
+        confirmLabel="Delete"
+        loadingLabel="Deleting..."
+        loading={isSaving}
+        destructive
+        error={deleteError}
+        onConfirm={confirmRemove}
+        onClose={() => setDeleteTarget(null)}
+      >
+        <span className="font-semibold text-[var(--fg-ink)]">{deleteTarget?.name}</span> will be deleted. Its classes are kept but become unassigned.
+      </ConfirmDialog>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {data.wings.map((wing) => (
           <motion.div
             key={wing.id}
             layout
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm hover:shadow-xl transition-all"
+            className="bg-white rounded-xl p-4 border border-[var(--fg-line)]"
           >
             <div className="flex justify-between items-start mb-3">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#FF7F50] bg-[#FF7F50]/10 px-2.5 py-1 rounded-lg">
+              <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
                 Wing {wing.sortOrder}
               </span>
               <button
-                onClick={() => remove(wing)}
-                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                onClick={() => { setDeleteError(null); setDeleteTarget(wing); }}
+                aria-label={`Delete ${wing.name}`}
+                className="p-1.5 text-slate-500 hover:text-rose-500 transition-colors"
               >
                 <Trash size={16} weight="bold" />
               </button>
             </div>
-            <h3 className="text-lg font-black text-slate-900">{wing.name}</h3>
-            <p className="text-sm text-slate-500 mt-1">{wing.gradeRange || "No grade range set"}</p>
-            <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500">
+            <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">{wing.name}</h3>
+            <p className="text-[12.5px] text-slate-500 mt-1">{wing.gradeRange || "No grade range set"}</p>
+            <div className="mt-3 pt-2.5 border-t border-[var(--fg-line)] flex items-center justify-between text-[12.5px] text-slate-500">
               <span>{wing.coordinatorName || "No coordinator"}</span>
               <span>{wing._count?.classes ?? 0} classes</span>
             </div>
           </motion.div>
         ))}
+        {data.wings.length === 0 && (
+          <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-500">
+            No wings yet. Use &quot;Add Wing&quot; to create one.
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
+
 // -------------------------------------------------------------- Classes ---
 
-function ClassesTab({ data, run, isSaving }: TabProps) {
-  const [form, setForm] = useState({ name: "", code: "", wingId: "", sections: "A" });
+function ClassesTab({ data, run, submit, isSaving }: TabProps) {
+  const emptyForm = { name: "", code: "", wingId: "", sections: "A" };
+  const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [sectionDrafts, setSectionDrafts] = useState<Record<string, string>>({});
+  const [deleteTarget, setDeleteTarget] = useState<SchoolClass | null>(null);
+  const [sectionTarget, setSectionTarget] = useState<{ cls: SchoolClass; section: Section } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [teachers, setTeachers] = useState<{ id: string; name: string }[]>([]);
+
+  // Class teachers are picked from the active teaching staff.
+  useEffect(() => {
+    getUsersDirectory()
+      .then((users) =>
+        setTeachers(
+          users
+            .filter((u) => u.role === "teacher" && u.status === "active")
+            .map((u) => ({ id: u.id as string, name: u.name as string }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        ),
+      )
+      .catch(() => setTeachers([]));
+  }, []);
+
+  const setClassTeacher = (cls: SchoolClass, section: Section, teacherId: string) =>
+    run(
+      () =>
+        apiRequest(`/academics/classes/${cls.id}/sections/${section.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ classTeacherId: teacherId || null }),
+        }),
+      "Failed to set the class teacher",
+    );
+
+  const openForm = () => {
+    setForm(emptyForm);
+    setFormError(null);
+    setShowForm(true);
+  };
 
   const create = async () => {
-    if (!form.name.trim() || !form.code.trim()) return alert("Class name and code are required.");
-    const sections = form.sections.split(",").map((s) => s.trim()).filter(Boolean);
-    const ok = await run(
+    if (!form.name.trim() || !form.code.trim()) {
+      setFormError("Class name and short code are required.");
+      return;
+    }
+    const sections = form.sections.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+    setFormError(null);
+    const message = await submit(
       () =>
         apiRequest("/academics/classes", {
           method: "POST",
           body: JSON.stringify({
-            name: form.name,
-            code: form.code,
+            name: form.name.trim(),
+            code: form.code.trim(),
             wingId: form.wingId || null,
             sections: sections.length ? sections : ["A"],
           }),
         }),
       "Failed to create class",
     );
-    if (ok) {
-      setForm({ name: "", code: "", wingId: "", sections: "A" });
-      setShowForm(false);
+    if (message) {
+      setFormError(message);
+      return;
     }
+    setShowForm(false);
   };
 
-  const remove = async (cls: SchoolClass) => {
-    if (!window.confirm(`Delete ${cls.name} and its ${cls.sections.length} section(s)?`)) return;
-    await run(() => apiRequest(`/academics/classes/${cls.id}`, { method: "DELETE" }), "Failed to delete class");
+  const confirmRemove = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    const message = await submit(
+      () => apiRequest(`/academics/classes/${deleteTarget.id}`, { method: "DELETE" }),
+      "Failed to delete class",
+    );
+    if (message) {
+      setDeleteError(message);
+      return;
+    }
+    setDeleteTarget(null);
   };
 
   const addSection = async (cls: SchoolClass) => {
     const name = (sectionDrafts[cls.id] ?? "").trim().toUpperCase();
     if (!name) return;
-    await run(
+    const ok = await run(
       () =>
         apiRequest(`/academics/classes/${cls.id}/sections`, {
           method: "POST",
@@ -363,105 +512,172 @@ function ClassesTab({ data, run, isSaving }: TabProps) {
         }),
       "Failed to add section",
     );
-    setSectionDrafts((d) => ({ ...d, [cls.id]: "" }));
+    if (ok) setSectionDrafts((d) => ({ ...d, [cls.id]: "" }));
   };
 
-  const removeSection = async (cls: SchoolClass, section: Section) => {
-    if (!window.confirm(`Remove section ${section.name} from ${cls.name}?`)) return;
-    await run(
+  const confirmRemoveSection = async () => {
+    if (!sectionTarget) return;
+    const { cls, section } = sectionTarget;
+    setDeleteError(null);
+    const message = await submit(
       () => apiRequest(`/academics/classes/${cls.id}/sections/${section.id}`, { method: "DELETE" }),
       "Failed to remove section",
     );
+    if (message) {
+      setDeleteError(message);
+      return;
+    }
+    setSectionTarget(null);
   };
 
   const wingName = (id: string | null) =>
     data.wings.find((w) => w.id === id)?.name ?? "Unassigned";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <button
-          onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-5 py-3 bg-[#FF7F50] text-white rounded-xl font-bold text-sm shadow-lg shadow-[#FF7F50]/20 hover:bg-[#e66a3e] transition-all"
+          onClick={openForm}
+          className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors"
         >
-          {showForm ? <X size={16} weight="bold" /> : <Plus size={16} weight="bold" />}
-          {showForm ? "Cancel" : "Add Class"}
+          <Plus size={16} weight="bold" />
+          Add Class
         </button>
       </div>
 
-      <AnimatePresence>
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
-          >
-            <div className="p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Field label="Class name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} placeholder="e.g. Grade VI" />
-              <Field label="Short code" value={form.code} onChange={(v) => setForm({ ...form, code: v })} placeholder="e.g. 6" />
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Wing</label>
-                <select
-                  value={form.wingId}
-                  onChange={(e) => setForm({ ...form, wingId: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                >
-                  <option value="">Unassigned</option>
-                  {data.wings.map((w) => (
-                    <option key={w.id} value={w.id}>{w.name}</option>
-                  ))}
-                </select>
-              </div>
-              <Field
-                label="Sections (comma separated)"
-                value={form.sections}
-                onChange={(v) => setForm({ ...form, sections: v })}
-                placeholder="A, B, C"
-              />
-            </div>
-            <div className="px-6 pb-6">
-              <button
-                onClick={create}
-                disabled={isSaving}
-                className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all disabled:opacity-50"
+      <SidePanel
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        busy={isSaving}
+        size="md"
+        title="Add Class"
+        subtitle="Create a class and its sections"
+        error={formError}
+        footer={
+          <>
+            <PanelButton onClick={() => setShowForm(false)} disabled={isSaving}>
+              Cancel
+            </PanelButton>
+            <PanelButton variant="primary" onClick={create} loading={isSaving} loadingLabel="Saving...">
+              Save Class
+            </PanelButton>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+        >
+          <PanelSection title="Class details" required>
+            <PanelGrid>
+              <PanelField label="Class name" required>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="e.g. Grade VI"
+                  className={panelInputCls}
+                />
+              </PanelField>
+              <PanelField label="Short code" required>
+                <input
+                  type="text"
+                  value={form.code}
+                  onChange={(e) => setForm({ ...form, code: e.target.value })}
+                  placeholder="e.g. 6"
+                  className={panelInputCls}
+                />
+              </PanelField>
+            </PanelGrid>
+            <PanelField label="Wing">
+              <select
+                value={form.wingId}
+                onChange={(e) => setForm({ ...form, wingId: e.target.value })}
+                className={panelInputCls}
               >
-                {isSaving ? "Saving..." : "Save Class"}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <option value="">Unassigned</option>
+                {data.wings.map((w) => (
+                  <option key={w.id} value={w.id}>{w.name}</option>
+                ))}
+              </select>
+            </PanelField>
+          </PanelSection>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <PanelSection title="Sections">
+            <PanelField label="Sections" hint="(comma separated)">
+              <input
+                type="text"
+                value={form.sections}
+                onChange={(e) => setForm({ ...form, sections: e.target.value })}
+                placeholder="A, B, C"
+                className={panelInputCls}
+              />
+            </PanelField>
+          </PanelSection>
+          <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
+        </form>
+      </SidePanel>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete class?"
+        confirmLabel="Delete"
+        loadingLabel="Deleting..."
+        loading={isSaving}
+        destructive
+        error={deleteError}
+        onConfirm={confirmRemove}
+        onClose={() => setDeleteTarget(null)}
+      >
+        <span className="font-semibold text-[var(--fg-ink)]">{deleteTarget?.name}</span> and its {deleteTarget?.sections.length ?? 0} section(s) will be deleted.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={sectionTarget !== null}
+        title="Remove section?"
+        confirmLabel="Remove"
+        loadingLabel="Removing..."
+        loading={isSaving}
+        destructive
+        error={deleteError}
+        onConfirm={confirmRemoveSection}
+        onClose={() => setSectionTarget(null)}
+      >
+        Section <span className="font-semibold text-[var(--fg-ink)]">{sectionTarget?.section.name}</span> will be removed from {sectionTarget?.cls.name}.
+      </ConfirmDialog>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {data.classes.map((cls) => (
           <motion.div
             key={cls.id}
             layout
-            className="bg-white rounded-[2rem] p-6 border border-slate-100 shadow-sm hover:shadow-xl transition-all"
+            className="bg-white rounded-xl p-4 border border-[var(--fg-line)]"
           >
             <div className="flex justify-between items-start mb-3">
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg">
+              <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
                 {cls.code}
               </span>
               <button
-                onClick={() => remove(cls)}
-                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                onClick={() => { setDeleteError(null); setDeleteTarget(cls); }}
+                aria-label={`Delete ${cls.name}`}
+                className="p-1.5 text-slate-500 hover:text-rose-500 transition-colors"
               >
                 <Trash size={16} weight="bold" />
               </button>
             </div>
 
-            <h3 className="text-lg font-black text-slate-900">{cls.name}</h3>
-            <p className="text-xs text-slate-400 font-semibold mt-0.5">{wingName(cls.wingId)}</p>
+            <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">{cls.name}</h3>
+            <p className="text-[11.5px] text-slate-500 mt-0.5">{wingName(cls.wingId)}</p>
 
-            <div className="mt-4 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-wrap gap-1.5">
               {cls.sections.map((s) => (
                 <button
                   key={s.id}
-                  onClick={() => removeSection(cls, s)}
+                  onClick={() => { setDeleteError(null); setSectionTarget({ cls, section: s }); }}
                   title={`Remove section ${s.name}`}
-                  className="group flex items-center gap-1 text-xs font-black bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-600 hover:border-rose-300 hover:text-rose-600 transition-all"
+                  className="group flex h-7 items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 text-xs font-medium text-slate-600 hover:border-rose-300 hover:text-rose-600 transition-colors"
                 >
                   {s.name}
                   <X size={11} className="opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -469,47 +685,87 @@ function ClassesTab({ data, run, isSaving }: TabProps) {
               ))}
             </div>
 
-            <div className="mt-4 flex gap-2">
+            {cls.sections.length > 0 && (
+              <div className="mt-3 space-y-1.5 rounded-lg bg-[#F6F7F9] p-2.5">
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Class teacher</p>
+                {cls.sections.map((s) => (
+                  <label key={s.id} className="flex items-center gap-2 text-xs text-slate-600">
+                    <span className="w-6 shrink-0 font-semibold text-[var(--fg-ink)]">{s.name}</span>
+                    <select
+                      value={s.classTeacherId ?? ""}
+                      disabled={isSaving}
+                      onChange={(e) => void setClassTeacher(cls, s, e.target.value)}
+                      aria-label={`Class teacher of ${cls.name} ${s.name}`}
+                      className="h-7 min-w-0 flex-1 rounded-md border border-[var(--fg-line)] bg-white px-2 text-xs text-[var(--fg-ink)] outline-none focus:border-[var(--fg-orange)] disabled:opacity-60"
+                    >
+                      <option value="">Not assigned</option>
+                      {s.classTeacherId && !teachers.some((t) => t.id === s.classTeacherId) ? (
+                        <option value={s.classTeacherId}>{s.classTeacher?.name ?? "Current teacher"}</option>
+                      ) : null}
+                      {teachers.map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-3 flex gap-2">
               <input
                 value={sectionDrafts[cls.id] ?? ""}
                 onChange={(e) => setSectionDrafts((d) => ({ ...d, [cls.id]: e.target.value }))}
                 onKeyDown={(e) => e.key === "Enter" && addSection(cls)}
                 placeholder="Add section"
                 maxLength={4}
-                className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-[#FF7F50]/10"
+                className="flex-1 min-w-0 h-8 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-xs uppercase text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
               />
               <button
                 onClick={() => addSection(cls)}
                 disabled={isSaving}
-                className="px-3 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition-all disabled:opacity-50"
+                aria-label={`Add section to ${cls.name}`}
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--fg-ink)] text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
               >
                 <Plus size={14} weight="bold" />
               </button>
             </div>
 
-            <div className="mt-4 pt-4 border-t border-slate-100 text-xs font-semibold text-slate-500">
+            <div className="mt-3 pt-2.5 border-t border-[var(--fg-line)] text-[12.5px] text-slate-500">
               {cls.subjects.length} subjects
             </div>
           </motion.div>
         ))}
+        {data.classes.length === 0 && (
+          <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-500">
+            No classes yet. Use &quot;Add Class&quot; to create one.
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
+
 // ------------------------------------------------------------- Subjects ---
 
-function SubjectsTab({ data, run, isSaving }: TabProps) {
+function SubjectsTab({ data, run, submit, isSaving }: TabProps) {
   const [name, setName] = useState("");
   const [type, setType] = useState("scholastic");
   const [selectedClass, setSelectedClass] = useState<string>("");
+  const [addError, setAddError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Subject | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const cls = data.classes.find((c) => c.id === selectedClass) ?? null;
   const assigned = new Set(cls?.subjects.map((s) => s.subject.id) ?? []);
 
   const create = async () => {
-    if (!name.trim()) return alert("Subject name is required.");
-    const ok = await run(
+    if (!name.trim()) {
+      setAddError("Subject name is required.");
+      return;
+    }
+    setAddError(null);
+    const message = await submit(
       () =>
         apiRequest("/academics/subjects", {
           method: "POST",
@@ -517,12 +773,25 @@ function SubjectsTab({ data, run, isSaving }: TabProps) {
         }),
       "Failed to create subject",
     );
-    if (ok) setName("");
+    if (message) {
+      setAddError(message);
+      return;
+    }
+    setName("");
   };
 
-  const remove = async (subject: Subject) => {
-    if (!window.confirm(`Delete subject "${subject.name}"? It will be removed from every class.`)) return;
-    await run(() => apiRequest(`/academics/subjects/${subject.id}`, { method: "DELETE" }), "Failed to delete subject");
+  const confirmRemove = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    const message = await submit(
+      () => apiRequest(`/academics/subjects/${deleteTarget.id}`, { method: "DELETE" }),
+      "Failed to delete subject",
+    );
+    if (message) {
+      setDeleteError(message);
+      return;
+    }
+    setDeleteTarget(null);
   };
 
   const toggle = async (subjectId: string) => {
@@ -546,25 +815,25 @@ function SubjectsTab({ data, run, isSaving }: TabProps) {
   })).filter((g) => g.items.length);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Add subject */}
-      <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6 flex flex-col md:flex-row gap-4 md:items-end">
+      <div className="bg-white rounded-xl border border-[var(--fg-line)] p-4 flex flex-col md:flex-row gap-3 md:items-end">
         <div className="flex-1 space-y-2">
-          <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">New subject</label>
+          <label className="block text-xs font-medium text-slate-600">New subject</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
             placeholder="e.g. French"
-            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
+            className="w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
           />
         </div>
-        <div className="space-y-2">
-          <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Type</label>
+        <div className="space-y-1">
+          <label className="block text-xs font-medium text-slate-600">Type</label>
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
+            className="h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
           >
             {SUBJECT_TYPES.map((t) => (
               <option key={t} value={t}>{t}</option>
@@ -574,23 +843,42 @@ function SubjectsTab({ data, run, isSaving }: TabProps) {
         <button
           onClick={create}
           disabled={isSaving}
-          className="flex items-center gap-2 px-6 py-3.5 bg-[#FF7F50] text-white rounded-xl font-bold text-sm shadow-lg shadow-[#FF7F50]/20 hover:bg-[#e66a3e] transition-all disabled:opacity-50"
+          className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
         >
           <Plus size={16} weight="bold" /> Add
         </button>
       </div>
+      {addError ? (
+        <p role="alert" className="-mt-2 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600">
+          {addError}
+        </p>
+      ) : null}
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete subject?"
+        confirmLabel="Delete"
+        loadingLabel="Deleting..."
+        loading={isSaving}
+        destructive
+        error={deleteError}
+        onConfirm={confirmRemove}
+        onClose={() => setDeleteTarget(null)}
+      >
+        <span className="font-semibold text-[var(--fg-ink)]">{deleteTarget?.name}</span> will be removed from every class that offers it.
+      </ConfirmDialog>
 
       {/* Assign to class */}
-      <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+      <div className="bg-white rounded-xl border border-[var(--fg-line)] p-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
-            <h4 className="text-base font-bold text-slate-900">Subjects per class</h4>
+            <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">Subjects per class</h4>
             <p className="text-xs text-slate-500">Pick a class, then toggle which subjects it offers.</p>
           </div>
           <select
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
+            className="h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
           >
             <option value="">Select a class...</option>
             {data.classes.map((c) => (
@@ -608,10 +896,10 @@ function SubjectsTab({ data, run, isSaving }: TabProps) {
                   key={subject.id}
                   onClick={() => toggle(subject.id)}
                   disabled={isSaving}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all disabled:opacity-50 ${
+                  className={`flex h-7 items-center gap-1.5 px-3 rounded-full text-xs font-medium transition-colors disabled:opacity-50 ${
                     on
-                      ? "bg-[#FF7F50]/10 border-[#FF7F50]/40 text-[#FF7F50]"
-                      : "bg-slate-50 border-slate-200 text-slate-400 hover:border-slate-300"
+                      ? "bg-[var(--fg-ink)] text-white"
+                      : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
                   {on ? <Check size={13} weight="bold" /> : <Plus size={13} />}
@@ -621,19 +909,19 @@ function SubjectsTab({ data, run, isSaving }: TabProps) {
             })}
           </div>
         ) : (
-          <p className="text-sm text-slate-400 font-medium">Select a class to edit its subjects.</p>
+          <p className="text-[12.5px] text-slate-500">Select a class to edit its subjects.</p>
         )}
       </div>
 
       {/* Catalogue */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {grouped.map((group) => (
-          <div key={group.type} className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6">
+          <div key={group.type} className="bg-white rounded-xl border border-[var(--fg-line)] p-4">
             <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#FF7F50] bg-[#FF7F50]/10 px-2.5 py-1 rounded-lg">
+              <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
                 {group.type}
               </span>
-              <span className="text-xs font-bold text-slate-400">{group.items.length}</span>
+              <span className="text-xs font-semibold text-slate-500">{group.items.length}</span>
             </div>
             <div className="flex flex-col gap-1.5">
               {group.items.map((subject) => (
@@ -641,10 +929,11 @@ function SubjectsTab({ data, run, isSaving }: TabProps) {
                   key={subject.id}
                   className="group flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors"
                 >
-                  <span className="text-sm font-semibold text-slate-600">{subject.name}</span>
+                  <span className="text-[13px] text-slate-700">{subject.name}</span>
                   <button
-                    onClick={() => remove(subject)}
-                    className="p-1 text-slate-300 hover:text-red-500 rounded transition-colors opacity-0 group-hover:opacity-100"
+                    onClick={() => { setDeleteError(null); setDeleteTarget(subject); }}
+                    aria-label={`Delete ${subject.name}`}
+                    className="p-1 text-slate-400 hover:text-rose-500 transition-colors opacity-0 group-hover:opacity-100"
                   >
                     <Trash size={14} weight="bold" />
                   </button>
@@ -664,14 +953,19 @@ function GradingTab({ data, run, isSaving }: TabProps) {
   const scale = data.gradingScales[0] ?? null;
   const [marks, setMarks] = useState("");
   const [result, setResult] = useState<{ grade: string; passed: boolean; passMark: number } | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [passMarkError, setPassMarkError] = useState<string | null>(null);
 
   const bands = [...(scale?.bands ?? [])].sort((a, b) => b.minMark - a.minMark);
 
   const lookUp = () => {
     const value = Number(marks);
     if (marks === "" || Number.isNaN(value) || value < 0 || value > 100) {
-      return alert("Enter a percentage between 0 and 100.");
+      setResult(null);
+      setLookupError("Enter a percentage between 0 and 100.");
+      return;
     }
+    setLookupError(null);
     if (!scale) return;
     const band = bands.find((b) => value >= b.minMark && value <= b.maxMark);
     setResult({
@@ -683,7 +977,11 @@ function GradingTab({ data, run, isSaving }: TabProps) {
 
   const updatePassMark = async (value: number) => {
     if (!scale) return;
-    if (Number.isNaN(value) || value < 0 || value > 100) return alert("Pass mark must be 0-100.");
+    if (Number.isNaN(value) || value < 0 || value > 100) {
+      setPassMarkError("Pass mark must be between 0 and 100.");
+      return;
+    }
+    setPassMarkError(null);
     await run(
       () =>
         apiRequest(`/academics/grading/${scale.id}`, {
@@ -697,11 +995,11 @@ function GradingTab({ data, run, isSaving }: TabProps) {
   if (!scale) return <ResourceError label="grading scale" message="No scale configured." />;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {/* Lookup */}
-      <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6 flex flex-col md:flex-row md:items-center gap-4">
+      <div className="bg-white rounded-xl border border-[var(--fg-line)] p-4 flex flex-col md:flex-row md:items-center gap-3">
         <div className="flex-1 space-y-2">
-          <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">
+          <label className="block text-xs font-medium text-slate-600">
             Check a percentage
           </label>
           <div className="flex gap-2">
@@ -713,28 +1011,31 @@ function GradingTab({ data, run, isSaving }: TabProps) {
               onChange={(e) => setMarks(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && lookUp()}
               placeholder="e.g. 85"
-              className="w-32 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
+              className="w-32 h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
             />
             <button
               onClick={lookUp}
-              className="px-5 py-3 bg-[#FF7F50] text-white rounded-xl font-bold text-sm hover:bg-[#e66a3e] transition-all"
+              className="h-9 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors"
             >
               Grade it
             </button>
           </div>
+          {lookupError ? (
+            <p role="alert" className="text-xs font-medium text-rose-600">{lookupError}</p>
+          ) : null}
         </div>
         {result && (
-          <div className="flex items-center gap-4 bg-slate-50 rounded-2xl px-5 py-4">
+          <div className="flex items-center gap-4 rounded-xl border border-[var(--fg-line)] px-4 py-3">
             <div className="text-center">
-              <p className="text-2xl font-black text-[#FF7F50]">{result.grade}</p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Grade</p>
+              <p className="text-[26px] leading-none font-bold text-[var(--fg-orange-deep)]">{result.grade}</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Grade</p>
             </div>
-            <div className="w-px h-10 bg-slate-200" />
+            <div className="w-px h-9 bg-[var(--fg-line)]" />
             <div className="text-center">
-              <p className={`text-lg font-black ${result.passed ? "text-emerald-500" : "text-rose-500"}`}>
+              <p className={`text-lg font-bold ${result.passed ? "text-[var(--fg-orange-deep)]" : "text-[var(--fg-ink)]"}`}>
                 {result.passed ? "PASS" : "FAIL"}
               </p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
                 Pass {result.passMark}
               </p>
             </div>
@@ -743,33 +1044,38 @@ function GradingTab({ data, run, isSaving }: TabProps) {
       </div>
 
       {/* Scale table */}
-      <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+      <div className="bg-white rounded-xl border border-[var(--fg-line)] p-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
-            <h4 className="text-base font-bold text-slate-900">{scale.name}</h4>
+            <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">{scale.name}</h4>
             <p className="text-xs text-slate-500">{bands.length} bands</p>
           </div>
-          <div className="flex items-center gap-2">
-            <label className="text-[11px] font-black uppercase tracking-widest text-slate-400">Pass mark</label>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              defaultValue={scale.passMark}
-              key={scale.passMark}
-              onBlur={(e) => {
-                const next = Number(e.target.value);
-                if (next !== scale.passMark) void updatePassMark(next);
-              }}
-              className="w-20 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm font-bold text-center focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-            />
+          <div className="flex flex-col gap-1 md:items-end">
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-medium text-slate-600">Pass mark</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                defaultValue={scale.passMark}
+                key={scale.passMark}
+                onBlur={(e) => {
+                  const next = Number(e.target.value);
+                  if (next !== scale.passMark) void updatePassMark(next);
+                }}
+                className="w-20 h-8 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-center text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+              />
+            </div>
+            {passMarkError ? (
+              <p role="alert" className="text-xs font-medium text-rose-600">{passMarkError}</p>
+            ) : null}
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-left text-[10px] font-black uppercase tracking-widest text-slate-400 border-b border-slate-100">
+              <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 border-b border-[var(--fg-line)]">
                 <th className="pb-3 pr-4">Marks</th>
                 <th className="pb-3 pr-4">Grade</th>
                 <th className="pb-3">Status</th>
@@ -779,15 +1085,15 @@ function GradingTab({ data, run, isSaving }: TabProps) {
               {bands.map((band) => {
                 const pass = band.minMark >= scale.passMark;
                 return (
-                  <tr key={band.id ?? band.minMark} className="border-b border-slate-50">
-                    <td className="py-3 pr-4 font-bold text-slate-600">
+                  <tr key={band.id ?? band.minMark} className="border-b border-[var(--fg-line)]">
+                    <td className="py-2.5 pr-4 text-slate-600">
                       {band.minMark} - {band.maxMark}
                     </td>
-                    <td className="py-3 pr-4 font-black text-slate-900">{band.grade}</td>
-                    <td className="py-3">
+                    <td className="py-2.5 pr-4 font-semibold text-[var(--fg-ink)]">{band.grade}</td>
+                    <td className="py-2.5">
                       <span
-                        className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${
-                          pass ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-500"
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          pass ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]" : "bg-[var(--fg-ink)] text-white"
                         }`}
                       >
                         {pass ? "Pass" : "Fail"}
@@ -799,7 +1105,7 @@ function GradingTab({ data, run, isSaving }: TabProps) {
             </tbody>
           </table>
         </div>
-        <p className="text-[11px] text-slate-400 font-medium mt-4">
+        <p className="text-[11.5px] text-slate-500 mt-3">
           To edit the bands themselves, change them in the database — the API replaces bands only when the
           whole set is sent, which protects this scale from partial writes.
         </p>
@@ -810,114 +1116,170 @@ function GradingTab({ data, run, isSaving }: TabProps) {
 
 // ---------------------------------------------------------------- Exams ---
 
-function ExamsTab({ data, run, isSaving }: TabProps) {
-  const [form, setForm] = useState({ name: "", appliesTo: "All grades (I - XII)", isTerm: false });
+function ExamsTab({ data, submit, isSaving }: TabProps) {
+  const emptyForm = { name: "", appliesTo: "All grades (I - XII)", isTerm: false };
+  const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ExamType | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const openForm = () => {
+    setForm(emptyForm);
+    setFormError(null);
+    setShowForm(true);
+  };
 
   const create = async () => {
-    if (!form.name.trim()) return alert("Exam name is required.");
-    const ok = await run(
+    const payload = { ...form, name: form.name.trim(), appliesTo: form.appliesTo.trim() };
+    if (!payload.name) {
+      setFormError("Exam name is required.");
+      return;
+    }
+    setFormError(null);
+    const message = await submit(
       () =>
         apiRequest("/academics/exam-types", {
           method: "POST",
-          body: JSON.stringify(form),
+          body: JSON.stringify(payload),
         }),
       "Failed to create exam type",
     );
-    if (ok) {
-      setForm({ name: "", appliesTo: "All grades (I - XII)", isTerm: false });
-      setShowForm(false);
+    if (message) {
+      setFormError(message);
+      return;
     }
+    setShowForm(false);
   };
 
-  const remove = async (exam: ExamType) => {
-    if (!window.confirm(`Delete exam type "${exam.name}"?`)) return;
-    await run(() => apiRequest(`/academics/exam-types/${exam.id}`, { method: "DELETE" }), "Failed to delete exam type");
+  const confirmRemove = async () => {
+    if (!deleteTarget) return;
+    setDeleteError(null);
+    const message = await submit(
+      () => apiRequest(`/academics/exam-types/${deleteTarget.id}`, { method: "DELETE" }),
+      "Failed to delete exam type",
+    );
+    if (message) {
+      setDeleteError(message);
+      return;
+    }
+    setDeleteTarget(null);
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex justify-end">
         <button
-          onClick={() => setShowForm((v) => !v)}
-          className="flex items-center gap-2 px-5 py-3 bg-[#FF7F50] text-white rounded-xl font-bold text-sm shadow-lg shadow-[#FF7F50]/20 hover:bg-[#e66a3e] transition-all"
+          onClick={openForm}
+          className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors"
         >
-          {showForm ? <X size={16} weight="bold" /> : <Plus size={16} weight="bold" />}
-          {showForm ? "Cancel" : "Add Exam Type"}
+          <Plus size={16} weight="bold" />
+          Add Exam Type
         </button>
       </div>
 
-      <AnimatePresence>
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden"
-          >
-            <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-              <Field label="Exam name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} placeholder="e.g. Periodic Test 4" />
-              <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Applies to</label>
-                <input
-                  value={form.appliesTo}
-                  onChange={(e) => setForm({ ...form, appliesTo: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                />
-              </div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-600 pb-3.5">
-                <input
-                  type="checkbox"
-                  checked={form.isTerm}
-                  onChange={(e) => setForm({ ...form, isTerm: e.target.checked })}
-                  className="w-4 h-4 accent-[#FF7F50]"
-                />
-                Counts as a term
-              </label>
-            </div>
-            <div className="px-6 pb-6">
-              <button
-                onClick={create}
-                disabled={isSaving}
-                className="px-6 py-3 bg-slate-900 text-white rounded-xl font-bold text-sm hover:bg-slate-800 transition-all disabled:opacity-50"
-              >
-                {isSaving ? "Saving..." : "Save Exam Type"}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <SidePanel
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        busy={isSaving}
+        size="md"
+        title="Add Exam Type"
+        subtitle="Define an exam that can be scheduled and graded"
+        error={formError}
+        footer={
+          <>
+            <PanelButton onClick={() => setShowForm(false)} disabled={isSaving}>
+              Cancel
+            </PanelButton>
+            <PanelButton variant="primary" onClick={create} loading={isSaving} loadingLabel="Saving...">
+              Save Exam Type
+            </PanelButton>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+        >
+          <PanelSection title="Exam details" required>
+            <PanelField label="Exam name" required>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Periodic Test 4"
+                className={panelInputCls}
+              />
+            </PanelField>
+            <PanelField label="Applies to">
+              <input
+                type="text"
+                value={form.appliesTo}
+                onChange={(e) => setForm({ ...form, appliesTo: e.target.value })}
+                className={panelInputCls}
+              />
+            </PanelField>
+            <label className="flex items-center gap-2 text-[13px] text-slate-600">
+              <input
+                type="checkbox"
+                checked={form.isTerm}
+                onChange={(e) => setForm({ ...form, isTerm: e.target.checked })}
+                className="h-4 w-4 accent-[var(--fg-orange)]"
+              />
+              Counts as a term
+            </label>
+          </PanelSection>
+          <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
+        </form>
+      </SidePanel>
 
-      <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
-        <table className="w-full text-sm">
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title="Delete exam type?"
+        confirmLabel="Delete"
+        loadingLabel="Deleting..."
+        loading={isSaving}
+        destructive
+        error={deleteError}
+        onConfirm={confirmRemove}
+        onClose={() => setDeleteTarget(null)}
+      >
+        <span className="font-semibold text-[var(--fg-ink)]">{deleteTarget?.name}</span> will be deleted.
+      </ConfirmDialog>
+
+      <div className="bg-white rounded-xl border border-[var(--fg-line)] overflow-hidden">
+        <table className="w-full text-[13px]">
           <thead>
-            <tr className="text-left text-[10px] font-black uppercase tracking-widest text-slate-400 bg-slate-50 border-b border-slate-100">
-              <th className="px-6 py-3.5">#</th>
-              <th className="px-6 py-3.5">Exam</th>
-              <th className="px-6 py-3.5">Applies to</th>
-              <th className="px-6 py-3.5">Term</th>
-              <th className="px-6 py-3.5 text-right">Action</th>
+            <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 border-b border-[var(--fg-line)]">
+              <th className="px-4 py-2.5">#</th>
+              <th className="px-4 py-2.5">Exam</th>
+              <th className="px-4 py-2.5">Applies to</th>
+              <th className="px-4 py-2.5">Term</th>
+              <th className="px-4 py-2.5 text-right">Action</th>
             </tr>
           </thead>
           <tbody>
             {data.examTypes.map((exam, index) => (
-              <tr key={exam.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
-                <td className="px-6 py-3.5 font-bold text-slate-400">{index + 1}</td>
-                <td className="px-6 py-3.5 font-bold text-slate-700">{exam.name}</td>
-                <td className="px-6 py-3.5 text-slate-500">{exam.appliesTo}</td>
-                <td className="px-6 py-3.5">
+              <tr key={exam.id} className="border-b border-[var(--fg-line)] last:border-b-0 hover:bg-slate-50/60 transition-colors">
+                <td className="px-4 py-2.5 text-slate-500">{index + 1}</td>
+                <td className="px-4 py-2.5 font-semibold text-[var(--fg-ink)]">{exam.name}</td>
+                <td className="px-4 py-2.5 text-slate-500">{exam.appliesTo}</td>
+                <td className="px-4 py-2.5">
                   {exam.isTerm ? (
-                    <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded bg-[#FF7F50]/10 text-[#FF7F50]">
+                    <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
                       Term
                     </span>
                   ) : (
-                    <span className="text-slate-300">—</span>
+                    <span className="text-slate-400">—</span>
                   )}
                 </td>
-                <td className="px-6 py-3.5 text-right">
+                <td className="px-4 py-2.5 text-right">
                   <button
-                    onClick={() => remove(exam)}
-                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                    onClick={() => { setDeleteError(null); setDeleteTarget(exam); }}
+                    aria-label={`Delete ${exam.name}`}
+                    className="p-1.5 text-slate-500 hover:text-rose-500 transition-colors"
                   >
                     <Trash size={15} weight="bold" />
                   </button>
@@ -926,7 +1288,7 @@ function ExamsTab({ data, run, isSaving }: TabProps) {
             ))}
             {data.examTypes.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-6 py-10 text-center text-slate-400 font-medium">
+                <td colSpan={5} className="px-4 py-10 text-center text-[13px] text-slate-500">
                   No exam types defined yet.
                 </td>
               </tr>
@@ -937,6 +1299,7 @@ function ExamsTab({ data, run, isSaving }: TabProps) {
     </div>
   );
 }
+
 
 // --------------------------------------------------------------- Medium ---
 
@@ -955,13 +1318,13 @@ function MediumTab({ data, run, isSaving }: TabProps) {
   };
 
   return (
-    <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6 max-w-2xl">
-      <h4 className="text-base font-bold text-slate-900 mb-1">Medium of instruction</h4>
-      <p className="text-xs text-slate-500 mb-6">
+    <div className="bg-white rounded-xl border border-[var(--fg-line)] p-5 max-w-2xl">
+      <h4 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Medium of instruction</h4>
+      <p className="text-[12.5px] text-slate-500 mb-4">
         Applies school-wide and appears on report cards and schedules.
       </p>
 
-      <div className="space-y-5">
+      <div className="space-y-3">
         <Field label="Primary medium" value={form.mediumOfInstruction} onChange={(v) => setForm({ ...form, mediumOfInstruction: v })} placeholder="English" />
         <Field label="Second language (from Grade 1)" value={form.secondLanguage} onChange={(v) => setForm({ ...form, secondLanguage: v })} placeholder="Tamil / Hindi / French" />
         <Field label="Board & curriculum" value={form.board} onChange={(v) => setForm({ ...form, board: v })} placeholder="CBSE" />
@@ -970,7 +1333,7 @@ function MediumTab({ data, run, isSaving }: TabProps) {
       <button
         onClick={save}
         disabled={isSaving}
-        className="mt-6 flex items-center gap-2 px-6 py-3 bg-[#FF7F50] text-white rounded-xl font-bold text-sm shadow-lg shadow-[#FF7F50]/20 hover:bg-[#e66a3e] transition-all disabled:opacity-50"
+        className="mt-5 flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
       >
         <Check size={16} weight="bold" /> {isSaving ? "Saving..." : "Save"}
       </button>
@@ -992,14 +1355,14 @@ function Field({
   placeholder?: string;
 }) {
   return (
-    <div className="space-y-2">
-      <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">{label}</label>
+    <div className="space-y-1">
+      <label className="block text-xs font-medium text-slate-600">{label}</label>
       <input
         type="text"
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
+        className="w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
       />
     </div>
   );

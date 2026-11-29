@@ -51,17 +51,22 @@ export class TimetableService {
       if (parsed.section) where.section = parsed.section;
     }
 
-    const [entries, classProfiles, teacherCount, teachers, subjects] =
+    const [entries, structure, extraLabels, teacherCount, teachers, subjects] =
       await Promise.all([
         this.prisma.timetableEntry.findMany({
           where,
-          include: { teacher: { select: { id: true, name: true } } },
+          include: { teacher: { select: { id: true, name: true, status: true } } },
           orderBy: [{ day: 'asc' }, { period: 'asc' }],
         }),
-        this.prisma.studentProfile.findMany({
+        // The class list follows the academic structure (Academics > Classes),
+        // so a class shows up here as soon as it exists, not once it has pupils.
+        this.prisma.schoolClass.findMany({
+          select: { code: true, sortOrder: true, sections: { select: { name: true }, orderBy: { name: 'asc' } } },
+          orderBy: { sortOrder: 'asc' },
+        }),
+        this.prisma.timetableEntry.findMany({
           select: { class: true, section: true },
           distinct: ['class', 'section'],
-          orderBy: [{ class: 'asc' }, { section: 'asc' }],
         }),
         this.prisma.user.count({ where: { role: 'teacher', status: 'active' } }),
         this.prisma.user.findMany({
@@ -88,9 +93,16 @@ export class TimetableService {
         a.sortOrder - b.sortOrder,
     );
 
-    const classLabels = classProfiles.map((profile) =>
-      `${profile.class}${profile.section ? `-${profile.section}` : ''}`,
-    );
+    const label = (cls: string, section: string) => (section ? `${cls}-${section}` : cls);
+    const classLabels: string[] = [];
+    for (const c of structure) {
+      for (const s of c.sections) classLabels.push(label(c.code, s.name));
+    }
+    // Keep classes that have a timetable but are missing from the structure.
+    for (const e of extraLabels) {
+      const l = label(e.class, e.section);
+      if (!classLabels.includes(l)) classLabels.push(l);
+    }
 
     const schedule = DAYS.map((day) => ({
       day,
@@ -113,7 +125,8 @@ export class TimetableService {
           section: e.section,
           room: e.room,
           teacherId: e.teacherId,
-          teacher: e.teacher?.name ?? '',
+          teacher: e.teacher?.status === 'inactive' ? '' : (e.teacher?.name ?? ''),
+          unassigned: e.teacher?.status === 'inactive',
         })),
     }));
 
@@ -155,19 +168,50 @@ export class TimetableService {
     return `${twelveHour}:${minutes} ${period}`;
   }
 
-  /** Duplicate day/period bookings, reported rather than silently hidden. */
-  private findConflicts(entries: { day: string; period: number; class: string; section: string; teacherId: string }[]) {
-    const seen = new Map<string, string>();
+  /**
+   * Duplicate day/period bookings, reported rather than silently hidden.
+   * A teacher in two sections of the same grade for the same subject is one
+   * combined class (Grade 10, the 11/12 electives), not a clash. The inactive
+   * placeholder that stands in for "teacher not allotted yet" never clashes.
+   */
+  private findConflicts(
+    entries: {
+      day: string;
+      period: number;
+      class: string;
+      section: string;
+      subject: string;
+      teacherId: string;
+      teacher?: { status?: string } | null;
+    }[],
+  ) {
+    const seenSlots = new Set<string>();
+    const teacherSlots = new Map<string, { cls: string; subject: string }>();
     const conflicts: string[] = [];
     for (const e of entries) {
       const slot = `${e.day} period ${e.period} for ${e.class}-${e.section}`;
-      const teacherSlot = `${e.day} period ${e.period} (teacher ${e.teacherId})`;
-      if (seen.has(slot)) conflicts.push(slot);
-      else seen.set(slot, 'class');
-      if (seen.has(teacherSlot)) conflicts.push(teacherSlot);
-      else seen.set(teacherSlot, 'teacher');
+      if (seenSlots.has(slot)) conflicts.push(slot);
+      else seenSlots.add(slot);
+
+      if (e.teacher?.status === 'inactive') continue;
+      const key = `${e.day} period ${e.period} (teacher ${e.teacherId})`;
+      const prev = teacherSlots.get(key);
+      if (!prev) {
+        teacherSlots.set(key, { cls: e.class, subject: e.subject });
+      } else if (prev.cls !== e.class || prev.subject !== e.subject) {
+        conflicts.push(key);
+      }
     }
     return conflicts;
+  }
+
+  async getTeacherTimetable(teacherId: string) {
+    const rows = await this.prisma.timetableEntry.findMany({
+      where: { teacherId },
+      orderBy: [{ period: 'asc' }],
+      select: { id: true, day: true, period: true, startTime: true, endTime: true, subject: true, class: true, section: true },
+    });
+    return rows.map((r) => ({ ...r, time: r.startTime && r.endTime ? ` - ${this.formatClock(r.endTime)}` : '' }));
   }
 
   async getStudentTimetable(cls: string, section: string) {
@@ -206,6 +250,7 @@ export class TimetableService {
     period: number;
     class: string;
     section: string;
+    subject: string;
     teacherId: string;
   }, ignoreId?: string) {
     const base = { day: data.day, period: data.period };
@@ -225,8 +270,15 @@ export class TimetableService {
       );
     }
 
+    // Teaching the same subject to another section of this grade in the same
+    // period is one combined class (e.g. Grade 10), not a double booking.
     const teacherClash = await this.prisma.timetableEntry.findFirst({
-      where: { ...base, teacherId: data.teacherId, id: clash(ignoreId) },
+      where: {
+        ...base,
+        teacherId: data.teacherId,
+        id: clash(ignoreId),
+        NOT: { class: data.class, subject: data.subject },
+      },
     });
     if (teacherClash) {
       throw new ConflictException(
@@ -252,7 +304,7 @@ export class TimetableService {
     });
     if (!teacher) throw new NotFoundException('Teacher not found.');
 
-    await this.assertFree({ ...data, period, class: data.class, section: data.section ?? '' });
+    await this.assertFree({ ...data, period, class: data.class, section: data.section ?? '', subject: data.subject });
 
     return this.prisma.timetableEntry.create({
       data: {
@@ -289,6 +341,7 @@ export class TimetableService {
         period,
         class: merged.class,
         section: merged.section,
+        subject: merged.subject,
         teacherId: merged.teacherId,
       },
       id,

@@ -2,7 +2,6 @@
 
 import { useAuth } from "../../hooks/use-auth";
 import { AdminDashboard } from "../../components/dashboard/admin-dashboard";
-import { ModernDashboard } from "../../components/dashboard/modern-dashboard";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -30,7 +29,6 @@ export default function DashboardPage() {
   }
 
   if (session) {
-    if (theme === "modern") return <ModernDashboard />;
     return <AdminDashboard />;
   }
 

@@ -81,26 +81,26 @@ export function NotificationCenter() {
     <div className="relative" ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className={`p-2.5 rounded-xl border transition-all relative ${
-          isOpen ? 'bg-orange-50 border-orange-200 text-[#FF7F50]' : 'bg-slate-50 border-slate-100 text-slate-500 hover:bg-slate-100'
+        className={`h-8 w-8 flex items-center justify-center rounded-lg border transition-colors relative ${
+          isOpen ? 'bg-[var(--fg-orange-soft)] border-orange-200 text-[var(--fg-orange)]' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
         }`}
       >
-        <Bell size={22} weight={unreadCount > 0 ? "fill" : "regular"} />
+        <Bell size={15} />
         {unreadCount > 0 && (
-          <span className="absolute top-2 right-2 w-3.5 h-3.5 bg-[#FF7F50] border-2 border-white rounded-full flex items-center justify-center text-[8px] text-white font-black">
+          <span className="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 bg-[var(--fg-orange)] rounded-full flex items-center justify-center text-[9px] text-white font-bold">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-3 w-[360px] bg-white rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.15)] border border-slate-100 z-[100] overflow-hidden flex flex-col max-h-[500px]">
+        <div className="absolute right-0 mt-3 w-[360px] bg-white rounded-2xl border border-slate-100 z-[100] overflow-hidden flex flex-col max-h-[500px]">
           <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">Notifications</h3>
+            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Notifications</h3>
             {unreadCount > 0 && (
               <button 
                 onClick={handleMarkAllAsRead}
-                className="text-[10px] font-black text-[#FF7F50] uppercase tracking-tighter hover:underline flex items-center gap-1"
+                className="text-[10px] font-bold text-[#E8832A] uppercase tracking-tighter hover:underline flex items-center gap-1"
               >
                 <Checks size={14} weight="bold" />
                 Mark all read
@@ -114,7 +114,7 @@ export function NotificationCenter() {
                 <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center">
                   <Bell size={24} weight="duotone" className="text-slate-300" />
                 </div>
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No notifications yet</p>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">No notifications yet</p>
               </div>
             ) : (
               notifications.map((n) => (
@@ -123,16 +123,16 @@ export function NotificationCenter() {
                   onClick={() => handleNotificationClick(n)}
                   className={`p-4 border-b border-slate-50 cursor-pointer transition-all hover:bg-slate-50 flex gap-4 relative ${!n.isRead ? 'bg-orange-50/20' : ''}`}
                 >
-                  {!n.isRead && <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#FF7F50]" />}
+                  {!n.isRead && <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#E8832A]" />}
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                     n.type === 'message' ? 'bg-emerald-50' : n.type === 'alert' ? 'bg-rose-50' : 'bg-blue-50'
                   }`}>
                     {getIcon(n.type)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-[13px] leading-tight mb-1 truncate ${!n.isRead ? 'font-black text-slate-900' : 'font-bold text-slate-600'}`}>{n.title}</p>
+                    <p className={`text-[13px] leading-tight mb-1 truncate ${!n.isRead ? 'font-bold text-slate-900' : 'font-bold text-slate-600'}`}>{n.title}</p>
                     <p className="text-[12px] text-slate-500 line-clamp-2 leading-snug">{n.message}</p>
-                    <p className="text-[10px] text-slate-400 mt-2 font-black uppercase tracking-tighter">
+                    <p className="text-[10px] text-slate-400 mt-2 font-bold uppercase tracking-tighter">
                       {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
@@ -142,7 +142,7 @@ export function NotificationCenter() {
           </div>
 
           <div className="p-3 bg-slate-50 border-t border-slate-100 text-center">
-             <button className="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-[#FF7F50] transition-colors">
+             <button className="text-[10px] font-bold text-slate-400 uppercase tracking-wider hover:text-[#E8832A] transition-colors">
                View All Activity
              </button>
           </div>

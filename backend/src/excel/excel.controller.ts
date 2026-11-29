@@ -62,6 +62,13 @@ export class ExcelController {
     this.send(res, await this.excel.exportMarks(cls, section, term));
   }
 
+  @Get('daily-summary')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader', 'teacher')
+  async exportDailySummary(@Res() res: Response, @Query('date') date: string) {
+    this.send(res, await this.excel.exportDailySummary(date));
+  }
+
   @Get('timetable')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('admin', 'leader', 'teacher')

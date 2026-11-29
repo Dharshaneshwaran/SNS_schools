@@ -38,6 +38,7 @@ export type UserProfile = {
   role: UserRole;
   department: string;
   status: "active" | "away";
+  phone?: string | null;
   studentProfile?: StudentProfile;
   teacherProfile?: TeacherProfile;
 };

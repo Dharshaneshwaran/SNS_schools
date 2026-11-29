@@ -7,7 +7,6 @@ import {
   Trash, 
   DownloadSimple,
   UploadSimple,
-  SpinnerGap,
   MagnifyingGlass,
   CheckCircle,
   XCircle,
@@ -23,16 +22,40 @@ import {
   UserGear,
   CaretDown
 } from "@phosphor-icons/react";
-import { motion, AnimatePresence } from "framer-motion";
 import { PageSection } from "./page-section";
-import { getAllUsers, deleteUser, updateUserStatus } from "../../services/users-service";
+import { getAllUsers, deleteUser, updateUserStatus, updateUserName, assignRoleGroup } from "../../services/users-service";
 import { apiRequest } from "../../services/api-client";
+import {
+  SidePanel,
+  PanelButton,
+  PanelField,
+  PanelGrid,
+  PanelSection,
+  panelInputCls,
+} from "../ui/side-panel";
+import { ConfirmDialog } from "../ui/confirm-dialog";
 import {
   exportStudentsExcel,
   downloadStudentTemplate,
   importStudentsExcel,
   type ImportResult,
 } from "../../services/excel-service";
+
+const VIEW_TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "education", label: "Education" },
+  { id: "parents", label: "Parents" },
+  { id: "additional", label: "Additional" },
+];
+
+function Detail({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div>
+      <p className="mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">{label}</p>
+      <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{value || "N/A"}</p>
+    </div>
+  );
+}
 
 export function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
@@ -42,6 +65,9 @@ export function UsersPage() {
   const [roleGroups, setRoleGroups] = useState<any[]>([]);
   const [modal, setModal] = useState<{ type: 'delete' | 'edit' | 'view' | 'assign-bus' | 'inactivate' | 'import' | null, user: any | null }>({ type: null, user: null });
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [panelError, setPanelError] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState({ name: "", roleGroupId: "" });
+  const [viewTab, setViewTab] = useState("overview");
   const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
 
   // Excel import (section 20)
@@ -148,17 +174,18 @@ export function UsersPage() {
   const confirmDelete = async () => {
     if (!modal.user) return;
     setIsActionLoading(true);
+    setPanelError(null);
     try {
       const success = await deleteUser(modal.user.dbId);
       if (success) {
         setUsers(users.filter(u => u.dbId !== modal.user.dbId));
-        setModal({ type: null, user: null });
+        closeModal();
       } else {
-        alert("Server failed to delete user.");
+        setPanelError("The server could not delete this user.");
       }
     } catch (err) {
       console.error(err);
-      alert("Error deleting user.");
+      setPanelError(err instanceof Error ? err.message : "Error deleting user.");
     } finally {
       setIsActionLoading(false);
     }
@@ -167,34 +194,83 @@ export function UsersPage() {
   const confirmInactivate = async () => {
     if (!modal.user) return;
     setIsActionLoading(true);
+    setPanelError(null);
     try {
       const response = await updateUserStatus(modal.user.dbId, 'inactive');
       if (response) {
         setUsers(users.map(u => u.dbId === modal.user.dbId ? { ...u, status: 'Inactive' } : u));
-        setModal({ type: null, user: null });
+        closeModal();
         setFilter("Alumni"); // Automatically switch to Alumni tab to show the change
+      } else {
+        setPanelError("The server could not inactivate this user.");
       }
     } catch (err) {
       console.error(err);
-      alert(err instanceof Error ? err.message : "Failed to inactivate user");
+      setPanelError(err instanceof Error ? err.message : "Failed to inactivate user");
     } finally {
       setIsActionLoading(false);
     }
   };
 
-  const saveEdit = (newName: string) => {
-    if (modal.user && newName) {
-      setUsers(users.map(u => u.dbId === modal.user.dbId ? { ...u, name: newName } : u));
-      setModal({ type: null, user: null });
+  /** Saves the display name and role group to the server, then updates the row. */
+  const saveEdit = async () => {
+    const user = modal.user;
+    if (!user) return;
+    const name = editForm.name.trim();
+    if (!name) {
+      setPanelError("Display name cannot be empty.");
+      return;
+    }
+
+    setIsActionLoading(true);
+    setPanelError(null);
+    try {
+      const nextGroupId = editForm.roleGroupId || null;
+      const nameChanged = name !== user.name;
+      const groupChanged = user.role !== 'Student' && nextGroupId !== (user.roleGroupId || null);
+
+      if (nameChanged) await updateUserName(user.dbId, name);
+      if (groupChanged) await assignRoleGroup(user.dbId, nextGroupId);
+
+      setUsers(prev => prev.map(u =>
+        u.dbId === user.dbId
+          ? { ...u, name, ...(groupChanged ? { roleGroupId: nextGroupId } : {}) }
+          : u,
+      ));
+      closeModal();
+    } catch (err) {
+      setPanelError(err instanceof Error ? err.message : "Could not save the changes.");
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  /** Inline role-group dropdown in the table: persist, and roll back on failure. */
+  const changeRoleGroup = async (user: any, groupId: string) => {
+    const previous = user.roleGroupId ?? null;
+    setUsers(prev => prev.map(u => u.dbId === user.dbId ? { ...u, roleGroupId: groupId || null } : u));
+    try {
+      await assignRoleGroup(user.dbId, groupId || null);
+    } catch (err) {
+      setUsers(prev => prev.map(u => u.dbId === user.dbId ? { ...u, roleGroupId: previous } : u));
+      setNotice(`Could not change the role group: ${err instanceof Error ? err.message : "Unknown error"}`);
     }
   };
 
   const handleDelete = (user: any) => {
+    setPanelError(null);
     setModal({ type: 'delete', user });
   };
 
   const handleEdit = (user: any) => {
+    setPanelError(null);
+    setEditForm({ name: user.name, roleGroupId: user.roleGroupId || "" });
     setModal({ type: 'edit', user });
+  };
+
+  const handleView = (user: any) => {
+    setViewTab('overview');
+    setModal({ type: 'view', user });
   };
 
   const toggleFeature = (userId: string, feature: string) => {
@@ -227,554 +303,473 @@ export function UsersPage() {
     return matchesSearch && matchesFilter;
   });
 
+  const thCls = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500";
+  const closeModal = () => {
+    // Keep `user` so the panel's content stays put while it slides out.
+    setModal(m => ({ ...m, type: null }));
+  };
+
+  const headerActions = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <button
+        onClick={() => window.location.href = '/dashboard/admission'}
+        className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800"
+      >
+        <Plus size={14} weight="bold" />
+        Enroll Student
+      </button>
+      <button
+        onClick={() => window.location.href = '/dashboard/staff'}
+        className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+      >
+        <Plus size={14} weight="bold" />
+        Add Staff
+      </button>
+      <button
+        onClick={() => { resetImport(); setModal({ type: 'import', user: null }); }}
+        className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+      >
+        <UploadSimple size={14} weight="bold" />
+        Import Excel
+      </button>
+      <button
+        onClick={handleDownload}
+        title="Export the student register as .xlsx"
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50"
+      >
+        <DownloadSimple size={16} />
+      </button>
+    </div>
+  );
+
+  const filterTabs = (
+    <>
+      {["All", "Student", "Teacher", "Alumni"].map((f) => (
+        <button
+          key={f}
+          onClick={() => setFilter(f)}
+          className={`h-8 rounded-full px-4 text-[12.5px] transition-colors ${
+            filter === f
+              ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+              : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          {f === "Student" ? "Students" : f === "Teacher" ? "Teachers" : f}
+        </button>
+      ))}
+    </>
+  );
+
   return (
-    <PageSection
+    <PageSection card
       eyebrow="Identity Management"
-      title="User Directory & Access"
+      title="Users"
       description="Manage student and staff accounts, edit profiles, and toggle feature permissions for individual users."
+      actions={headerActions}
+      tabs={filterTabs}
     >
-      <AnimatePresence>
-        {modal.type && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setModal({ type: null, user: null })}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" 
-            />
-            
-            {/* View Details Modal (Student Dossier) */}
-            {modal.type === 'view' && modal.user?.role === 'Student' && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="w-full max-w-5xl max-h-[90vh] bg-white border border-slate-100 rounded-[2.5rem] shadow-[0_20px_60px_rgba(15,23,42,0.1)] relative overflow-hidden flex flex-col lg:flex-row z-10"
-              onClick={e => e.stopPropagation()}
-            >
-              {/* Profile Sidebar */}
-              <div className="w-full lg:w-96 bg-slate-50/80 p-8 lg:p-12 border-r border-slate-100 flex flex-col items-center text-center overflow-y-auto">
-                <div className="w-32 h-32 rounded-full bg-white border-4 border-white shadow-xl flex items-center justify-center text-5xl font-black italic text-[#FF7F50] mb-6 shrink-0">
-                  {modal.user.name.charAt(0)}
-                </div>
-                <h3 className="text-2xl font-black text-slate-900 leading-tight mb-2 uppercase tracking-tight">{modal.user.name}</h3>
-                <p className="px-4 py-1.5 bg-[#FF7F50]/10 text-[#FF7F50] text-xs font-bold rounded-full uppercase tracking-wider mb-8">
-                  {modal.user.rawUser?.studentProfile?.admissionNo || modal.user.rawUser?.studentProfile?.studentId || "No ID"}
-                </p>
-                
-                <div className="w-full space-y-3 text-left">
-                  <div className="p-4 rounded-2xl bg-white border border-slate-100 flex gap-4 items-center shadow-sm">
-                     <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#FF7F50] flex items-center justify-center shrink-0"><UserCircle size={24} weight="duotone" /></div>
-                     <div>
-                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Class & Section</p>
-                       <p className="text-sm font-bold text-slate-900">{modal.user.rawUser?.studentProfile?.class} - {modal.user.rawUser?.studentProfile?.section}</p>
-                     </div>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-white border border-slate-100 flex gap-4 items-center shadow-sm">
-                     <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#FF7F50] flex items-center justify-center shrink-0"><UserCircle size={24} weight="duotone" /></div>
-                     <div>
-                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Date of Birth</p>
-                       <p className="text-sm font-bold text-slate-900">{modal.user.rawUser?.studentProfile?.dob || "Not Provided"}</p>
-                     </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Details Content */}
-              <div className="flex-1 p-8 lg:p-12 relative overflow-y-auto bg-white flex flex-col">
-                <div className="flex items-start justify-between mb-10 pb-6 border-b border-slate-100">
-                  <div>
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-[#FF7F50] mb-2 flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#FF7F50]"></span> Student Dossier
-                    </h4>
-                    <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Admission Record</h2>
-                  </div>
-                  <button 
-                    onClick={() => setModal({ type: null, user: null })}
-                    className="p-3 rounded-full bg-slate-50 text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-all z-20"
-                  >
-                    <XCircle size={24} weight="fill" />
-                  </button>
-                </div>
-
-                <div className="space-y-10 flex-1">
-                  {/* Previous Education */}
-                  <div>
-                     <h3 className="flex items-center gap-3 text-slate-900 font-black uppercase tracking-widest text-xs mb-6">
-                       <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-500"><BookOpen size={16} weight="fill" /></span>
-                       Previous Education
-                     </h3>
-                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Present School</p>
-                           <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.presentSchool || "N/A"}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Previous Grade</p>
-                           <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.previousGrade || "N/A"}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Board of Education</p>
-                           <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.boardOfEducation || "N/A"}</p>
-                        </div>
-                     </div>
-                  </div>
-
-                  {/* Parents Details */}
-                  <div>
-                     <h3 className="flex items-center gap-3 text-slate-900 font-black uppercase tracking-widest text-xs mb-6">
-                       <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-500"><UsersThree size={16} weight="fill" /></span>
-                       Parents / Guardians
-                     </h3>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Father */}
-                        <div className="space-y-4 bg-white border border-slate-200 p-6 rounded-3xl shadow-sm">
-                           <h4 className="text-[#FF7F50] font-black text-[10px] uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                             Father's Details
-                           </h4>
-                           <div>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Name</p>
-                              <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.fatherName || "N/A"}</p>
-                           </div>
-                           <div>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Contact</p>
-                              <p className="text-sm text-slate-600 font-medium">{modal.user.rawUser?.studentProfile?.fatherContact || "No Phone"} <br/> {modal.user.rawUser?.studentProfile?.fatherEmail || "No Email"}</p>
-                           </div>
-                           <div>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Occupation</p>
-                              <p className="text-sm text-slate-600 font-medium">{modal.user.rawUser?.studentProfile?.fatherOccupation || "N/A"}</p>
-                           </div>
-                        </div>
-
-                        {/* Mother */}
-                        <div className="space-y-4 bg-white border border-slate-200 p-6 rounded-3xl shadow-sm">
-                           <h4 className="text-[#FF7F50] font-black text-[10px] uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                             Mother's Details
-                           </h4>
-                           <div>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Name</p>
-                              <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.motherName || "N/A"}</p>
-                           </div>
-                           <div>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Contact</p>
-                              <p className="text-sm text-slate-600 font-medium">{modal.user.rawUser?.studentProfile?.motherContact || "No Phone"} <br/> {modal.user.rawUser?.studentProfile?.motherEmail || "No Email"}</p>
-                           </div>
-                           <div>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Occupation</p>
-                              <p className="text-sm text-slate-600 font-medium">{modal.user.rawUser?.studentProfile?.motherOccupation || "N/A"}</p>
-                           </div>
-                        </div>
-                     </div>
-                  </div>
-
-                  {/* Other Demographics */}
-                  <div>
-                     <h3 className="flex items-center gap-3 text-slate-900 font-black uppercase tracking-widest text-xs mb-6">
-                       <span className="p-1.5 rounded-lg bg-sky-50 text-sky-500"><MapPin size={16} weight="fill" /></span>
-                       Additional Info
-                     </h3>
-                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Nationality</p>
-                           <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.nationality || "N/A"}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Religion</p>
-                           <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.religion || "N/A"}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Community</p>
-                           <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.community || "N/A"}</p>
-                        </div>
-                        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Mother Tongue</p>
-                           <p className="text-sm text-slate-900 font-bold">{modal.user.rawUser?.studentProfile?.motherTongue || "N/A"}</p>
-                        </div>
-                     </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-            )}
-
-            {/* Standard Edit/Delete Modals */}
-            {modal.type !== 'view' && (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-md bg-white rounded-[2.5rem] p-10 shadow-2xl overflow-hidden z-10"
-            >
-              {modal.type === 'delete' && (
-                <div className="text-center space-y-6">
-                  <div className="mx-auto w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center text-rose-500">
-                    <Trash size={32} weight="duotone" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900">Confirm Deletion</h3>
-                    <p className="text-sm text-slate-500 mt-2">Are you sure you want to delete <span className="font-bold text-slate-900">{modal.user.name}</span>? This will permanently remove all their associated records.</p>
-                  </div>
-                  <div className="flex gap-4">
-                    <button 
-                      onClick={() => setModal({ type: null, user: null })}
-                      className="flex-1 px-6 py-4 rounded-2xl bg-slate-50 text-slate-500 font-bold hover:bg-slate-100 transition-all"
-                    >
-                      Cancel
-                    </button>
-                    <button 
-                      onClick={confirmDelete}
-                      disabled={isActionLoading}
-                      className="flex-1 px-6 py-4 rounded-2xl bg-rose-500 text-white font-bold hover:bg-rose-600 shadow-lg shadow-rose-500/30 transition-all disabled:opacity-50"
-                    >
-                      {isActionLoading ? "Deleting..." : "Delete User"}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {modal.type === 'inactivate' && (
-                <div className="text-center space-y-6">
-                  <div className="mx-auto w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center text-amber-500">
-                    <XCircle size={32} weight="duotone" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900">Inactivate User</h3>
-                    <p className="text-sm text-slate-500 mt-2">Are you sure you want to inactivate <span className="font-bold text-slate-900">{modal.user.name}</span>? They will be moved to the <span className="font-bold">Alumni</span> list.</p>
-                  </div>
-                  <div className="flex gap-4">
-                    <button 
-                      onClick={() => setModal({ type: null, user: null })}
-                      className="flex-1 px-6 py-4 rounded-2xl bg-slate-50 text-slate-500 font-bold hover:bg-slate-100 transition-all"
-                    >
-                      Cancel
-                    </button>
-                    <button 
-                      onClick={confirmInactivate}
-                      disabled={isActionLoading}
-                      className="flex-1 px-6 py-4 rounded-2xl bg-amber-500 text-white font-bold hover:bg-amber-600 shadow-lg shadow-amber-500/30 transition-all disabled:opacity-50"
-                    >
-                      {isActionLoading ? "Processing..." : "Inactivate"}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {modal.type === 'edit' && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-4 text-[#FF7F50]">
-                    <UserGear size={28} weight="duotone" />
-                    <h3 className="text-xl font-bold text-slate-900">Manage Access</h3>
-                  </div>
-
-                  {modal.user.role !== 'Student' && (
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Assign Role Group</label>
-                      <select 
-                        className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-[#FF7F50] outline-none transition-all font-bold text-slate-900 appearance-none"
-                        onChange={(e) => {
-                          const role = roleGroups.find(r => r.id === e.target.value);
-                          if (role) {
-                             setUsers(users.map(u => u.dbId === modal.user.dbId ? { ...u, roleGroupId: role.id, roleGroup: role.name } : u));
-                             setModal({ type: null, user: null });
-                          }
-                        }}
-                        defaultValue=""
-                      >
-                        <option value="" disabled>-- Select Group --</option>
-                        {roleGroups.map(r => (
-                          <option key={r.id} value={r.id}>{r.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Display Name</label>
-                    <input 
-                      type="text" 
-                      defaultValue={modal.user.name}
-                      onBlur={(e) => saveEdit(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && saveEdit((e.target as HTMLInputElement).value)}
-                      autoFocus
-                      className="w-full px-6 py-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-[#FF7F50] outline-none transition-all font-bold text-slate-900"
-                    />
-                  </div>
-                  <p className="text-[10px] text-slate-400 font-medium italic">* Changes will update the local directory view.</p>
-                  <button 
-                    onClick={() => setModal({ type: null, user: null })}
-                    className="w-full px-6 py-4 rounded-2xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition-all"
-                  >
-                    Done
-                  </button>
-                </div>
-              )}
-
-              {modal.type === 'assign-bus' && (
-                <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 text-sky-500">
-                      <div className="p-3 bg-sky-50 rounded-2xl"><Bus size={28} weight="duotone" /></div>
-                      <div>
-                        <h3 className="text-xl font-bold text-slate-900">Assign Transport</h3>
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{modal.user.name}</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    {[
-                      { id: "Bus 1", route: "Downtown Express (Route A)", color: "text-rose-500", bg: "bg-rose-50", border: "border-rose-100", activeBg: "bg-rose-500" },
-                      { id: "Bus 2", route: "Northern Suburbs (Route B)", color: "text-amber-500", bg: "bg-amber-50", border: "border-amber-100", activeBg: "bg-amber-500" },
-                      { id: "Bus 3", route: "Eastern Campus Link (Route C)", color: "text-emerald-500", bg: "bg-emerald-50", border: "border-emerald-100", activeBg: "bg-emerald-500" },
-                      { id: "Bus 4", route: "West End Local (Route D)", color: "text-indigo-500", bg: "bg-indigo-50", border: "border-indigo-100", activeBg: "bg-indigo-500" },
-                    ].map(bus => {
-                      const isActive = modal.user.busAssigned === bus.id;
-                      return (
-                        <button
-                          key={bus.id}
-                          onClick={() => {
-                            setUsers(users.map(u => u.dbId === modal.user.dbId ? { ...u, busAssigned: bus.id } : u));
-                            setModal({ type: null, user: null });
-                          }}
-                          className={`w-full flex items-center gap-4 p-4 rounded-2xl border-2 transition-all text-left ${isActive ? `border-transparent ${bus.color} ${bus.bg}` : "border-slate-100 bg-white hover:border-slate-200"}`}
-                        >
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isActive ? `${bus.activeBg} text-white shadow-lg` : `${bus.bg} ${bus.color}`}`}>
-                            <Bus size={20} weight={isActive ? "fill" : "duotone"} />
-                          </div>
-                          <div>
-                            <p className={`font-black uppercase tracking-wider text-xs ${isActive ? bus.color : "text-slate-900"}`}>{bus.id}</p>
-                            <p className={`text-[10px] font-bold ${isActive ? bus.color : "text-slate-500"} opacity-80`}>{bus.route}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  
-                  <div className="pt-2 flex gap-3">
-                    <button 
-                      onClick={() => setModal({ type: null, user: null })}
-                      className="flex-1 px-6 py-4 rounded-2xl bg-slate-50 text-slate-500 font-bold hover:bg-slate-100 transition-all"
-                    >
-                      Cancel
-                    </button>
-                    {modal.user.busAssigned && (
-                      <button 
-                        onClick={() => {
-                          setUsers(users.map(u => u.dbId === modal.user.dbId ? { ...u, busAssigned: null } : u));
-                          setModal({ type: null, user: null });
-                        }}
-                        className="px-6 py-4 rounded-2xl bg-rose-50 text-rose-500 font-bold hover:bg-rose-100 transition-all"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {modal.type === 'import' && (
-                <div className="space-y-6">
-                  <div className="flex items-center gap-4 text-[#FF7F50]">
-                    <UploadSimple size={28} weight="duotone" />
-                    <h3 className="text-xl font-bold text-slate-900">Import students from Excel</h3>
-                  </div>
-
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    Upload a spreadsheet with one pupil per row. Headers are matched
-                    case-insensitively, so you can keep your own column names — at minimum
-                    the sheet needs <span className="font-bold text-slate-700">Name</span> and{" "}
-                    <span className="font-bold text-slate-700">Email</span>.
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      onClick={() => downloadStudentTemplate()
-                        .then((name) => setNotice(`Downloaded ${name}`))
-                        .catch((err) => setImportError(err.message))}
-                      className="px-5 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-100 transition-all"
-                    >
-                      <DownloadSimple size={15} weight="bold" className="inline mr-1.5 -mt-0.5" />
-                      Download template
-                    </button>
-
-                    <label className="px-5 py-3 rounded-2xl bg-white border-2 border-dashed border-slate-300 text-slate-600 text-xs font-bold hover:border-[#FF7F50] hover:text-[#FF7F50] transition-all cursor-pointer">
-                      <UploadSimple size={15} weight="bold" className="inline mr-1.5 -mt-0.5" />
-                      {importFile ? importFile.name : "Choose .xlsx file"}
-                      <input
-                        type="file"
-                        accept=".xlsx"
-                        className="hidden"
-                        onChange={(e) => {
-                          setImportFile(e.target.files?.[0] ?? null);
-                          setImportResult(null);
-                          setImportError(null);
-                        }}
-                      />
-                    </label>
-                  </div>
-
-                  {importError && (
-                    <p className="text-sm font-bold text-rose-600 bg-rose-50 px-4 py-3 rounded-xl">
-                      {importError}
-                    </p>
-                  )}
-
-                  {importResult && (
-                    <div className="space-y-4 rounded-2xl border border-slate-100 bg-slate-50 p-5">
-                      <div className="flex flex-wrap gap-6 text-xs font-bold">
-                        <span className="text-emerald-600">
-                          {importResult.dryRun
-                            ? `${importResult.ready.length} ready to import`
-                            : `${importResult.created.length} created`}
-                        </span>
-                        <span className="text-slate-500">
-                          {importResult.skipped.length} skipped
-                        </span>
-                        <span className={importResult.errors.length ? "text-rose-600" : "text-slate-400"}>
-                          {importResult.errors.length} errors
-                        </span>
-                      </div>
-
-                      {importResult.unmatchedFields.length > 0 && (
-                        <p className="text-[11px] text-slate-400 font-medium">
-                          Ignored (no matching column): {importResult.unmatchedFields.join(", ")}
-                        </p>
-                      )}
-
-                      {importResult.skipped.length > 0 && (
-                        <ul className="text-[11px] text-slate-500 space-y-1">
-                          {importResult.skipped.slice(0, 5).map((s) => (
-                            <li key={s.row}>• {s.reason}</li>
-                          ))}
-                        </ul>
-                      )}
-
-                      {importResult.errors.length > 0 && (
-                        <ul className="text-[11px] text-rose-600 space-y-1">
-                          {importResult.errors.slice(0, 5).map((e) => (
-                            <li key={e.row}>• Row {e.row}: {e.message}</li>
-                          ))}
-                        </ul>
-                      )}
-
-                      {!importResult.dryRun && importResult.created.length > 0 && (
-                        <div className="rounded-xl bg-white border border-slate-100 p-4">
-                          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">
-                            Login credentials — save these now
-                          </p>
-                          <ul className="text-[11px] space-y-1 font-mono">
-                            {importResult.created.map((c) => (
-                              <li key={c.email}>
-                                {c.email} → <span className="font-bold text-[#FF7F50]">{c.password}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setModal({ type: null, user: null })}
-                      className="flex-1 px-6 py-4 rounded-2xl bg-slate-50 text-slate-500 font-bold hover:bg-slate-100 transition-all"
-                    >
-                      {importResult && !importResult.dryRun ? "Done" : "Cancel"}
-                    </button>
-
-                    {/* Only offer the next step while there is one: validate,
-                        then import. Once committed, only "Done" remains. */}
-                    {(!importResult || importResult.dryRun) && (
-                      <button
-                        onClick={() =>
-                          importResult?.dryRun ? commitImport() : previewImport()
-                        }
-                        disabled={isImporting || !importFile}
-                        className="flex-1 px-6 py-4 rounded-2xl bg-[#FF7F50] text-white font-bold hover:bg-[#e66a3e] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
-                      >
-                        {isImporting && <SpinnerGap size={16} className="animate-spin" />}
-                        {isImporting
-                          ? "Working..."
-                          : importResult?.dryRun
-                          ? `Import ${importResult.ready.length} students`
-                          : "Validate file"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </motion.div>
-            )}
-          </div>
-        )}
-      </AnimatePresence>
-
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-white p-4 rounded-[2rem] border border-slate-100 shadow-sm">
-           <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
-              {["All", "Student", "Teacher", "Alumni"].map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                    filter === f 
-                      ? "bg-white text-slate-900 shadow-sm border border-slate-100" 
-                      : "text-slate-400 hover:text-slate-600"
-                  }`}
-                >
-                  {f === "Student" ? "Students" : f === "Teacher" ? "Teachers" : f}
-                </button>
-              ))}
-           </div>
-           <div className="relative flex-1 w-full md:mx-4">
-              <MagnifyingGlass size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input 
-                type="text" 
-                placeholder="Search by name or ID..." 
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-slate-50 border-none rounded-2xl pl-12 pr-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#FF7F50]/20 transition-all font-medium"
-              />
-           </div>
-           <div className="flex gap-2 w-full md:w-auto">
-              <button 
-                onClick={() => window.location.href = '/dashboard/admission'}
-                className="flex items-center gap-2 px-6 py-3 bg-[#FF7F50] text-white rounded-xl text-xs font-bold hover:bg-[#e66a3e] transition-all shadow-lg shadow-[#FF7F50]/20"
-              >
-                <Plus size={16} weight="bold" />
-                Enroll Student
-              </button>
-              <button 
-                onClick={() => window.location.href = '/dashboard/staff'}
-                className="flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-lg"
-              >
-                <Plus size={16} weight="bold" />
-                Add Staff
-              </button>
-              <button 
-                onClick={() => { resetImport(); setModal({ type: 'import', user: null }); }}
-                className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all"
-              >
-                <UploadSimple size={16} weight="bold" />
-                Import Excel
-              </button>
-              <button 
-                onClick={handleDownload}
-                title="Export the student register as .xlsx"
-                className="p-3 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all"
-              >
-                 <DownloadSimple size={20} />
-              </button>
-           </div>
+      {notice && (
+        <div
+          role="status"
+          className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2 text-[12.5px] font-medium text-slate-700"
+        >
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-slate-400 transition-colors hover:text-slate-900"
+            aria-label="Dismiss"
+          >
+            <XCircle size={16} />
+          </button>
         </div>
+      )}
+      {/* ── Student record (view) ─────────────────────────────── */}
+      <SidePanel
+        open={modal.type === 'view'}
+        onClose={closeModal}
+        size="xl"
+        icon={<UserCircle size={20} weight="duotone" />}
+        title={modal.user?.name ?? "Student"}
+        subtitle={[
+          modal.user?.rawUser?.studentProfile?.admissionNo || modal.user?.rawUser?.studentProfile?.studentId,
+          modal.user?.rawUser?.studentProfile?.class
+            ? `Class ${modal.user.rawUser.studentProfile.class}-${modal.user.rawUser.studentProfile.section ?? ""}`
+            : null,
+        ].filter(Boolean).join("  ·  ") || "Admission record"}
+        tabs={VIEW_TABS}
+        activeTab={viewTab}
+        onTabChange={setViewTab}
+        footer={
+          <>
+            <PanelButton
+              onClick={() => { if (modal.user) handleEdit(modal.user); }}
+              disabled={!modal.user}
+            >
+              Edit access
+            </PanelButton>
+            <PanelButton variant="primary" onClick={closeModal}>
+              Close
+            </PanelButton>
+          </>
+        }
+      >
+        {(() => {
+          const sp = modal.user?.rawUser?.studentProfile ?? {};
+          if (viewTab === 'education') {
+            return (
+              <PanelSection title="Previous education" icon={<BookOpen size={15} weight="fill" />}>
+                <PanelGrid>
+                  <Detail label="Present school" value={sp.presentSchool} />
+                  <Detail label="Previous grade" value={sp.previousGrade} />
+                  <Detail label="Board of education" value={sp.boardOfEducation} />
+                  <Detail label="Mother tongue" value={sp.motherTongue} />
+                </PanelGrid>
+              </PanelSection>
+            );
+          }
+          if (viewTab === 'parents') {
+            return (
+              <>
+                <PanelSection title="Father" icon={<UsersThree size={15} weight="fill" />}>
+                  <PanelGrid>
+                    <Detail label="Name" value={sp.fatherName} />
+                    <Detail label="Occupation" value={sp.fatherOccupation} />
+                    <Detail label="Phone" value={sp.fatherContact} />
+                    <Detail label="Email" value={sp.fatherEmail} />
+                  </PanelGrid>
+                </PanelSection>
+                <PanelSection title="Mother" icon={<UsersThree size={15} weight="fill" />}>
+                  <PanelGrid>
+                    <Detail label="Name" value={sp.motherName} />
+                    <Detail label="Occupation" value={sp.motherOccupation} />
+                    <Detail label="Phone" value={sp.motherContact} />
+                    <Detail label="Email" value={sp.motherEmail} />
+                  </PanelGrid>
+                </PanelSection>
+              </>
+            );
+          }
+          if (viewTab === 'additional') {
+            return (
+              <PanelSection title="Additional info" icon={<MapPin size={15} weight="fill" />}>
+                <PanelGrid>
+                  <Detail label="Nationality" value={sp.nationality} />
+                  <Detail label="Religion" value={sp.religion} />
+                  <Detail label="Community" value={sp.community} />
+                  <Detail label="Blood group" value={sp.bloodGroup} />
+                </PanelGrid>
+              </PanelSection>
+            );
+          }
+          return (
+            <PanelSection title="Student" icon={<UserCircle size={15} weight="fill" />}>
+              <PanelGrid>
+                <Detail label="Admission no." value={sp.admissionNo || sp.studentId} />
+                <Detail label="Class &amp; section" value={sp.class ? `${sp.class} - ${sp.section ?? ""}` : undefined} />
+                <Detail label="Date of birth" value={sp.dob} />
+                <Detail label="Gender" value={sp.gender} />
+                <Detail label="Email" value={modal.user?.email} />
+                <Detail label="Status" value={modal.user?.status} />
+              </PanelGrid>
+            </PanelSection>
+          );
+        })()}
+      </SidePanel>
+
+      {/* ── Manage access (edit) ──────────────────────────────── */}
+      <SidePanel
+        open={modal.type === 'edit'}
+        onClose={closeModal}
+        busy={isActionLoading}
+        size="md"
+        icon={<UserGear size={18} weight="duotone" />}
+        title="Manage Access"
+        subtitle={modal.user ? `${modal.user.name} · ${modal.user.role}` : undefined}
+        error={panelError}
+        footer={
+          <>
+            <PanelButton onClick={closeModal} disabled={isActionLoading}>
+              Cancel
+            </PanelButton>
+            <PanelButton variant="primary" onClick={saveEdit} loading={isActionLoading} loadingLabel="Saving...">
+              Save changes
+            </PanelButton>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveEdit();
+          }}
+        >
+          <PanelSection title="Profile" required>
+            <PanelField label="Display Name" required>
+              <input
+                type="text"
+                value={editForm.name}
+                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                className={panelInputCls}
+              />
+            </PanelField>
+          </PanelSection>
+
+          {modal.user && modal.user.role !== 'Student' && (
+            <PanelSection title="Access" info="Role groups control which features this person can use.">
+              <PanelField label="Role Group">
+                <select
+                  value={editForm.roleGroupId}
+                  onChange={(e) => setEditForm({ ...editForm, roleGroupId: e.target.value })}
+                  className={panelInputCls}
+                >
+                  <option value="">No role group</option>
+                  {roleGroups.map(r => (
+                    <option key={r.id} value={r.id}>{r.name}</option>
+                  ))}
+                </select>
+              </PanelField>
+            </PanelSection>
+          )}
+          <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
+        </form>
+      </SidePanel>
+
+      {/* ── Assign transport ──────────────────────────────────── */}
+      <SidePanel
+        open={modal.type === 'assign-bus'}
+        onClose={closeModal}
+        size="md"
+        icon={<Bus size={18} weight="duotone" />}
+        title="Assign Transport"
+        subtitle={modal.user?.name}
+        footer={
+          <>
+            {modal.user?.busAssigned && (
+              <PanelButton
+                variant="danger"
+                className="mr-auto"
+                onClick={() => {
+                  setUsers(users.map(u => u.dbId === modal.user.dbId ? { ...u, busAssigned: null } : u));
+                  closeModal();
+                }}
+              >
+                Remove
+              </PanelButton>
+            )}
+            <PanelButton onClick={closeModal}>Cancel</PanelButton>
+          </>
+        }
+      >
+        <PanelSection title="Choose a route" required>
+          <div className="space-y-2">
+            {[
+              { id: "Bus 1", route: "Downtown Express (Route A)" },
+              { id: "Bus 2", route: "Northern Suburbs (Route B)" },
+              { id: "Bus 3", route: "Eastern Campus Link (Route C)" },
+              { id: "Bus 4", route: "West End Local (Route D)" },
+            ].map(bus => {
+              const isActive = modal.user?.busAssigned === bus.id;
+              return (
+                <button
+                  key={bus.id}
+                  type="button"
+                  onClick={() => {
+                    setUsers(users.map(u => u.dbId === modal.user?.dbId ? { ...u, busAssigned: bus.id } : u));
+                    closeModal();
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${isActive ? "border-orange-200 bg-[var(--fg-orange-soft)]" : "border-dashed border-slate-300 bg-white hover:bg-slate-50"}`}
+                >
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isActive ? "bg-[var(--fg-ink)] text-white" : "bg-slate-100 text-slate-400"}`}>
+                    <Bus size={16} weight={isActive ? "fill" : "duotone"} />
+                  </div>
+                  <div>
+                    <p className={`text-[13px] font-semibold ${isActive ? "text-[var(--fg-orange-deep)]" : "text-[var(--fg-ink)]"}`}>{bus.id}</p>
+                    <p className="text-[11.5px] text-slate-500">{bus.route}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11.5px] text-slate-400">
+            Bus assignments are shown on this screen only. The server has no transport records yet.
+          </p>
+        </PanelSection>
+      </SidePanel>
+
+      {/* ── Import students ───────────────────────────────────── */}
+      <SidePanel
+        open={modal.type === 'import'}
+        onClose={closeModal}
+        busy={isImporting}
+        size="lg"
+        icon={<UploadSimple size={18} weight="duotone" />}
+        title="Import students from Excel"
+        subtitle="Validate the file first, then import"
+        error={importError}
+        footer={
+          <>
+            <PanelButton onClick={closeModal} disabled={isImporting}>
+              {importResult && !importResult.dryRun ? "Done" : "Cancel"}
+            </PanelButton>
+
+            {/* Only offer the next step while there is one: validate,
+                then import. Once committed, only "Done" remains. */}
+            {(!importResult || importResult.dryRun) && (
+              <PanelButton
+                variant="primary"
+                onClick={() => (importResult?.dryRun ? commitImport() : previewImport())}
+                disabled={!importFile}
+                loading={isImporting}
+                loadingLabel="Working..."
+              >
+                {importResult?.dryRun ? `Import ${importResult.ready.length} students` : "Validate file"}
+              </PanelButton>
+            )}
+          </>
+        }
+      >
+        <PanelSection title="Spreadsheet" required>
+          <p className="text-[13px] leading-relaxed text-slate-500">
+            Upload a spreadsheet with one pupil per row. Headers are matched
+            case-insensitively, so you can keep your own column names. At minimum
+            the sheet needs <span className="font-semibold text-slate-700">Name</span> and{" "}
+            <span className="font-semibold text-slate-700">Email</span>.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadStudentTemplate()
+                .then((name) => setNotice(`Downloaded ${name}`))
+                .catch((err) => setImportError(err.message))}
+              className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              <DownloadSimple size={14} weight="bold" />
+              Download template
+            </button>
+
+            <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-600 transition-colors hover:border-[var(--fg-orange)] hover:text-[var(--fg-orange-deep)]">
+              <UploadSimple size={14} weight="bold" />
+              {importFile ? importFile.name : "Choose .xlsx file"}
+              <input
+                type="file"
+                accept=".xlsx"
+                className="hidden"
+                onChange={(e) => {
+                  setImportFile(e.target.files?.[0] ?? null);
+                  setImportResult(null);
+                  setImportError(null);
+                }}
+              />
+            </label>
+          </div>
+        </PanelSection>
+
+        {importResult && (
+          <PanelSection title={importResult.dryRun ? "Validation result" : "Import result"}>
+            <div className="space-y-3 rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9] p-4">
+              <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-[var(--fg-orange-deep)]">
+                  {importResult.dryRun
+                    ? `${importResult.ready.length} ready to import`
+                    : `${importResult.created.length} created`}
+                </span>
+                <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-slate-600">
+                  {importResult.skipped.length} skipped
+                </span>
+                <span className={importResult.errors.length ? "rounded-full bg-[var(--fg-ink)] px-2.5 py-0.5 text-white" : "rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-slate-400"}>
+                  {importResult.errors.length} errors
+                </span>
+              </div>
+
+              {importResult.unmatchedFields.length > 0 && (
+                <p className="text-[11.5px] text-slate-500">
+                  Ignored (no matching column): {importResult.unmatchedFields.join(", ")}
+                </p>
+              )}
+
+              {importResult.skipped.length > 0 && (
+                <ul className="space-y-1 text-[11.5px] text-slate-500">
+                  {importResult.skipped.slice(0, 5).map((s) => (
+                    <li key={s.row}>• {s.reason}</li>
+                  ))}
+                </ul>
+              )}
+
+              {importResult.errors.length > 0 && (
+                <ul className="space-y-1 text-[11.5px] text-rose-600">
+                  {importResult.errors.slice(0, 5).map((e) => (
+                    <li key={e.row}>• Row {e.row}: {e.message}</li>
+                  ))}
+                </ul>
+              )}
+
+              {!importResult.dryRun && importResult.created.length > 0 && (
+                <div className="rounded-lg border border-[var(--fg-line)] bg-white p-3">
+                  <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                    Login credentials. Save these now.
+                  </p>
+                  <ul className="space-y-1 font-mono text-[11.5px]">
+                    {importResult.created.map((c) => (
+                      <li key={c.email}>
+                        {c.email} → <span className="font-bold text-[var(--fg-orange-deep)]">{c.password}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </PanelSection>
+        )}
+      </SidePanel>
+
+      {/* ── Confirmations ─────────────────────────────────────── */}
+      <ConfirmDialog
+        open={modal.type === 'delete'}
+        title="Confirm Deletion"
+        confirmLabel="Delete User"
+        loadingLabel="Deleting..."
+        loading={isActionLoading}
+        destructive
+        error={panelError}
+        onConfirm={confirmDelete}
+        onClose={closeModal}
+      >
+        Are you sure you want to delete <span className="font-semibold text-[var(--fg-ink)]">{modal.user?.name}</span>? This will permanently remove all their associated records.
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={modal.type === 'inactivate'}
+        title="Inactivate User"
+        confirmLabel="Inactivate"
+        loadingLabel="Processing..."
+        loading={isActionLoading}
+        error={panelError}
+        onConfirm={confirmInactivate}
+        onClose={closeModal}
+      >
+        Are you sure you want to inactivate <span className="font-semibold text-[var(--fg-ink)]">{modal.user?.name}</span>? They will be moved to the <span className="font-semibold">Alumni</span> list.
+      </ConfirmDialog>
+
+      <div className="flex flex-col gap-4">
+        <label className="flex h-8 max-w-sm items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 focus-within:border-[var(--fg-orange)]">
+          <MagnifyingGlass size={13} className="text-slate-400" />
+          <input
+            type="text"
+            placeholder="Search by name or ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-400"
+          />
+        </label>
 
         {notice && (
-          <div className="flex items-center justify-between gap-4 px-5 py-3 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-bold">
+          <div className="flex items-center justify-between gap-4 rounded-lg bg-[var(--fg-orange-soft)] px-4 py-2 text-xs font-semibold text-[var(--fg-orange-deep)]">
             <span>{notice}</span>
             <button
               onClick={() => setNotice(null)}
-              className="text-emerald-500 hover:text-emerald-700 font-black"
+              className="font-bold hover:opacity-70"
               aria-label="Dismiss"
             >
               ✕
@@ -782,173 +777,175 @@ export function UsersPage() {
           </div>
         )}
 
-        <div className="rounded-[2.5rem] border border-[var(--border)] bg-white overflow-hidden shadow-[0_24px_70px_rgba(15,23,42,0.05)]">
-           <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                 <thead className="bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    <tr>
-                       <th className="px-8 py-5">User Info</th>
-                       <th className="px-8 py-5">Role</th>
-                       <th className="px-8 py-5">Access & Permissions</th>
-                       <th className="px-8 py-5">Status</th>
-                       <th className="px-8 py-5 text-right">Actions</th>
-                    </tr>
-                 </thead>
-                  <tbody className="divide-y divide-slate-50">
-                    {isLoading ? (
-                      <tr>
-                        <td colSpan={5} className="px-8 py-20 text-center">
-                          <div className="flex flex-col items-center gap-3">
-                            <div className="h-8 w-8 border-4 border-[#FF7F50] border-t-transparent rounded-full animate-spin" />
-                            <p className="text-sm font-bold text-slate-400">Loading directory...</p>
+        <div className="overflow-hidden rounded-2xl border border-[var(--fg-line)] bg-white">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="border-b border-[var(--fg-line)]">
+                  <th className={thCls}>User Info</th>
+                  <th className={thCls}>Role</th>
+                  <th className={thCls}>Access & Permissions</th>
+                  <th className={thCls}>Status</th>
+                  <th className={`${thCls} text-right`}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-16 text-center">
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--fg-orange)] border-t-transparent" />
+                        <p className="text-[13px] text-slate-500">Loading directory...</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : filteredUsers.map((user) => (
+                  <tr
+                    key={user.dbId}
+                    className="group cursor-pointer border-b border-[var(--fg-line)] transition-colors last:border-b-0 hover:bg-slate-50/50"
+                    onDoubleClick={() => {
+                      if (user.role === 'Student') {
+                        handleView(user);
+                      }
+                    }}
+                  >
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+                          <UserCircle size={20} weight="duotone" />
+                        </div>
+                        <div>
+                          <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{user.name}</div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="text-[11.5px] text-slate-500">{user.id}</div>
+                            {user.phone && user.phone !== "No Contact" ? (
+                              <>
+                                <span className="text-[11px] text-slate-300">•</span>
+                                <div className="text-[11.5px] text-slate-500">{user.phone}</div>
+                              </>
+                            ) : null}
                           </div>
-                        </td>
-                      </tr>
-                    ) : filteredUsers.map((user) => (
-                      <tr 
-                        key={user.dbId} 
-                        className="hover:bg-slate-50/30 transition-colors group cursor-pointer"
-                        onDoubleClick={() => {
-                          if (user.role === 'Student') {
-                            setModal({ type: 'view', user });
-                          }
-                        }}
-                      >
-                         <td className="px-8 py-6">
-                            <div className="flex items-center gap-4">
-                               <div className="h-10 w-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-[#FF7F50] group-hover:text-white transition-colors">
-                                  <UserCircle size={24} weight="duotone" />
-                               </div>
-                               <div>
-                                  <div className="text-sm font-bold text-slate-900">{user.name}</div>
-                                  <div className="flex items-center gap-2">
-                                    <div className="text-[10px] text-slate-400 font-bold uppercase">{user.id}</div>
-                                    <span className="text-[10px] text-slate-300">•</span>
-                                    <div className="text-[10px] text-[#FF7F50] font-black">{user.phone}</div>
-                                    <span className="text-[10px] text-slate-300">•</span>
-                                    <button 
-                                      onClick={(e) => { e.stopPropagation(); togglePassword(user.dbId); }}
-                                      className="flex items-center gap-1 text-[10px] font-bold text-slate-400 hover:text-slate-900 transition-colors"
-                                    >
-                                      <Key size={12} weight="fill" className="text-amber-500" />
-                                      {showPasswords[user.dbId] ? user.rawUser.password : "••••••••"}
-                                    </button>
-                                  </div>
-                               </div>
-                            </div>
-                         </td>
-                         <td className="px-8 py-6">
-                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              user.role === 'Student' ? 'bg-sky-50 text-sky-600' : 'bg-purple-50 text-purple-600'
-                            }`}>
-                               {user.role === 'Student' ? user.role : (user.roleGroup || user.role)}
-                            </span>
-                         </td>
-                         <td className="px-8 py-6">
-                            <div className="flex flex-wrap gap-2">
-                               {user.role === 'Student' ? (
-                                 ["Transport", "Chat"].map(feature => {
-                                   const isActive = user.features?.includes(feature) || false;
-                                   return (
-                                     <button 
-                                       key={feature}
-                                       onClick={(e) => { e.stopPropagation(); toggleFeature(user.id, feature); }}
-                                       className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-[10px] font-bold transition-all ${
-                                         isActive 
-                                           ? "border-[#FF7F50] bg-[#FF7F50]/5 text-[#FF7F50]" 
-                                           : "border-slate-100 bg-slate-50 text-slate-400 hover:bg-slate-100"
-                                       }`}
-                                     >
-                                       {feature}
-                                       {isActive ? <ToggleRight size={18} weight="fill" /> : <ToggleLeft size={18} />}
-                                     </button>
-                                   );
-                                 })
-                               ) : (
-                                 <select 
-                                   onClick={(e) => e.stopPropagation()}
-                                   className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-[#FF7F50] focus:ring-1 focus:ring-[#FF7F50] cursor-pointer"
-                                   value={user.roleGroupId || ""}
-                                   onChange={(e) => {
-                                      e.stopPropagation();
-                                      const groupId = e.target.value;
-                                      const role = roleGroups.find(r => r.id === groupId);
-                                      if (role) {
-                                         setUsers(users.map(u => u.dbId === user.dbId ? { ...u, roleGroupId: role.id, roleGroup: role.name } : u));
-                                      }
-                                   }}
-                                 >
-                                   <option value="" disabled>-- Assign Role Group --</option>
-                                   {roleGroups.map(r => (
-                                     <option key={r.id} value={r.id}>{r.name}</option>
-                                   ))}
-                                 </select>
-                               )}
-                               {user.role === 'Student' && user.features?.includes("Transport") && (
-                                 <button
-                                   onClick={(e) => { e.stopPropagation(); setModal({ type: 'assign-bus', user }); }}
-                                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-[10px] font-bold transition-all ${
-                                     user.busAssigned 
-                                       ? "border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
-                                       : "border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-100"
-                                   }`}
-                                 >
-                                   <Bus size={18} weight="duotone" />
-                                   {user.busAssigned ? `Route: ${user.busAssigned}` : "Assign Bus"}
-                                 </button>
-                               )}
-                            </div>
-                         </td>
-                         <td className="px-8 py-6">
-                            <div className="relative group/status">
-                               <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border w-fit transition-all ${
-                                 user.status === 'Active' 
-                                   ? 'bg-emerald-50 border-emerald-100 text-emerald-600 hover:bg-emerald-100 cursor-pointer' 
-                                   : 'bg-rose-50 border-rose-100 text-rose-600'
-                               }`}
-                               onClick={(e) => {
-                                 if (user.status === 'Active') {
-                                   e.stopPropagation();
-                                   setModal({ type: 'inactivate', user });
-                                 }
-                               }}
-                               >
-                                  {user.status === 'Active' ? <CheckCircle size={16} weight="fill" /> : <XCircle size={16} weight="fill" />}
-                                  <span className="text-[10px] font-black uppercase tracking-widest">
-                                     {user.status}
-                                  </span>
-                                  {user.status === 'Active' && <CaretDown size={12} weight="bold" className="opacity-40" />}
-                               </div>
-                               
-                               {/* Hover Tooltip/Label */}
-                               {user.status === 'Active' && (
-                                 <div className="absolute left-0 top-full mt-2 hidden group-hover/status:block z-20 bg-slate-900 text-white text-[9px] font-bold px-2 py-1 rounded uppercase tracking-tighter whitespace-nowrap shadow-xl">
-                                   Click to Inactivate
-                                 </div>
-                               )}
-                            </div>
-                         </td>
-                         <td className="px-8 py-6 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                               <button 
-                                 onClick={(e) => { e.stopPropagation(); handleEdit(user); }}
-                                 className="p-2 text-slate-300 hover:text-[#FF7F50] transition-colors"
-                               >
-                                 <PencilSimple size={18} />
-                               </button>
-                               <button 
-                                 onClick={(e) => { e.stopPropagation(); handleDelete(user); }}
-                                 className="p-2 text-slate-300 hover:text-rose-500 transition-colors"
-                               >
-                                 <Trash size={18} />
-                               </button>
-                            </div>
-                         </td>
-                      </tr>
-                    ))}
-                  </tbody>
-              </table>
-           </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        user.role === 'Student'
+                          ? 'border border-dashed border-slate-300 text-slate-600'
+                          : 'bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]'
+                      }`}>
+                        {user.role === 'Student' ? user.role : (user.roleGroup || user.role)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {user.role === 'Student' ? (
+                          ["Transport", "Chat"].map(feature => {
+                            const isActive = user.features?.includes(feature) || false;
+                            return (
+                              <button
+                                key={feature}
+                                onClick={(e) => { e.stopPropagation(); toggleFeature(user.id, feature); }}
+                                className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+                                  isActive
+                                    ? "bg-[var(--fg-ink)] text-white"
+                                    : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+                                }`}
+                              >
+                                {feature}
+                                {isActive ? <ToggleRight size={16} weight="fill" /> : <ToggleLeft size={16} />}
+                              </button>
+                            );
+                          })
+                        ) : (
+                          <select
+                            onClick={(e) => e.stopPropagation()}
+                            className="h-8 cursor-pointer rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 text-xs text-slate-700 outline-none transition-colors focus:border-[var(--fg-orange)]"
+                            value={user.roleGroupId || ""}
+                            onChange={(e) => {
+                               e.stopPropagation();
+                               void changeRoleGroup(user, e.target.value);
+                            }}
+                          >
+                            <option value="" disabled>-- Assign Role Group --</option>
+                            {roleGroups.map(r => (
+                              <option key={r.id} value={r.id}>{r.name}</option>
+                            ))}
+                          </select>
+                        )}
+                        {user.role === 'Student' && user.features?.includes("Transport") && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setModal({ type: 'assign-bus', user }); }}
+                            className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
+                              user.busAssigned
+                                ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+                                : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+                            }`}
+                          >
+                            <Bus size={14} weight="duotone" />
+                            {user.busAssigned ? `Route: ${user.busAssigned}` : "Assign Bus"}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="group/status relative">
+                        <div
+                          className={`flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 transition-colors ${
+                            user.status === 'Active'
+                              ? 'cursor-pointer bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] hover:bg-orange-100'
+                              : 'bg-[var(--fg-ink)] text-white'
+                          }`}
+                          onClick={(e) => {
+                            if (user.status === 'Active') {
+                              e.stopPropagation();
+                              setModal({ type: 'inactivate', user });
+                            }
+                          }}
+                        >
+                          {user.status === 'Active' ? <CheckCircle size={13} weight="fill" /> : <XCircle size={13} weight="fill" />}
+                          <span className="text-xs font-semibold">{user.status}</span>
+                          {user.status === 'Active' && <CaretDown size={11} weight="bold" className="opacity-50" />}
+                        </div>
+
+                        {/* Hover Tooltip/Label */}
+                        {user.status === 'Active' && (
+                          <div className="absolute left-0 top-full z-20 mt-1.5 hidden whitespace-nowrap rounded-md bg-[var(--fg-ink)] px-2 py-1 text-[11px] font-medium text-white group-hover/status:block">
+                            Click to Inactivate
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        {user.role === 'Student' && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleView(user); }}
+                            title="View student record"
+                            className="p-1.5 text-slate-400 transition-colors hover:text-[var(--fg-ink)]"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        )}
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleEdit(user); }}
+                          className="p-1.5 text-slate-400 transition-colors hover:text-[var(--fg-orange)]"
+                        >
+                          <PencilSimple size={16} />
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleDelete(user); }}
+                          className="p-1.5 text-slate-400 transition-colors hover:text-rose-500"
+                        >
+                          <Trash size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </PageSection>

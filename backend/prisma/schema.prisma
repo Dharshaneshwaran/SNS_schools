@@ -19,9 +19,13 @@ model User {
   updatedAt             DateTime               @updatedAt
   status                UserStatus             @default(active)
   phone                 String?
+  /// Module access ticked in the staff wizard (e.g. view_attendance). Stored for
+  /// the office to review; screens are not gated on it yet.
+  permissions           String[]               @default([])
   roleGroupId           String?
   roleGroup             RoleGroup?             @relation(fields: [roleGroupId], references: [id], onDelete: SetNull)
   groups                GroupMember[]
+  classTeacherOf        ClassSection[]         @relation("ClassTeacher")
   sentMessages          Message[]              @relation("SentMessages")
   notifications         Notification[]
   fcmTokens             FCMToken[]
@@ -34,6 +38,64 @@ model User {
   absentSubstitutions   Substitution[]         @relation("AbsentTeacher")
   substituteSubstitutions Substitution[]       @relation("SubstituteTeacher")
   wingCoordinator       Wing[]                 @relation("WingCoordinator")
+  sessions              UserSession[]
+  passwordResetTokens   PasswordResetToken[]
+}
+
+/// One row per signed-in device. The access/refresh tokens carry this id
+/// (`sid`) so a session can be revoked from the "Active devices" list.
+model UserSession {
+  id           String    @id @default(uuid())
+  userId       String
+  deviceName   String    @default("Unknown device")
+  deviceType   String    @default("desktop") // desktop | mobile | tablet | app | unknown
+  browser      String    @default("")
+  os           String    @default("")
+  ip           String    @default("")
+  userAgent    String    @default("")
+  createdAt    DateTime  @default(now())
+  lastActiveAt DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokedReason String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+}
+
+/// Append-only security/activity trail. No FK to User so history survives
+/// user deletion; name/role are copied at write time.
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  userName  String   @default("")
+  userRole  String   @default("")
+  action    String   // e.g. auth.login, auth.login_failed, settings.update, http.POST
+  entity    String   @default("")
+  entityId  String   @default("")
+  status    String   @default("success") // success | failure
+  details   Json?
+  ip        String   @default("")
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([action])
+}
+
+/// Single-use password reset links. Only the SHA-256 of the token is stored.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String    @default("")
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model RoleGroup {
@@ -100,6 +162,12 @@ model Group {
   id          String        @id @default(uuid())
   name        String
   description String?
+  /// custom (created by staff) | staff (all teachers) | admin (a teacher and the office) | class (one class-section)
+  kind        String        @default("custom")
+  classCode   String?
+  section     String?
+  /// Stable key of an automatically managed conversation, e.g. "staff:all", "class:10:A".
+  systemKey   String?       @unique
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   members     GroupMember[]
@@ -121,9 +189,19 @@ model GroupMember {
 model Message {
   id        String   @id @default(uuid())
   text      String
+  /// text | homework
+  kind      String   @default("text")
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentType String?
+  attachmentSize Int?
+  /// Extra structured data, e.g. the homework a message was created from.
+  meta      Json?
   senderId  String
   groupId   String
   createdAt DateTime @default(now())
+
+  @@index([groupId, createdAt])
   group     Group    @relation(fields: [groupId], references: [id])
   sender    User     @relation("SentMessages", fields: [senderId], references: [id])
 }
@@ -197,6 +275,11 @@ model SchoolSettings {
   contactEmail String   @default("")
   contactPhone String   @default("")
   address      String   @default("")
+  // School identity printed on report cards and shown in the app header
+  affiliationNo String  @default("")
+  schoolCode    String  @default("")
+  website       String  @default("")
+  established   String  @default("")
   // Section 6 - medium of instruction
   mediumOfInstruction String @default("English")
   secondLanguage      String @default("")
@@ -206,6 +289,9 @@ model SchoolSettings {
   minAttendancePercent   Int @default(75)
   consecutiveAbsenceAlerts Int @default(3)
   monthlyReportDay       Int @default(1)
+  // Settings tabs (security, facultyAccess, notifications, appearance, data).
+  // Missing keys fall back to defaults in settings-defaults.ts.
+  config       Json     @default("{}")
   updatedAt    DateTime @updatedAt
 }
 
@@ -297,6 +383,8 @@ model Homework {
   class       String
   section     String
   teacherId   String
+  /** When the admin pushed this homework to students. Null until then. */
+  sentAt      DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -309,6 +397,11 @@ model ExamResult {
   internal    Int
   exam        Int
   total       Int
+  /// Full marks for this subject in this assessment (100 for most, 50 for a
+  /// Grade 11 periodic test). Grades are worked out from total / maxMark.
+  maxMark     Int      @default(100)
+  /// Pupil was absent ("AB" on the report card); marks are stored as 0.
+  absent      Boolean  @default(false)
   grade       String
   remarks     String?
   academicYear String
@@ -403,6 +496,9 @@ model ClassSection {
   id      String @id @default(uuid())
   classId String
   name    String // "A", "B", ...
+  /// The class teacher: may message the pupils of this section.
+  classTeacherId String?
+  classTeacher   User?  @relation("ClassTeacher", fields: [classTeacherId], references: [id], onDelete: SetNull)
   class   SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
 
   @@unique([classId, name])
@@ -473,4 +569,41 @@ enum UserStatus {
   active
   away
   inactive
+}
+
+// ---------------------------------------------------------------------------
+// School-specific additions (SNS Academy, Coimbatore)
+// ---------------------------------------------------------------------------
+
+/// How an assessment is marked for a class. Matches the school's report cards:
+/// Grade IX/X/XII use theory 80 + internal 20, Grade XI periodic tests use
+/// theory 40 + internal 10, Computer Science is 70 + 30. A row with a null
+/// `subject` is the default for the whole class; a subject row overrides it.
+model ExamScheme {
+  id          String  @id @default(uuid())
+  classCode   String  // SchoolClass.code ("9", "10", "11", "12", ...)
+  examName    String  // ExamType.name ("Term 1", "Periodic Test 1", ...)
+  subject     String  @default("") // "" = every subject in the class
+  theoryMax   Int     @default(80)
+  internalMax Int     @default(20)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([classCode, examName, subject])
+}
+
+/// Co-curricular and extracurricular activities (sheet sections 8 and 9):
+/// sports, clubs and cultural activities with the classes they are open to.
+model Activity {
+  id          String   @id @default(uuid())
+  name        String
+  category    String   // sports | club | cultural | co-scholastic
+  classesInvolved String @default("") // free text, e.g. "Grade 6 - 12"
+  coordinator String   @default("")
+  description String   @default("")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([category, name])
 }

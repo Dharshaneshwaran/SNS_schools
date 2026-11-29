@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { MessagingService } from '../messaging/messaging.service';
 
 // --- DTOs ----------------------------------------------------------------
 // Plain classes, matching the HomeworkModule convention (no class-validator
@@ -89,7 +90,10 @@ export class UpdateMediumDto {
 
 @Injectable()
 export class AcademicsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly messaging: MessagingService,
+  ) {}
 
   /** Everything the Academic Structure screen needs in one call. */
   async overview() {
@@ -103,7 +107,10 @@ export class AcademicsService {
           orderBy: { sortOrder: 'asc' },
           include: {
             wing: true,
-            sections: { orderBy: { name: 'asc' } },
+            sections: {
+              orderBy: { name: 'asc' },
+              include: { classTeacher: { select: { id: true, name: true } } },
+            },
             subjects: {
               orderBy: { sortOrder: 'asc' },
               include: { subject: true },
@@ -202,6 +209,31 @@ export class AcademicsService {
     });
     if (exists) throw new BadRequestException(`Section "${name}" already exists.`);
     return this.prisma.classSection.create({ data: { classId, name } });
+  }
+
+  /** Sets (or clears, with null) the class teacher of a section. */
+  async setClassTeacher(classId: string, sectionId: string, teacherId: string | null) {
+    const section = await this.prisma.classSection.findFirst({
+      where: { id: sectionId, classId },
+    });
+    if (!section) throw new NotFoundException('Section not found.');
+    if (teacherId) {
+      const teacher = await this.prisma.user.findUnique({
+        where: { id: teacherId },
+        select: { role: true, status: true },
+      });
+      if (!teacher || teacher.role !== 'teacher' || teacher.status !== 'active') {
+        throw new BadRequestException('Choose an active teacher.');
+      }
+    }
+    const updated = await this.prisma.classSection.update({
+      where: { id: sectionId },
+      data: { classTeacherId: teacherId },
+      include: { classTeacher: { select: { id: true, name: true } } },
+    });
+    // Let the class conversation pick up the change straight away.
+    await this.messaging.ensureSystemGroups(true);
+    return updated;
   }
 
   async removeSection(classId: string, sectionId: string) {

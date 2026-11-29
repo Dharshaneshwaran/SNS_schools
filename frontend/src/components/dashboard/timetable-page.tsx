@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { 
   Calendar, 
   PencilSimple, 
@@ -14,16 +14,28 @@ import {
 import { PageSection } from "./page-section";
 import { apiRequest } from "../../services/api-client";
 import { ResourceLoading, ResourceError } from "./resource-states";
+import {
+  SidePanel,
+  PanelButton,
+  PanelField,
+  PanelGrid,
+  PanelSection,
+  panelInputCls,
+} from "../ui/side-panel";
+import { ConfirmDialog } from "../ui/confirm-dialog";
 
 interface TimeSlot {
   id: string;
   period: number;
   time: string;
+  startTime: string;
+  endTime: string;
   subject: string;
   grade: string;
   room: string;
   teacher?: string;
   teacherId?: string;
+  unassigned?: boolean;
 }
 
 interface DaySchedule {
@@ -34,7 +46,14 @@ interface DaySchedule {
 
 const initialSchedule: DaySchedule[] = [];
 
-const PERIODS = [1, 2, 3, 4, 5, 6, 7];
+/** The school runs eight periods a day. */
+const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
+const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+
+const toMinutes = (clock?: string) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(clock ?? "");
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
 
 const initialNewEntry = {
   day: "Monday",
@@ -68,6 +87,9 @@ export function TimetablePage() {
   const [newEntry, setNewEntry] = useState({ ...initialNewEntry });
   const [formError, setFormError] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
+  const [editingSlot, setEditingSlot] = useState<TimeSlot | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<{ day: string; slot: TimeSlot } | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -89,11 +111,14 @@ export function TimetablePage() {
             id: String(p.id),
             period: Number(p.period),
             time: p.time,
+            startTime: p.startTime ?? "",
+            endTime: p.endTime ?? "",
             subject: p.subject,
             grade: p.grade,
             room: p.room,
             teacher: p.teacher,
-            teacherId: p.teacherId
+            teacherId: p.teacherId,
+            unassigned: Boolean(p.unassigned)
           }))
         }))
       );
@@ -118,7 +143,31 @@ export function TimetablePage() {
 
   const openAddModal = () => {
     setFormError(null);
+    setEditingSlot(null);
+    setNewEntry({ ...initialNewEntry });
     setIsModalOpen(true);
+  };
+
+  const openEditModal = (day: string, slot: TimeSlot) => {
+    setFormError(null);
+    setEditingSlot(slot);
+    setNewEntry({
+      day,
+      period: slot.period,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      subject: slot.subject,
+      // The "not allotted yet" placeholder is not a real choice.
+      teacherId: slot.unassigned ? "" : slot.teacherId ?? "",
+      grade: slot.grade,
+      room: slot.room ?? "",
+    });
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    if (isMutating) return;
+    setIsModalOpen(false);
   };
 
   const handleAddEntry = async () => {
@@ -144,8 +193,8 @@ export function TimetablePage() {
     setIsMutating(true);
     setFormError(null);
     try {
-      await apiRequest("/timetable", {
-        method: "POST",
+      await apiRequest(editingSlot ? `/timetable/${editingSlot.id}` : "/timetable", {
+        method: editingSlot ? "PATCH" : "POST",
         body: JSON.stringify({
           day: newEntry.day,
           period: Number(newEntry.period),
@@ -160,106 +209,151 @@ export function TimetablePage() {
       });
       await loadTimetable(selectedClass, { silent: true });
       setIsModalOpen(false);
+      setEditingSlot(null);
       setFormError(null);
       setNewEntry({ ...initialNewEntry });
     } catch (err: any) {
       // Surface the backend's 400/409 message (e.g. day/period conflicts) inline.
-      setFormError(err.message || "Failed to add the slot.");
+      setFormError(err.message || (editingSlot ? "Failed to update the slot." : "Failed to add the slot."));
     } finally {
       setIsMutating(false);
     }
   };
 
-  const handleRemoveEntry = async (day: string, slot: TimeSlot) => {
+  const handleRemoveEntry = (day: string, slot: TimeSlot) => {
     if (isMutating) return;
-    if (!window.confirm(`Remove ${slot.subject} from ${day} period ${slot.period}?`)) return;
+    setRemoveError(null);
+    setRemoveTarget({ day, slot });
+  };
+
+  const confirmRemoveEntry = async () => {
+    if (!removeTarget) return;
     setIsMutating(true);
+    setRemoveError(null);
     try {
-      await apiRequest(`/timetable/${slot.id}`, { method: "DELETE" });
+      await apiRequest(`/timetable/${removeTarget.slot.id}`, { method: "DELETE" });
+      setRemoveTarget(null);
       await loadTimetable(selectedClass, { silent: true });
     } catch (err: any) {
-      alert(`Failed to remove the slot: ${err.message}`);
+      setRemoveError(err.message || "Failed to remove the slot.");
     } finally {
       setIsMutating(false);
     }
   };
 
-  const renderSlotCell = (day: string, slot: TimeSlot | undefined, cellClass: string) => (
-    <td className={`px-4 py-5 text-center ${cellClass}`}>
-      <div className="relative inline-flex flex-col items-center group">
-        <span>{slot ? slot.subject : "-"}</span>
-        {slot?.time ? (
-          <span className="mt-1 text-[10px] font-medium text-slate-400">{slot.time}</span>
+  const renderSlotCell = (day: string, period: number, slot: TimeSlot | undefined, cellClass: string) => (
+    <td key={`${day}-p${period}`} className={`px-2 py-3 text-center align-top ${cellClass}`}>
+      <div className="group relative flex min-h-[44px] flex-col items-center justify-center">
+        <span className="text-[12.5px] font-semibold leading-tight">{slot ? slot.subject : "-"}</span>
+        {slot ? (
+          slot.unassigned ? (
+            <span className="mt-0.5 text-[10.5px] font-medium text-rose-500">No teacher yet</span>
+          ) : slot.teacher ? (
+            <span className="mt-0.5 text-[10.5px] font-normal text-slate-500">{slot.teacher}</span>
+          ) : null
         ) : null}
         {isEditing && slot ? (
-          <button
-            type="button"
-            onClick={() => handleRemoveEntry(day, slot)}
-            aria-label={`Remove ${slot.subject}`}
-            className="absolute -right-3 -top-1 p-1 rounded-md text-slate-300 opacity-0 group-hover:opacity-100 hover:text-red-500 hover:bg-red-50 transition-all"
-          >
-            <X size={10} weight="bold" />
-          </button>
+          <div className="absolute -right-1.5 -top-1 flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+            <button
+              type="button"
+              onClick={() => openEditModal(day, slot)}
+              aria-label={`Edit ${slot.subject}`}
+              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <PencilSimple size={10} weight="bold" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRemoveEntry(day, slot)}
+              aria-label={`Remove ${slot.subject}`}
+              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+            >
+              <X size={10} weight="bold" />
+            </button>
+          </div>
         ) : null}
       </div>
     </td>
   );
 
+  /** Period header info (times) taken from whatever slot defines that period. */
+  const periodMeta = PERIODS.map((p) => {
+    for (const d of schedule) {
+      const s = d.slots.find((x) => x.period === p && x.time);
+      if (s) return { period: p, time: s.time.replace(/ AM| PM/g, ""), start: toMinutes(s.startTime), end: toMinutes(s.endTime) };
+    }
+    return { period: p, time: "", start: null as number | null, end: null as number | null };
+  });
+
+  /** Lunch sits after the period followed by the longest gap (>= 25 min). */
+  const lunchAfter = (() => {
+    let best: { after: number; gap: number } | null = null;
+    for (let i = 0; i < periodMeta.length - 1; i++) {
+      const end = periodMeta[i].end;
+      const nextStart = periodMeta[i + 1].start;
+      if (end == null || nextStart == null) continue;
+      const gap = nextStart - end;
+      if (gap >= 25 && (!best || gap > best.gap)) best = { after: periodMeta[i].period, gap };
+    }
+    return best?.after ?? 5;
+  })();
+
+  const headerActions = selectedClass ? (
+    <div className="flex gap-2">
+      <button 
+        onClick={() => setIsEditing(!isEditing)}
+        className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors"
+      >
+         {isEditing ? <CheckCircle size={14} /> : <PencilSimple size={14} />}
+         {isEditing ? "Save Schedule" : "Edit Timetable"}
+      </button>
+      {isEditing && (
+        <button 
+          onClick={openAddModal}
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
+        >
+           <Plus size={14} />
+        </button>
+      )}
+    </div>
+  ) : undefined;
+
   return (
-    <PageSection
+    <PageSection card
       eyebrow="Academic Schedule"
-      title={selectedClass ? `Timetable: ${selectedClass}` : "Master Timetable"}
+      title={selectedClass ? `Timetable · ${selectedClass}` : "Timetable"}
       description={selectedClass 
-        ? `Viewing detailed 8-period schedule for Class ${selectedClass}.` 
+        ? `Viewing the 8-period schedule for Class ${selectedClass}.` 
         : "Select a class to view its specific weekly schedule and coordinate with departments."}
+      actions={headerActions}
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
         
-        {/* Header Actions */}
-        <div className="flex flex-col md:flex-row justify-between items-center bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm gap-4">
-           <div className="flex items-center gap-4">
+        {/* Header Info */}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--fg-line)] pb-2.5">
+           <div className="flex items-center gap-3">
               {selectedClass ? (
                 <button 
                   onClick={() => setSelectedClass(null)}
-                  className="h-12 w-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-slate-900 transition-all"
+                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
                 >
-                  <CaretLeft size={24} weight="bold" />
+                  <CaretLeft size={14} weight="bold" />
                 </button>
               ) : (
-                <div className="h-12 w-12 rounded-2xl bg-slate-50 flex items-center justify-center text-[#FF7F50]">
-                   <Calendar size={24} weight="duotone" />
+                <div className="h-8 w-8 rounded-lg bg-[var(--fg-orange-soft)] flex items-center justify-center text-[var(--fg-orange-deep)]">
+                   <Calendar size={16} weight="duotone" />
                 </div>
               )}
               <div>
-                 <h4 className="text-lg font-bold text-slate-900">{selectedClass ? `Class ${selectedClass}` : "Weekly View"}</h4>
-                 <p className="text-xs text-slate-500 font-medium">{data?.weekLabel || "May 2024 • Term 1 Schedule"}</p>
+                 <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">{selectedClass ? `Class ${selectedClass}` : "Weekly View"}</h4>
+                 <p className="text-[11.5px] text-slate-500">{data?.weekLabel || "May 2024 • Term 1 Schedule"}</p>
               </div>
            </div>
            {!selectedClass ? (
-             <p className="text-xs font-bold text-slate-400">
-               Classes are created from admissions
-             </p>
-           ) : (
-             <div className="flex gap-2">
-                <button 
-                  onClick={() => setIsEditing(!isEditing)}
-                  className={`px-6 py-3 rounded-xl font-bold text-sm transition-all flex items-center gap-2 ${
-                    isEditing ? "bg-emerald-500 text-white" : "bg-slate-900 text-white"
-                  }`}
-                >
-                   {isEditing ? <CheckCircle size={18} /> : <PencilSimple size={18} />}
-                   {isEditing ? "Save Schedule" : "Edit Timetable"}
-                </button>
-                {isEditing && (
-                  <button 
-                    onClick={openAddModal}
-                    className="p-3 bg-slate-50 text-slate-400 rounded-xl hover:bg-slate-100 transition-all"
-                  >
-                     <Plus size={20} />
-                  </button>
-                )}
-             </div>
-           )}
+             <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-[11.5px] font-medium text-slate-600">
+               Classes come from Academic Structure
+             </span>
+           ) : null}
         </div>
 
         {isLoading ? <ResourceLoading label="timetable" /> : null}
@@ -268,56 +362,63 @@ export function TimetablePage() {
         {!isLoading && !error ? (
           !selectedClass ? (
             /* Class Selection Grid */
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
               {classes.map((cls) => (
                 <motion.button
                   key={cls}
-                  whileHover={{ y: -5, scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setSelectedClass(cls)}
-                  className="group flex flex-col items-center justify-center p-8 bg-white border border-slate-100 rounded-[2.5rem] shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all gap-4"
+                  className="group flex flex-col items-center justify-center p-4 bg-white border border-[var(--fg-line)] rounded-xl hover:border-orange-200 hover:bg-[var(--fg-orange-soft)]/40 transition-colors gap-2.5"
                 >
-                  <div className="h-16 w-16 rounded-3xl bg-slate-50 flex items-center justify-center text-slate-400 group-hover:bg-[#FF7F50] group-hover:text-white transition-all">
-                    <GraduationCap size={32} weight="duotone" />
+                  <div className="h-10 w-10 rounded-lg bg-[#F6F7F9] flex items-center justify-center text-slate-400 group-hover:bg-[var(--fg-orange)] group-hover:text-white transition-colors">
+                    <GraduationCap size={22} weight="duotone" />
                   </div>
                   <div className="text-center">
-                    <span className="text-2xl font-black text-slate-900">{cls}</span>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Grade {cls.split('-')[0]}</p>
+                    <span className="text-[15px] font-bold text-[var(--fg-ink)]">{cls}</span>
+                    <p className="text-[11px] text-slate-500 mt-0.5">{/^\d+$/.test(cls.split('-')[0]) ? `Grade ${cls.split('-')[0]}` : cls.split('-')[0]}</p>
                   </div>
                 </motion.button>
               ))}
               {/* New classes come from admissions, not from here */}
               <motion.div
-                className="flex flex-col items-center justify-center p-8 bg-slate-50 border-2 border-dashed border-slate-200 rounded-[2.5rem] gap-4"
+                className="flex flex-col items-center justify-center p-4 bg-[#F9FAFB] border border-dashed border-slate-300 rounded-xl gap-2.5"
               >
-                <div className="h-16 w-16 rounded-3xl bg-white flex items-center justify-center text-slate-300 border border-slate-100">
-                  <Plus size={28} weight="bold" />
+                <div className="h-10 w-10 rounded-lg bg-white flex items-center justify-center text-slate-400 border border-[var(--fg-line)]">
+                  <Plus size={18} weight="bold" />
                 </div>
                 <div className="text-center">
-                  <span className="text-sm font-black text-slate-400">New classes</span>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Created from admissions</p>
+                  <span className="text-[13px] font-semibold text-slate-600">New classes</span>
+                  <p className="text-[11px] text-slate-500 mt-0.5">Add them in Academic Structure</p>
                 </div>
               </motion.div>
             </div>
           ) : (
             /* Tabular Timetable Grid */
-            <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden mt-4">
+            <div className="bg-white rounded-xl border border-[var(--fg-line)] overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[800px]">
+                <table className="w-full text-left border-collapse min-w-[980px]">
                   <thead>
-                    <tr className="bg-slate-50/80 text-[10px] uppercase tracking-widest text-slate-500 font-black border-b border-slate-100">
-                      <th className="px-6 py-6 border-r border-slate-100 w-40 text-center">DAY / PERIOD</th>
-                      <th className="px-4 py-6 text-center">I</th>
-                      <th className="px-4 py-6 text-center">II</th>
-                      <th className="px-4 py-6 text-center">III</th>
-                      <th className="px-4 py-6 text-center text-sky-600 bg-sky-50/50">LUNCH</th>
-                      <th className="px-4 py-6 text-center">IV</th>
-                      <th className="px-4 py-6 text-center">V</th>
-                      <th className="px-4 py-6 text-center">VI</th>
-                      <th className="px-4 py-6 text-center text-[#FF7F50]">VII</th>
+                    <tr className="text-[11px] uppercase tracking-[0.08em] text-slate-500 font-semibold border-b border-[var(--fg-line)]">
+                      <th className="px-3 py-3 border-r border-[var(--fg-line)] w-28 text-center">DAY / PERIOD</th>
+                      {periodMeta.flatMap((m) => {
+                        const cells = [
+                          <th key={`h-${m.period}`} className="px-2 py-2.5 text-center">
+                            <div>{ROMAN[m.period - 1]}</div>
+                            {m.time ? (
+                              <div className="mt-0.5 text-[10px] font-normal normal-case tracking-normal text-slate-400">{m.time}</div>
+                            ) : null}
+                          </th>,
+                        ];
+                        if (m.period === lunchAfter) {
+                          cells.push(
+                            <th key="h-lunch" className="px-2 py-3 text-center text-slate-400 bg-[#F9FAFB]">LUNCH</th>,
+                          );
+                        }
+                        return cells;
+                      })}
                     </tr>
                   </thead>
-                  <tbody className="text-xs font-bold text-slate-900">
+                  <tbody className="text-[13px] font-medium text-[var(--fg-ink)]">
                     {days.map((day) => {
                       const daySchedule = schedule.find(s => s.day === day);
                       // Look each period up by its real period number so period 1
@@ -326,20 +427,21 @@ export function TimetablePage() {
                       (daySchedule?.slots || []).forEach(s => slotByPeriod.set(s.period, s));
 
                       return (
-                        <tr key={day} className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/50 transition-colors">
-                          <td className="px-6 py-5 border-r border-slate-100 uppercase tracking-wider font-black text-slate-800 text-center italic">
+                        <tr key={day} className="border-b border-[var(--fg-line)] last:border-b-0 hover:bg-slate-50/60 transition-colors">
+                          <td className="px-3 py-3 border-r border-[var(--fg-line)] text-[11px] uppercase tracking-[0.08em] font-semibold text-[var(--fg-ink)] text-center">
                             {day}
                           </td>
-                          {renderSlotCell(day, slotByPeriod.get(1), "text-slate-600")}
-                          {renderSlotCell(day, slotByPeriod.get(2), "text-slate-600")}
-                          {renderSlotCell(day, slotByPeriod.get(3), "text-slate-600")}
-                          <td className="px-4 py-5 text-center text-sky-400 font-bold italic bg-sky-50/20 text-[10px] tracking-widest">
-                            LUNCH
-                          </td>
-                          {renderSlotCell(day, slotByPeriod.get(4), "text-slate-600")}
-                          {renderSlotCell(day, slotByPeriod.get(5), "text-slate-600")}
-                          {renderSlotCell(day, slotByPeriod.get(6), "text-slate-600")}
-                          {renderSlotCell(day, slotByPeriod.get(7), "text-[#FF7F50] font-bold")}
+                          {PERIODS.flatMap((p) => {
+                            const cells = [renderSlotCell(day, p, slotByPeriod.get(p), "text-slate-700")];
+                            if (p === lunchAfter) {
+                              cells.push(
+                                <td key={`${day}-lunch`} className="px-2 py-3 text-center text-slate-400 bg-[#F9FAFB] text-[10.5px] font-semibold uppercase tracking-[0.08em]">
+                                  LUNCH
+                                </td>,
+                              );
+                            }
+                            return cells;
+                          })}
                         </tr>
                       );
                     })}
@@ -348,12 +450,12 @@ export function TimetablePage() {
               </div>
               
               {isEditing && (
-                <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <div className="px-4 py-3 border-t border-[var(--fg-line)] flex justify-end">
                    <button 
                      onClick={openAddModal}
-                     className="flex items-center gap-2 px-6 py-3 bg-[#FF7F50] text-white rounded-xl text-sm font-bold shadow-lg shadow-[#FF7F50]/20 hover:bg-[#e66a3e] transition-all"
+                     className="flex h-9 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white hover:bg-slate-800 transition-colors"
                    >
-                      <Plus size={18} weight="bold" /> Add Slot Override
+                      <Plus size={14} weight="bold" /> Add Slot Override
                    </button>
                 </div>
               )}
@@ -363,142 +465,148 @@ export function TimetablePage() {
 
       </div>
 
-      {/* Add Slot Modal */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-            />
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="relative bg-white rounded-[2.5rem] w-full max-w-md shadow-2xl overflow-hidden"
-            >
-              <div className="p-8 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <h3 className="text-xl font-black text-slate-900">Add Time Slot</h3>
-                <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white rounded-xl text-slate-400 transition-all hover:rotate-90">
-                  <X size={24} weight="bold" />
-                </button>
-              </div>
-              
-              <div className="p-8 space-y-5">
-                {formError ? (
-                  <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-600">
-                    {formError}
-                  </div>
-                ) : null}
-
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Day</label>
-                  <select 
-                    value={newEntry.day}
-                    onChange={e => setNewEntry({...newEntry, day: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                  >
-                    {days.map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Start Time</label>
-                    <input 
-                      type="time" 
-                      value={newEntry.startTime}
-                      onChange={e => setNewEntry({...newEntry, startTime: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">End Time</label>
-                    <input 
-                      type="time" 
-                      value={newEntry.endTime}
-                      onChange={e => setNewEntry({...newEntry, endTime: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Period</label>
-                    <select 
-                      value={newEntry.period}
-                      onChange={e => setNewEntry({...newEntry, period: Number(e.target.value)})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                    >
-                      {PERIODS.map(p => <option key={p} value={p}>{p}</option>)}
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Room</label>
-                    <input 
-                      type="text" 
-                      placeholder="Room 101"
-                      value={newEntry.room}
-                      onChange={e => setNewEntry({...newEntry, room: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Subject</label>
-                  <select 
-                    value={newEntry.subject}
-                    onChange={e => setNewEntry({...newEntry, subject: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                  >
-                    <option value="">Select subject</option>
-                    {subjects.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Teacher</label>
-                  <select 
-                    value={newEntry.teacherId}
-                    onChange={e => setNewEntry({...newEntry, teacherId: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10"
-                  >
-                    <option value="">Select teacher</option>
-                    {teachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">Grade</label>
-                  <input 
-                    type="text" 
-                    placeholder="10-A"
-                    value={selectedClass || newEntry.grade}
-                    disabled={!!selectedClass}
-                    onChange={e => setNewEntry({...newEntry, grade: e.target.value})}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#FF7F50]/10 disabled:opacity-50"
-                  />
-                </div>
-              </div>
-
-              <div className="p-8 bg-slate-50 border-t border-slate-100">
-                <button 
-                  onClick={handleAddEntry}
-                  disabled={isMutating}
-                  className="w-full bg-[#FF7F50] text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-[#FF7F50]/20 hover:bg-[#e66a3e] transition-all transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+      {/* Add Slot panel */}
+      <SidePanel
+        open={isModalOpen}
+        onClose={closeModal}
+        busy={isMutating}
+        size="md"
+        title={editingSlot ? "Edit Time Slot" : "Add Time Slot"}
+        subtitle={selectedClass ? `Class ${selectedClass}` : "Add a period to the weekly timetable"}
+        error={formError}
+        footer={
+          <>
+            <PanelButton onClick={closeModal} disabled={isMutating}>
+              Cancel
+            </PanelButton>
+            <PanelButton variant="primary" onClick={handleAddEntry} loading={isMutating} loadingLabel={editingSlot ? "Saving..." : "Adding..."}>
+              {editingSlot ? "Save changes" : "Add to Schedule"}
+            </PanelButton>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleAddEntry();
+          }}
+        >
+          <PanelSection title="Class" required>
+            <PanelField label="Grade" required>
+              {classes.length > 0 ? (
+                <select
+                  value={selectedClass || newEntry.grade}
+                  disabled={!!selectedClass}
+                  onChange={e => setNewEntry({...newEntry, grade: e.target.value})}
+                  className={panelInputCls}
                 >
-                  {isMutating ? "Adding..." : "Add to Schedule"}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                  <option value="">Select class and section</option>
+                  {classes.map(c => <option key={c} value={c}>Class {c}</option>)}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder="10-A"
+                  value={selectedClass || newEntry.grade}
+                  disabled={!!selectedClass}
+                  onChange={e => setNewEntry({...newEntry, grade: e.target.value})}
+                  className={panelInputCls}
+                />
+              )}
+            </PanelField>
+          </PanelSection>
+
+          <PanelSection title="Schedule" required>
+            <PanelGrid>
+              <PanelField label="Day" required>
+                <select
+                  value={newEntry.day}
+                  onChange={e => setNewEntry({...newEntry, day: e.target.value})}
+                  className={panelInputCls}
+                >
+                  {days.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </PanelField>
+              <PanelField label="Period" required>
+                <select
+                  value={newEntry.period}
+                  onChange={e => setNewEntry({...newEntry, period: Number(e.target.value)})}
+                  className={panelInputCls}
+                >
+                  {PERIODS.map(p => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </PanelField>
+              <PanelField label="Start Time" required>
+                <input
+                  type="time"
+                  value={newEntry.startTime}
+                  onChange={e => setNewEntry({...newEntry, startTime: e.target.value})}
+                  className={panelInputCls}
+                />
+              </PanelField>
+              <PanelField label="End Time" required>
+                <input
+                  type="time"
+                  value={newEntry.endTime}
+                  onChange={e => setNewEntry({...newEntry, endTime: e.target.value})}
+                  className={panelInputCls}
+                />
+              </PanelField>
+              <PanelField label="Room" className="sm:col-span-2">
+                <input
+                  type="text"
+                  placeholder="Room 101"
+                  value={newEntry.room}
+                  onChange={e => setNewEntry({...newEntry, room: e.target.value})}
+                  className={panelInputCls}
+                />
+              </PanelField>
+            </PanelGrid>
+          </PanelSection>
+
+          <PanelSection title="Subject &amp; teacher" required>
+            <PanelGrid>
+              <PanelField label="Subject" required>
+                <select
+                  value={newEntry.subject}
+                  onChange={e => setNewEntry({...newEntry, subject: e.target.value})}
+                  className={panelInputCls}
+                >
+                  <option value="">Select subject</option>
+                  {(subjects.includes(newEntry.subject) || !newEntry.subject ? subjects : [newEntry.subject, ...subjects]).map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </PanelField>
+              <PanelField label="Teacher" required>
+                <select
+                  value={newEntry.teacherId}
+                  onChange={e => setNewEntry({...newEntry, teacherId: e.target.value})}
+                  className={panelInputCls}
+                >
+                  <option value="">Select teacher</option>
+                  {teachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </PanelField>
+            </PanelGrid>
+          </PanelSection>
+          <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
+        </form>
+      </SidePanel>
+
+      <ConfirmDialog
+        open={removeTarget !== null}
+        title="Remove this slot?"
+        confirmLabel="Remove"
+        loadingLabel="Removing..."
+        loading={isMutating}
+        destructive
+        error={removeError}
+        onConfirm={confirmRemoveEntry}
+        onClose={() => setRemoveTarget(null)}
+      >
+        {removeTarget
+          ? `${removeTarget.slot.subject} on ${removeTarget.day}, period ${removeTarget.slot.period}, will be removed from the timetable.`
+          : null}
+      </ConfirmDialog>
     </PageSection>
   );
 }

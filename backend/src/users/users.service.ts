@@ -1,6 +1,8 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { AuthUser } from '../auth/auth.types';
+import { hashPassword, verifyPassword } from '../common/utils/password.util';
+import { classKeyMap, loadClasses, toClassCode } from '../common/utils/class-keys';
 
 @Injectable()
 export class UsersService implements OnModuleInit {
@@ -27,8 +29,9 @@ export class UsersService implements OnModuleInit {
           status: 'active',
         },
       });
-    } else if (existing.password !== (process.env.DEMO_USER_PASSWORD ?? 'ChangeMe123!')) {
-      // Sync password if it changed in .env
+    } else if (!verifyPassword(process.env.DEMO_USER_PASSWORD ?? 'ChangeMe123!', existing.password)) {
+      // Sync password if it changed in .env. Compare with verifyPassword so a hashed
+      // password is not overwritten on every boot.
       await this.prisma.user.update({
         where: { id: existing.id },
         data: { password: process.env.DEMO_USER_PASSWORD ?? 'ChangeMe123!' },
@@ -36,12 +39,19 @@ export class UsersService implements OnModuleInit {
     }
   }
 
+  /** Every class code in the school, in school order, plus any odd values still on pupil records. */
   async getClasses() {
+    const classes = await loadClasses(this.prisma);
+    const keys = classKeyMap(classes);
+    const known = new Set(classes.map((c) => c.code));
     const profiles = await this.prisma.studentProfile.findMany({
       select: { class: true },
       distinct: ['class'],
     });
-    return profiles.map((p) => p.class).filter(Boolean).sort();
+    const extras = profiles
+      .map((p) => toClassCode(keys, p.class))
+      .filter((code) => code && !known.has(code));
+    return [...classes.map((c) => c.code), ...new Set(extras)];
   }
 
   async getSystemStats() {
@@ -61,6 +71,7 @@ export class UsersService implements OnModuleInit {
 
   async findAll() {
     const users = await this.prisma.user.findMany({
+      where: { NOT: { email: { startsWith: 'unassigned@' } } },
       include: {
         teacherProfile: true,
         studentProfile: true,
@@ -73,6 +84,7 @@ export class UsersService implements OnModuleInit {
   /** Staff-facing directory: everything findAll returns except the password. */
   async findDirectory() {
     const users = await this.prisma.user.findMany({
+      where: { NOT: { email: { startsWith: 'unassigned@' } } },
       select: {
         id: true,
         name: true,
@@ -81,6 +93,7 @@ export class UsersService implements OnModuleInit {
         department: true,
         status: true,
         phone: true,
+        permissions: true,
         roleGroupId: true,
         createdAt: true,
         updatedAt: true,
@@ -135,7 +148,7 @@ export class UsersService implements OnModuleInit {
     try {
       await this.prisma.user.update({
         where: { id },
-        data: { password: newPassword },
+        data: { password: hashPassword(newPassword) },
       });
       return true;
     } catch {
@@ -145,7 +158,7 @@ export class UsersService implements OnModuleInit {
 
   async updateProfile(
     id: string,
-    data: { name?: string; email?: string },
+    data: { name?: string; email?: string; phone?: string | null },
   ): Promise<boolean> {
     try {
       await this.prisma.user.update({
@@ -153,8 +166,17 @@ export class UsersService implements OnModuleInit {
         data: {
           ...(data.name && { name: data.name }),
           ...(data.email && { email: data.email.toLowerCase() }),
+          // An empty string clears the number.
+          ...(data.phone !== undefined && { phone: data.phone ? data.phone : null }),
         },
       });
+      if (data.phone !== undefined) {
+        // Teachers keep a second copy on their profile; keep the two in step.
+        await this.prisma.teacherProfile.updateMany({
+          where: { userId: id },
+          data: { phone: data.phone ? data.phone : null },
+        });
+      }
       return true;
     } catch {
       return false;
@@ -189,23 +211,58 @@ export class UsersService implements OnModuleInit {
     }
   }
 
+  /**
+   * Permanently removes an account and the pupil-specific records that hang off
+   * it (marks, attendance). Accounts that other records still point at
+   * (timetable slots, substitutions, announcements, chat messages) are refused
+   * up front so nothing is half-deleted; those should be marked inactive.
+   */
   async deleteUser(id: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      include: { studentProfile: true },
+    });
+    if (!user) throw new NotFoundException('User not found.');
+
+    const [timetable, absences, covers, announcements, messages] = await Promise.all([
+      this.prisma.timetableEntry.count({ where: { teacherId: id } }),
+      this.prisma.substitution.count({ where: { absentTeacherId: id } }),
+      this.prisma.substitution.count({ where: { substituteTeacherId: id } }),
+      this.prisma.announcement.count({ where: { authorId: id } }),
+      this.prisma.message.count({ where: { senderId: id } }),
+    ]);
+    const blockers = [
+      timetable && `${timetable} timetable slot${timetable === 1 ? '' : 's'}`,
+      absences + covers && `${absences + covers} substitution${absences + covers === 1 ? '' : 's'}`,
+      announcements && `${announcements} announcement${announcements === 1 ? '' : 's'}`,
+      messages && `${messages} chat message${messages === 1 ? '' : 's'}`,
+    ].filter(Boolean);
+    if (blockers.length > 0) {
+      throw new ConflictException(
+        `${user.name} still has ${blockers.join(', ')}. Mark the account inactive instead of deleting it.`,
+      );
+    }
+
     try {
-      // Delete associated records first to avoid foreign key constraints
-      await this.prisma.teacherProfile.deleteMany({ where: { userId: id } });
-      await this.prisma.studentProfile.deleteMany({ where: { userId: id } });
-      await this.prisma.groupMember.deleteMany({ where: { userId: id } });
-      
-      await this.prisma.user.delete({
-        where: { id },
+      await this.prisma.$transaction(async (tx) => {
+        const profile = user.studentProfile;
+        if (profile) {
+          await tx.examResult.deleteMany({
+            where: { studentId: { in: [profile.id, profile.studentId, profile.userId] } },
+          });
+          await tx.attendance.deleteMany({ where: { studentId: profile.studentId } });
+        }
+        await tx.teacherProfile.deleteMany({ where: { userId: id } });
+        await tx.studentProfile.deleteMany({ where: { userId: id } });
+        await tx.groupMember.deleteMany({ where: { userId: id } });
+        await tx.user.delete({ where: { id } });
       });
       return true;
     } catch (error) {
       console.error('Delete user error:', error);
-      return false;
+      throw new ConflictException('This account is still used by other records. Mark it inactive instead of deleting it.');
     }
   }
-
   async updateRole(id: string, role: string): Promise<boolean> {
     try {
       await this.prisma.user.update({
@@ -260,16 +317,34 @@ export class UsersService implements OnModuleInit {
     password?: string;
     dateOfBirth?: string;
     weddingDate?: string;
+    role?: string;
+    permissions?: string[];
   }) {
     const autoId = data.employeeId || await this.generateId('TCH');
     const autoPassword = data.password || this.generatePassword();
 
-    return this.prisma.user.create({
+    // The wizard's "Primary Identity Role" maps onto the app's roles. Anything else
+    // is refused rather than silently downgraded.
+    const roleByChoice: Record<string, 'teacher' | 'coordinator' | 'admin'> = {
+      teacher: 'teacher',
+      dept_head: 'coordinator',
+      admin: 'admin',
+    };
+    const choice = data.role ?? 'teacher';
+    const role = roleByChoice[choice];
+    if (!role) throw new BadRequestException(`Unknown role "${choice}".`);
+    const permissions = [...new Set((data.permissions ?? []).map(String))];
+    if (permissions.length > 30 || permissions.some((p) => !/^[a-z][a-z_]{2,39}$/.test(p))) {
+      throw new BadRequestException('Permissions must be a short list of access names such as view_attendance.');
+    }
+
+    const created = await this.prisma.user.create({
       data: {
         name: data.name,
         email: data.email.toLowerCase(),
-        password: autoPassword,
-        role: 'teacher',
+        password: hashPassword(autoPassword),
+        role,
+        permissions,
         department: data.department,
         status: 'active',
         teacherProfile: {
@@ -284,19 +359,24 @@ export class UsersService implements OnModuleInit {
         },
       },
     });
+    return this.withoutPassword(created, data.password ? undefined : autoPassword);
+  }
+
+  /** Never send the stored password back; show a generated one once so the office can pass it on. */
+  private withoutPassword<T extends { password?: string }>(user: T, generated?: string) {
+    const { password: _stored, ...safe } = user;
+    return generated ? { ...safe, temporaryPassword: generated } : safe;
   }
 
   async createStudent(data: any) {
-    console.log('Creating Student with data:', { ...data, password: data.password ? '***' : 'empty' });
     const autoId = data.studentId || await this.generateId('STD');
     const autoPassword = data.password || this.generatePassword();
-    console.log('Final Student Credentials:', { id: autoId, password: autoPassword });
 
-    return this.prisma.user.create({
+    const created = await this.prisma.user.create({
       data: {
         name: data.name,
         email: data.email.toLowerCase(),
-        password: autoPassword,
+        password: hashPassword(autoPassword),
         role: 'parent',
         department: data.department,
         status: 'active',
@@ -338,7 +418,9 @@ export class UsersService implements OnModuleInit {
           },
         },
       },
+      include: { studentProfile: true },
     });
+    return this.withoutPassword(created, data.password ? undefined : autoPassword);
   }
 
   private mapUser(user: any): AuthUser {
@@ -350,6 +432,9 @@ export class UsersService implements OnModuleInit {
       role: user.role.toLowerCase() as any,
       department: user.department,
       status: user.status.toLowerCase() as any,
+      roleGroupId: user.roleGroupId ?? null,
+      permissions: user.permissions ?? [],
+      phone: user.phone ?? null,
       studentProfile: user.studentProfile,
       teacherProfile: user.teacherProfile,
     };

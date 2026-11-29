@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Bell, User, BookOpen, ChartBar,
-  Bus, Gear, Images, CaretDown, SignOut, GraduationCap, ChatCircleDots, House
+  Bell, BookOpen, ChartBar, Bus, Gear, Images, CaretDown, SignOut, ChatCircleDots, House,
 } from "@phosphor-icons/react";
 import { MenuKey, Student } from "../../types/dashboard";
 import { DashboardTheme } from "../../types/theme";
@@ -19,9 +18,18 @@ interface Props {
   setActiveMenu: (m: MenuKey) => void;
   theme: DashboardTheme;
   onMenuClick?: () => void;
+  /** Unread announcements, shown on the Announcements entry. */
+  unreadCount?: number;
 }
 
-export default function ParentSidebar({ students, activeStudent, setActiveStudent, activeMenu, setActiveMenu, theme, onMenuClick }: Props) {
+/**
+ * Parent portal sidebar. Same structure and tokens as the staff console sidebar
+ * (brand tile, small caps section titles, soft orange active row) so a parent and
+ * a teacher see one product.
+ */
+export default function ParentSidebar({
+  students, activeStudent, setActiveStudent, activeMenu, setActiveMenu, theme, onMenuClick, unreadCount = 0,
+}: Props) {
   const [showStudentDropdown, setShowStudentDropdown] = useState(false);
   const router = useRouter();
 
@@ -32,199 +40,128 @@ export default function ParentSidebar({ students, activeStudent, setActiveStuden
 
   const sections: {
     title: string;
-    items: {
-      key: MenuKey;
-      label: string;
-      icon: any;
-      badge?: number;
-    }[];
+    items: { key: MenuKey; label: string; icon: any; count?: number }[];
   }[] = [
     {
-      title: "MENU",
+      title: "WORKSPACE",
       items: [
-        { key: "events",        label: "Events Gallery", icon: Images },
-        { key: "dashboard",     label: "Dashboard",      icon: House },
-        { key: "diary",         label: "Diary & Homework", icon: BookOpen, badge: 3 },
-        { key: "notifications", label: "Announcements",  icon: Bell },
-        { key: "communication", label: "Messages",       icon: ChatCircleDots },
-      ]
+        { key: "dashboard", label: "Dashboard", icon: House },
+        { key: "diary", label: "Diary & Homework", icon: BookOpen },
+        { key: "notifications", label: "Announcements", icon: Bell, count: unreadCount },
+        { key: "communication", label: "Messages", icon: ChatCircleDots },
+        { key: "events", label: "Event Gallery", icon: Images },
+      ],
     },
     {
       title: "TOOLS",
       items: [
-        { key: "academic",  label: "Academic Reports", icon: ChartBar },
-        { key: "transport", label: "Transport Tracking", icon: Bus },
-        { key: "settings",  label: "Settings",       icon: Gear },
-      ]
-    }
+        { key: "academic", label: "Academic Reports", icon: ChartBar },
+        { key: "transport", label: "Transport", icon: Bus },
+        { key: "settings", label: "Settings", icon: Gear },
+      ],
+    },
   ];
 
+  const soft = theme.isDark ? "rgba(232,131,42,0.16)" : "#FDEBD3";
+  const softText = theme.isDark ? "#F4A860" : "#B8621A";
+
   return (
-    <aside className="hide-scrollbar" style={{
-      width: 280,
-      height: "100vh",
-      background: theme.sidebarBg,
-      borderRight: `1px solid ${theme.border}`,
-      display: "flex",
-      flexDirection: "column",
-      flexShrink: 0,
-      zIndex: 50,
-      transition: "all 0.3s ease",
-      overflow: "visible"
-    }}>
-      {/* Logo Section */}
-      <div style={{ padding: "32px 24px 24px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ 
-            width: 42, height: 42, 
-            display: "flex", alignItems: "center", justifyContent: "center",
-            background: "#fff",
-            borderRadius: 12,
-            boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
-            padding: 7,
-            border: "1px solid rgba(0,0,0,0.04)"
-          }}>
-            <img 
-              src="/images/logo.png" 
-              alt="Logo" 
-              style={{ width: "100%", height: "auto", objectFit: "contain" }} 
-            />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ 
-              fontFamily: "var(--font-poppins, 'Poppins', sans-serif)", 
-              fontWeight: 800, 
-              fontSize: 18, 
-              color: theme.text,
-              letterSpacing: "-0.01em",
-              lineHeight: 1.2
-            }}>
-              SNS <span style={{ color: "#FF7F50" }}>Academy</span>
-            </span>
-            <span style={{ 
-              fontSize: 10, 
-              fontWeight: 700, 
-              color: "#636E72", 
-              textTransform: "uppercase", 
-              letterSpacing: "0.05em"
-            }}>
-              Parent Portal
-            </span>
-          </div>
+    <aside
+      className="hide-scrollbar"
+      style={{
+        width: 240,
+        height: "100vh",
+        background: theme.sidebarBg,
+        borderRight: `1px solid ${theme.border}`,
+        display: "flex",
+        flexDirection: "column",
+        flexShrink: 0,
+        zIndex: 50,
+        overflow: "visible",
+      }}
+    >
+      {/* Brand */}
+      <div style={{ padding: "14px 14px 10px", display: "flex", alignItems: "center", gap: 10 }}>
+        <div
+          style={{
+            width: 32, height: 32, borderRadius: 8, background: "#E8832A", color: "#fff",
+            display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, flexShrink: 0,
+          }}
+        >
+          S
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <p style={{ fontSize: 13, fontWeight: 700, color: theme.text, lineHeight: 1, letterSpacing: "-0.01em" }}>SNS Academy</p>
+          <p style={{ fontSize: 10, fontWeight: 500, color: theme.textMuted, marginTop: 4 }}>Parent Portal</p>
         </div>
       </div>
 
-      {/* Student Switcher */}
-      <div style={{ padding: "0 16px 24px", position: "relative" }}>
-        <div style={{
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          background: theme.isDark ? "rgba(255,127,80,0.1)" : "rgba(255,127,80,0.05)",
-          border: `1px solid ${theme.isDark ? "rgba(255,127,80,0.2)" : "rgba(255,127,80,0.1)"}`,
-          borderRadius: 14,
-          overflow: "hidden"
-        }}>
-          <button 
-            onClick={() => setActiveMenu("profile")}
-            style={{
-              flex: 1,
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "12px 0 12px 16px",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              textAlign: "left"
-            }}
+      {/* Student switcher */}
+      <div style={{ padding: "4px 12px 14px", position: "relative" }}>
+        <div
+          style={{
+            display: "flex", alignItems: "center", background: theme.cardBg,
+            border: `1px solid ${theme.border}`, borderRadius: 10, overflow: "hidden",
+          }}
+        >
+          <button
+            onClick={() => { setActiveMenu("profile"); onMenuClick?.(); }}
+            style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, padding: "8px 0 8px 10px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}
           >
-            <div style={{ 
-              width: 32, height: 32, 
-              borderRadius: 10, 
-              background: "linear-gradient(135deg,#FF7F50,#e66a3e)",
-              color: "white", fontWeight: 800, fontSize: 12,
-              display: "flex", alignItems: "center", justifyContent: "center"
-            }}>
+            <div
+              style={{
+                width: 30, height: 30, borderRadius: "50%", background: soft, color: softText,
+                fontWeight: 700, fontSize: 11, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+              }}
+            >
               {activeStudent.avatar}
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontSize: 13, fontWeight: 700, color: theme.text, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activeStudent.name}</p>
-              <p style={{ fontSize: 10, color: theme.textMuted, fontWeight: 600 }}>Class {activeStudent.class}-{activeStudent.section}</p>
+            <div style={{ minWidth: 0 }}>
+              <p style={{ fontSize: 12.5, fontWeight: 600, color: theme.text, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {activeStudent.name}
+              </p>
+              <p style={{ fontSize: 11, color: theme.textMuted }}>Class {activeStudent.class}-{activeStudent.section}</p>
             </div>
           </button>
-          
-          <button 
-            onClick={() => setShowStudentDropdown(!showStudentDropdown)}
-            style={{
-              padding: "12px 16px",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              borderLeft: `1px solid ${theme.isDark ? "rgba(255,127,80,0.2)" : "rgba(255,127,80,0.1)"}`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center"
-            }}
-          >
-            <CaretDown size={14} weight="bold" color={theme.accent} style={{ transform: showStudentDropdown ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
-          </button>
+          {students.length > 1 && (
+            <button
+              onClick={() => setShowStudentDropdown(!showStudentDropdown)}
+              aria-label="Switch student"
+              aria-expanded={showStudentDropdown}
+              style={{ padding: "0 10px", alignSelf: "stretch", background: "none", border: "none", borderLeft: `1px solid ${theme.border}`, cursor: "pointer", display: "flex", alignItems: "center" }}
+            >
+              <CaretDown size={13} weight="bold" color={theme.textMuted} style={{ transform: showStudentDropdown ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+            </button>
+          )}
         </div>
 
         <AnimatePresence>
           {showStudentDropdown && (
             <motion.div
-              initial={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              exit={{ opacity: 0, y: -6 }}
               style={{
-                position: "absolute",
-                top: "100%",
-                left: 16,
-                right: 16,
-                background: theme.cardBg,
-                borderRadius: 14,
-                border: `1px solid ${theme.border}`,
-                boxShadow: "0 10px 30px rgba(0,0,0,0.1)",
-                zIndex: 100,
-                marginTop: 8,
-                overflow: "hidden"
+                position: "absolute", top: "100%", left: 12, right: 12, background: theme.cardBg, borderRadius: 10,
+                border: `1px solid ${theme.border}`, boxShadow: "0 1px 2px rgba(16,24,40,0.04)", zIndex: 100, marginTop: -8, overflow: "hidden",
               }}
             >
               {students.map((student) => (
                 <button
                   key={student.id}
-                  onClick={() => {
-                    setActiveStudent(student);
-                    setShowStudentDropdown(false);
-                    onMenuClick?.();
-                  }}
+                  onClick={() => { setActiveStudent(student); setShowStudentDropdown(false); onMenuClick?.(); }}
                   style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "12px 16px",
-                    background: activeStudent.id === student.id ? "rgba(255,127,80,0.05)" : "transparent",
-                    border: "none",
-                    borderBottom: `1px solid ${theme.border}`,
-                    cursor: "pointer",
-                    transition: "background 0.2s"
+                    width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "9px 12px",
+                    background: activeStudent.id === student.id ? soft : "transparent", border: "none",
+                    borderBottom: `1px solid ${theme.border}`, cursor: "pointer", textAlign: "left",
                   }}
                 >
-                  <div style={{ 
-                    width: 28, height: 28, 
-                    borderRadius: 8, 
-                    background: activeStudent.id === student.id ? "linear-gradient(135deg,#FF7F50,#e66a3e)" : "#f1f5f9",
-                    color: activeStudent.id === student.id ? "white" : "#94a3b8",
-                    fontWeight: 800, fontSize: 10,
-                    display: "flex", alignItems: "center", justifyContent: "center"
-                  }}>
+                  <div style={{ width: 26, height: 26, borderRadius: "50%", background: soft, color: softText, fontWeight: 700, fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     {student.avatar}
                   </div>
-                  <div style={{ textAlign: "left" }}>
-                    <p style={{ fontSize: 12, fontWeight: 700, color: theme.text }}>{student.name}</p>
-                    <p style={{ fontSize: 10, color: theme.textMuted }}>Class {student.class}-{student.section}</p>
+                  <div>
+                    <p style={{ fontSize: 12, fontWeight: 600, color: theme.text }}>{student.name}</p>
+                    <p style={{ fontSize: 11, color: theme.textMuted }}>Class {student.class}-{student.section}</p>
                   </div>
                 </button>
               ))}
@@ -233,97 +170,56 @@ export default function ParentSidebar({ students, activeStudent, setActiveStuden
         </AnimatePresence>
       </div>
 
-      {/* Navigation Sections */}
-      <div style={{ flex: 1, padding: "0 12px", overflowY: "auto", overflowX: "visible" }} className="hide-scrollbar">
+      {/* Navigation */}
+      <nav style={{ flex: 1, padding: "0 8px", overflowY: "auto" }} className="hide-scrollbar" aria-label="Parent portal">
         {sections.map((section) => (
-          <div key={section.title} style={{ marginBottom: 24 }}>
-            <p style={{ 
-              fontSize: 10, 
-              fontWeight: 800, 
-              color: theme.textMuted, 
-              letterSpacing: "0.12em", 
-              padding: "0 16px", 
-              marginBottom: 14 
-            }}>{section.title}</p>
-            
+          <div key={section.title} style={{ marginBottom: 14 }}>
+            <p style={{ fontSize: 10, fontWeight: 600, color: theme.textMuted, letterSpacing: "0.1em", padding: "0 12px", margin: "10px 0 6px" }}>
+              {section.title}
+            </p>
             {section.items.map((item) => {
               const isActive = activeMenu === item.key;
               const Icon = item.icon;
               return (
-                <motion.button
+                <button
                   key={item.key}
                   onClick={() => { setActiveMenu(item.key); onMenuClick?.(); }}
-                  whileTap={{ scale: 0.98 }}
+                  aria-current={isActive ? "page" : undefined}
                   style={{
-                    width: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 14,
-                    padding: "12px 16px",
-                    borderRadius: 12,
-                    border: "none",
-                    background: isActive ? "linear-gradient(90deg,#FF7F50,#e66a3e)" : "transparent",
-                    color: isActive ? "white" : theme.textMuted,
-                    cursor: "pointer",
-                    marginBottom: 4,
-                    transition: "all 0.2s",
-                    boxShadow: isActive ? "0 4px 16px rgba(255,127,80,0.3)" : "none",
-                    textAlign: "left"
+                    width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "7px 12px", borderRadius: 8,
+                    border: "none", background: isActive ? soft : "transparent", color: isActive ? softText : theme.text,
+                    cursor: "pointer", marginBottom: 2, textAlign: "left",
+                    transition: "background-color 0.15s, color 0.15s",
                   }}
                 >
-                  <Icon size={20} weight={isActive ? "bold" : "regular"} style={{ flexShrink: 0 }} />
-                  <span style={{ 
-                    fontSize: 14.5, 
-                    fontWeight: isActive ? 700 : 600,
-                    flex: 1,
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis"
-                  }}>
+                  <Icon size={16} weight="regular" style={{ flexShrink: 0, color: isActive ? softText : theme.textMuted }} />
+                  <span style={{ fontSize: 13, fontWeight: isActive ? 600 : 500, flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                     {item.label}
                   </span>
-                  {item.badge && !isActive && (
-                    <span style={{ 
-                      width: 18, height: 18, borderRadius: "50%", 
-                      background: theme.accent, color: "white", 
-                      fontSize: 10, fontWeight: 700, 
-                      display: "flex", alignItems: "center", justifyContent: "center" 
-                    }}>
-                      {item.badge}
+                  {item.count ? (
+                    <span style={{ minWidth: 18, height: 18, padding: "0 5px", borderRadius: 9, background: theme.isDark ? "rgba(255,255,255,0.10)" : "#E9ECEF", color: theme.textMuted, fontSize: 10.5, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      {item.count > 99 ? "99+" : item.count}
                     </span>
-                  )}
-                </motion.button>
+                  ) : null}
+                </button>
               );
             })}
           </div>
         ))}
-      </div>
+      </nav>
 
-      {/* Footer / Sign Out */}
-      <div style={{ padding: "16px", borderTop: `1px solid ${theme.border}` }}>
-        <motion.button
+      {/* Sign out */}
+      <div style={{ padding: "10px 12px", borderTop: `1px solid ${theme.border}` }}>
+        <button
           onClick={handleSignOut}
-          whileHover={{ background: theme.isDark ? "rgba(239,68,68,0.15)" : "#FEF2F2", color: theme.danger }}
           style={{
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            padding: "14px",
-            borderRadius: 14,
-            border: "none",
-            background: "transparent",
-            color: theme.textMuted,
-            cursor: "pointer",
-            transition: "all 0.2s",
-            fontWeight: 700,
-            fontSize: 14
+            width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", borderRadius: 8,
+            border: "none", background: "transparent", color: theme.textMuted, cursor: "pointer", fontSize: 13, fontWeight: 500,
           }}
         >
-          <SignOut size={20} weight="bold" />
-          <span>Sign Out</span>
-        </motion.button>
+          <SignOut size={16} />
+          <span>Sign out</span>
+        </button>
       </div>
     </aside>
   );

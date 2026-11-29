@@ -41,6 +41,11 @@ const MANAGEMENT_ROUTES = [
   "/dashboard/leaves",
   "/dashboard/birthdays",
   "/dashboard/substitutions",
+  "/dashboard/alumni",
+  "/dashboard/transport",
+  "/dashboard/reports",
+  "/dashboard/settings",
+  "/dashboard/notice-post",
 ];
 
 export function isManagementRoute(pathname: string) {

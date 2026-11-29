@@ -60,6 +60,7 @@ export async function getParentDashboardOverview(studentId: string): Promise<Par
 }
 
 export interface TeacherDashboardOverview {
+  myClasses?: { class: string; section: string; classTeacher: boolean }[];
   schoolPresence: {
     present: number;
     absent: number;

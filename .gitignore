@@ -125,3 +125,12 @@ Desktop.ini
 
 # ---------- Misc ----------
 changed_files.txt
+
+# School-supplied source files and generated import data (staff names, credentials)
+.school-data/
+
+# Local test output, design exports and uploaded files
+.shots/
+.figma/
+backend/uploads/
+__pycache__/

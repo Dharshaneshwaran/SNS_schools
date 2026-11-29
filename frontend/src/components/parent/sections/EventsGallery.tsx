@@ -69,9 +69,9 @@ function StoryCircle({
         <div style={{
           width: "100%", height: "100%", borderRadius: "50%",
           border: `3px solid ${theme.cardBg}`,
-          background: "linear-gradient(135deg, #FF7F50, #e66a3e)",
+          background: "#E8832A",
           display: "flex", alignItems: "center", justifyContent: "center",
-          color: "#fff", fontWeight: 900, fontSize: 18, letterSpacing: "-1px",
+          color: "#fff", fontWeight: 700, fontSize: 18, letterSpacing: "-1px",
         }}>
           {initials}
         </div>
@@ -114,7 +114,7 @@ function SkeletonCard({ theme }: { theme: DashboardTheme }) {
 /* ─── Gradient ring options ────────────────────────────────────── */
 const GRADIENTS = [
   "linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)",
-  "linear-gradient(45deg,#FF7F50,#FF4500)",
+  "linear-gradient(45deg,#E8832A,#FF4500)",
   "linear-gradient(45deg,#6C63FF,#3B82F6)",
   "linear-gradient(45deg,#10B981,#3B82F6)",
   "linear-gradient(45deg,#f59e0b,#ef4444)",
@@ -233,7 +233,7 @@ export default function EventsGallery({ theme }: { theme: DashboardTheme }) {
             gap: 12,
             alignItems: "center"
           }}>
-            <span style={{ fontSize: 10, fontWeight: 800, color: theme.textMuted, textTransform: "uppercase" }}>View</span>
+            <span style={{ fontSize: 10, fontWeight: 700, color: theme.textMuted, textTransform: "uppercase" }}>View</span>
             <div style={{ display: "flex", background: theme.isDark ? "rgba(255,255,255,0.05)" : "#F1F5F9", borderRadius: 8, padding: 3, gap: 2 }}>
               {[1, 2, 3].map(num => (
                 <button
@@ -248,7 +248,7 @@ export default function EventsGallery({ theme }: { theme: DashboardTheme }) {
                     borderRadius: 6,
                     border: "none",
                     fontSize: 10,
-                    fontWeight: 800,
+                    fontWeight: 700,
                     cursor: "pointer",
                     background: gridCols === num ? theme.primary : "transparent",
                     color: gridCols === num ? "#fff" : theme.textMuted,
@@ -274,7 +274,7 @@ export default function EventsGallery({ theme }: { theme: DashboardTheme }) {
       {!loading && error && (
         <div style={{ textAlign: "center", padding: "60px 0" }}>
           <p style={{ color: mutedTx, marginBottom: 12, fontSize: 14 }}>{error}</p>
-          <button onClick={fetchPosts} style={{ color: "#FF7F50", fontWeight: 700, background: "none", border: "none", cursor: "pointer" }}>Retry</button>
+          <button onClick={fetchPosts} style={{ color: "#E8832A", fontWeight: 700, background: "none", border: "none", cursor: "pointer" }}>Retry</button>
         </div>
       )}
 
@@ -334,9 +334,9 @@ export default function EventsGallery({ theme }: { theme: DashboardTheme }) {
                       }}>
                         <div style={{
                           width: 34, height: 34, borderRadius: "50%",
-                          background: "linear-gradient(135deg,#FF7F50,#e66a3e)",
+                          background: "#E8832A",
                           color: "#fff", display: "flex", alignItems: "center",
-                          justifyContent: "center", fontWeight: 900, fontSize: 13,
+                          justifyContent: "center", fontWeight: 700, fontSize: 13,
                           border: `2px solid ${theme.cardBg}`,
                         }}>
                           {initials}
@@ -388,7 +388,7 @@ export default function EventsGallery({ theme }: { theme: DashboardTheme }) {
                       }}
                       onDoubleClick={() => handleLike(post.id)}
                     >
-                      <p style={{ fontSize: 22, fontWeight: 900, color: theme.text, lineHeight: 1.3, margin: 0 }}>
+                      <p style={{ fontSize: 22, fontWeight: 700, color: theme.text, lineHeight: 1.3, margin: 0 }}>
                         {post.title}
                       </p>
                       {bursts.map((burstId) => (

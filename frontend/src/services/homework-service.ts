@@ -8,8 +8,11 @@ export interface Homework {
   dueDate: string;
   class: string;
   section: string;
+  /** Who posted it and when, for the class feed. */
+  teacherName?: string;
+  createdAt: string;
 }
 
 export async function getHomework(cls: string, section: string): Promise<Homework[]> {
-  return apiRequest<Homework[]>(`/homework?class=${cls}&section=${section}`);
+  return apiRequest<Homework[]>(`/homework?class=${encodeURIComponent(cls)}&section=${encodeURIComponent(section)}`);
 }

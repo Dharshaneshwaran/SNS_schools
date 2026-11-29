@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import type { Prisma } from '@prisma/client';
+import { studentKeys } from '../common/utils/student-keys';
+import { classSpellings, loadClasses } from '../common/utils/class-keys';
 
 export class CreateExamResultDto {
   studentId: string;
@@ -21,9 +23,28 @@ export interface SubjectMark {
   exam: number;
   total: number;
   maxMark: number;
+  /** Full marks of each component, from the class's exam scheme. */
+  theoryMax: number;
+  internalMax: number;
+  /** Absent for the theory paper (printed "AB"). */
+  absent: boolean;
   grade: string | null;
   remark: string;
   passed: boolean;
+}
+
+export interface MarkScheme {
+  theoryMax: number;
+  internalMax: number;
+}
+
+/** Used when a class/exam has no scheme row: theory 80 + internal 20. */
+const DEFAULT_SCHEME: MarkScheme = { theoryMax: 80, internalMax: 20 };
+
+/** The school prints periodic tests as "ASSESSMENT-n" on report cards. */
+export function displayTerm(term: string): string {
+  const m = /^periodic test\s*(\d+)$/i.exec(term.trim());
+  return m ? `ASSESSMENT-${m[1]}` : term;
 }
 
 type ScaleWithBands = Prisma.GradingScaleGetPayload<{
@@ -81,6 +102,64 @@ export class ExamsService {
     };
   }
 
+  // ─── Mark schemes ─────────────────────────────────────────────────────
+
+  /**
+   * Existing rows hold the class as "10", "Grade 10" or "Grade X" depending on
+   * who wrote them. Resolve any of those to the SchoolClass code.
+   */
+  private async classCodeOf(value: string): Promise<string> {
+    const v = (value ?? '').trim();
+    if (!v) return v;
+    const match = await this.prisma.schoolClass.findFirst({
+      where: {
+        OR: [
+          { code: { equals: v, mode: 'insensitive' } },
+          { name: { equals: v, mode: 'insensitive' } },
+        ],
+      },
+      select: { code: true },
+    });
+    return match?.code ?? v.replace(/^grade\s+/i, '');
+  }
+
+  /** Returns a function giving the mark scheme for any subject of this class and exam. */
+  private async schemeFor(classValue: string, examName: string) {
+    const classCode = await this.classCodeOf(classValue);
+    const rows = await this.prisma.examScheme.findMany({ where: { classCode, examName } });
+    const base = rows.find((r) => r.subject === '');
+    const fallback: MarkScheme = base
+      ? { theoryMax: base.theoryMax, internalMax: base.internalMax }
+      : DEFAULT_SCHEME;
+    const bySubject = new Map(
+      rows.filter((r) => r.subject).map((r) => [r.subject.toLowerCase(), r] as const),
+    );
+    return {
+      classCode,
+      forSubject: (subject: string): MarkScheme => {
+        const hit = bySubject.get(subject.toLowerCase());
+        return hit ? { theoryMax: hit.theoryMax, internalMax: hit.internalMax } : fallback;
+      },
+      default: fallback,
+      overrides: Object.fromEntries(
+        [...bySubject.values()].map((r) => [r.subject, { theoryMax: r.theoryMax, internalMax: r.internalMax }]),
+      ) as Record<string, MarkScheme>,
+    };
+  }
+
+  /** Marks structure the results grid needs for a class and exam. */
+  async getScheme(cls: string, term: string) {
+    if (!cls || !term) throw new BadRequestException('class and term are required.');
+    const scheme = await this.schemeFor(cls, term);
+    return {
+      classCode: scheme.classCode,
+      term,
+      displayTerm: displayTerm(term),
+      default: scheme.default,
+      overrides: scheme.overrides,
+    };
+  }
+
   // ─── Results ──────────────────────────────────────────────────────────
 
   async createResult(data: CreateExamResultDto) {
@@ -99,14 +178,14 @@ export class ExamsService {
 
   async getStudentResults(studentId: string) {
     return this.prisma.examResult.findMany({
-      where: { studentId },
+      where: { studentId: { in: await studentKeys(this.prisma, studentId) } },
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async getStudentTermResults(studentId: string, term: string) {
     return this.prisma.examResult.findMany({
-      where: { studentId, term },
+      where: { studentId: { in: await studentKeys(this.prisma, studentId) }, term },
     });
   }
 
@@ -118,7 +197,13 @@ export class ExamsService {
     students: {
       studentId: string;
       name: string;
-      subjects: { subject: string; internal: number; exam: number; total: number }[];
+      subjects: {
+        subject: string;
+        internal?: number;
+        exam?: number;
+        total?: number;
+        absent?: boolean;
+      }[];
     }[];
   }) {
     if (!Array.isArray(data.students)) {
@@ -126,39 +211,69 @@ export class ExamsService {
     }
 
     const scale = await this.loadScale();
+    const scheme = await this.schemeFor(data.class, data.term);
 
-    const records = data.students.flatMap((student) =>
+    // Validate every mark against the scheme before writing anything, so a
+    // typo in one cell never leaves the class half-saved.
+    const toWrite = data.students.flatMap((student) =>
       student.subjects.map((s) => {
-        const graded = this.gradeOf(scale, s.total, 100);
-        return this.prisma.examResult.upsert({
-          where: {
-            studentId_term_subject: {
-              studentId: student.studentId,
-              term: data.term,
-              subject: s.subject,
-            },
-          },
-          create: {
-            studentId: student.studentId,
-            term: data.term,
-            subject: s.subject,
-            internal: s.internal,
-            exam: s.exam,
-            total: s.total,
-            grade: graded.grade,
-            academicYear: data.academicYear,
-          },
-          update: {
-            internal: s.internal,
-            exam: s.exam,
-            total: s.total,
-            grade: graded.grade,
-          },
-        });
+        const limits = scheme.forSubject(s.subject);
+        const absent = Boolean(s.absent);
+        const exam = absent ? 0 : Number(s.exam ?? 0);
+        const internal = Number(s.internal ?? 0);
+        if (!Number.isFinite(exam) || !Number.isFinite(internal) || exam < 0 || internal < 0) {
+          throw new BadRequestException(`${student.name} - ${s.subject}: marks must be zero or more.`);
+        }
+        if (exam > limits.theoryMax) {
+          throw new BadRequestException(
+            `${student.name} - ${s.subject}: theory is out of ${limits.theoryMax}, got ${exam}.`,
+          );
+        }
+        if (internal > limits.internalMax) {
+          throw new BadRequestException(
+            `${student.name} - ${s.subject}: internal is out of ${limits.internalMax}, got ${internal}.`,
+          );
+        }
+        const maxMark = limits.theoryMax + limits.internalMax;
+        const total = exam + internal;
+        const graded = this.gradeOf(scale, total, maxMark);
+        return { student, subject: s.subject, exam, internal, total, maxMark, absent, grade: graded.grade };
       }),
     );
 
-    const results = await Promise.all(records);
+    const results = await this.prisma.$transaction(
+      toWrite.map((row) =>
+        this.prisma.examResult.upsert({
+          where: {
+            studentId_term_subject: {
+              studentId: row.student.studentId,
+              term: data.term,
+              subject: row.subject,
+            },
+          },
+          create: {
+            studentId: row.student.studentId,
+            term: data.term,
+            subject: row.subject,
+            internal: row.internal,
+            exam: row.exam,
+            total: row.total,
+            maxMark: row.maxMark,
+            absent: row.absent,
+            grade: row.grade,
+            academicYear: data.academicYear,
+          },
+          update: {
+            internal: row.internal,
+            exam: row.exam,
+            total: row.total,
+            maxMark: row.maxMark,
+            absent: row.absent,
+            grade: row.grade,
+          },
+        }),
+      ),
+    );
     return { saved: results.length };
   }
 
@@ -212,6 +327,9 @@ export class ExamsService {
       board: settings?.board ?? '',
       contactPhone: settings?.contactPhone ?? '',
       address: settings?.address ?? '',
+      affiliationNo: settings?.affiliationNo ?? '',
+      schoolCode: settings?.schoolCode ?? '',
+      website: settings?.website ?? '',
     };
   }
 
@@ -220,20 +338,31 @@ export class ExamsService {
     profile: NonNullable<Awaited<ReturnType<ExamsService['resolveStudent']>>>,
     term: string,
     scale: ScaleWithBands | null,
+    classRoll?: number,
   ) {
     const results = await this.prisma.examResult.findMany({
       where: { studentId: { in: [profile.id, profile.studentId, profile.userId] }, term },
       orderBy: { subject: 'asc' },
     });
+    const scheme = await this.schemeFor(profile.class, term);
+    const classRow = await this.prisma.schoolClass.findUnique({
+      where: { code: scheme.classCode },
+      select: { name: true },
+    });
 
     const marks: SubjectMark[] = results.map((r) => {
-      const graded = this.gradeOf(scale, r.total, 100);
+      const maxMark = r.maxMark || 100;
+      const graded = this.gradeOf(scale, r.total, maxMark);
+      const limits = scheme.forSubject(r.subject);
       return {
         subject: r.subject,
         internal: r.internal,
         exam: r.exam,
         total: r.total,
-        maxMark: 100,
+        maxMark,
+        theoryMax: limits.theoryMax,
+        internalMax: limits.internalMax,
+        absent: r.absent,
         grade: r.grade || graded.grade || null,
         remark: r.remarks ?? '',
         passed: graded.passed,
@@ -251,14 +380,19 @@ export class ExamsService {
         profileId: profile.id,
         userId: profile.userId,
         rollNo: profile.studentId,
+        classRoll: classRoll ?? null,
         name: profile.user.name,
         class: profile.class,
+        className: classRow?.name ?? `Class ${profile.class}`,
         section: profile.section,
         admissionNo: profile.admissionNo ?? '',
         gender: profile.gender ?? '',
         dob: profile.dob ?? '',
+        fatherName: profile.fatherName ?? '',
+        motherName: profile.motherName ?? '',
       },
       term,
+      displayTerm: displayTerm(term),
       subjects: marks,
       summary: {
         totalObtained,
@@ -299,7 +433,10 @@ export class ExamsService {
     if (!term) throw new BadRequestException('term is required.');
 
     const where: Prisma.StudentProfileWhereInput = {};
-    if (query.class) where.class = query.class;
+    if (query.class) {
+      // Pupils may be stored as "10", "Grade 10" or "Grade X"; match them all.
+      where.class = { in: classSpellings(await loadClasses(this.prisma), [query.class]) };
+    }
     if (query.section) where.section = query.section;
 
     const profiles = await this.prisma.studentProfile.findMany({
@@ -313,8 +450,21 @@ export class ExamsService {
     }
 
     const scale = await this.loadScale();
+    // Class roll numbers follow alphabetical order within a class and section,
+    // as on the school's printed cards.
+    const rollOf = new Map<string, number>();
+    const groups = new Map<string, typeof profiles>();
+    for (const p of profiles) {
+      const key = `${p.class}|${p.section}`;
+      groups.set(key, [...(groups.get(key) ?? []), p]);
+    }
+    for (const group of groups.values()) {
+      [...group]
+        .sort((a, b) => a.user.name.localeCompare(b.user.name))
+        .forEach((p, i) => rollOf.set(p.id, i + 1));
+    }
     const cards = await Promise.all(
-      profiles.map((p) => this.buildReportCard(p, term!, scale)),
+      profiles.map((p) => this.buildReportCard(p, term!, scale, rollOf.get(p.id))),
     );
 
     const attempted = cards.filter((c) => c.subjects.length > 0);
@@ -344,7 +494,13 @@ export class ExamsService {
     if (!profile) throw new NotFoundException('Student not found.');
 
     const scale = await this.loadScale();
-    const card = await this.buildReportCard(profile, term, scale);
+    const peers = await this.prisma.studentProfile.findMany({
+      where: { class: profile.class, section: profile.section },
+      include: { user: { select: { name: true } } },
+    });
+    const roll =
+      [...peers].sort((a, b) => a.user.name.localeCompare(b.user.name)).findIndex((p) => p.id === profile.id) + 1;
+    const card = await this.buildReportCard(profile, term, scale, roll || undefined);
     if (card.subjects.length === 0) {
       throw new NotFoundException(
         `No results recorded for ${profile.user.name} in ${term}.`,

@@ -150,14 +150,14 @@ export default function ParentDashboard() {
 
   const theme: DashboardTheme = {
     isDark: isDarkMode,
-    bg: isDarkMode ? "#0A0A0A" : "#f8fafc",
-    sidebarBg: isDarkMode ? "#121212" : "#ffffff",
+    bg: isDarkMode ? "#0A0A0A" : "#F1F3F6",
+    sidebarBg: isDarkMode ? "#121212" : "#F6F7F8",
     cardBg: isDarkMode ? "#1A1A1A" : "#ffffff",
-    text: isDarkMode ? "#FFFFFF" : "#1e293b",
-    textMuted: isDarkMode ? "#A0A0A0" : "#94a3b8",
-    border: isDarkMode ? "rgba(255,255,255,0.08)" : "#e2e8f0",
-    accent: "#FF7F50",
-    primary: "#FF7F50",
+    text: isDarkMode ? "#FFFFFF" : "#111318",
+    textMuted: isDarkMode ? "#A0A0A0" : "#64748b",
+    border: isDarkMode ? "rgba(255,255,255,0.08)" : "#E3E6EA",
+    accent: "#E8832A",
+    primary: "#E8832A",
     success: "#10B981",
     danger: "#EF4444",
   };
@@ -193,32 +193,42 @@ export default function ParentDashboard() {
       : ({
           diary:         { title: "Diary & Homework",   icon: <BookOpen size={24} weight="bold" /> },
           profile:       { title: "Student Profile",    icon: <IdentificationCard size={24} weight="bold" /> },
-          transport:     { title: "Transport Tracking", icon: <Bus size={24} weight="bold" /> },
+          transport:     { title: "Transport", icon: <Bus size={24} weight="bold" /> },
           settings:      { title: "Settings",           icon: <Gear size={24} weight="bold" /> },
           notifications: { title: "Announcements",      icon: <Bell size={24} weight="bold" /> },
         } as Record<string, { title: string; icon: React.ReactNode }>)[activeMenu];
 
-  return (
-    <div className={`mesh-bg${isDarkMode ? " dark-mode" : ""} flex h-screen w-full max-w-full font-sans relative overflow-hidden`} style={{ background: theme.bg, transition: "background 0.3s ease", overflow: "clip" }}>
-      {/* Background Decorative Elements — clipped in their own layer so they never
-          widen the root box (an overflow:hidden root can still be scrolled
-          programmatically by scrollIntoView, which shifted the whole page sideways). */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="bg-glow" style={{ top: "-10%", left: "-10%", width: 700, height: 700, background: "radial-gradient(circle, rgba(255, 127, 80, 0.12), transparent 70%)", position: "absolute", zIndex: 0 }} />
-        <div className="bg-glow" style={{ bottom: "-10%", right: "-10%", width: 600, height: 600, background: "radial-gradient(circle, rgba(79, 70, 229, 0.1), transparent 70%)", animationDelay: "-5s", position: "absolute", zIndex: 0 }} />
-      </div>
+  const sectionLabel = sectionMeta?.title ?? (activeMenu === "dashboard" ? "Dashboard" : activeMenu === "communication" ? "Messages" : activeMenu === "events" ? "Event Gallery" : "Parent Portal");
+  const eyebrowFor: Record<string, string> = {
+    dashboard: "Overview",
+    diary: "Academics",
+    academic: "Academics",
+    notifications: "School Bulletin",
+    events: "School Bulletin",
+    communication: "Communication",
+    transport: "Logistics & Safety",
+    settings: "Account",
+    profile: "Student Records",
+  };
+  const iconBtn: React.CSSProperties = {
+    width: 36, height: 36, borderRadius: 8, border: `1px solid ${theme.border}`, background: theme.cardBg,
+    color: theme.text, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", position: "relative", flexShrink: 0,
+  };
+  const initials = (session?.user?.name ?? activeStudent.name ?? "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "P";
 
+  return (
+    <div className={`${isDarkMode ? "dark-mode " : ""}flex h-screen w-full max-w-full font-sans relative overflow-hidden`} style={{ background: theme.bg, transition: "background 0.2s ease", overflow: "clip" }}>
       {/* Sidebar Overlay for mobile */}
       {isSidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-[60] lg:hidden backdrop-blur-sm"
+        <div
+          className="fixed inset-0 bg-black/40 z-[60] lg:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar Wrapper */}
-      <div 
-        className={`fixed lg:relative inset-y-0 left-0 z-[70] transform ${isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"} transition-transform duration-300 ease-in-out`}
+      <div
+        className={`fixed lg:relative inset-y-0 left-0 z-[70] transform ${isSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"} transition-transform duration-200 ease-out`}
         style={{ background: theme.sidebarBg }}
       >
         <ParentSidebar
@@ -228,131 +238,86 @@ export default function ParentDashboard() {
           activeMenu={activeMenu}
           setActiveMenu={(m) => { setActiveMenu(m); setIsSidebarOpen(false); }}
           theme={theme}
+          unreadCount={bellCount}
         />
       </div>
 
       <main className="flex-1 h-screen min-w-0 max-w-full relative z-10 flex flex-col overflow-hidden pb-[calc(78px_+_env(safe-area-inset-bottom,0px))] lg:pb-0">
-        {/* Global Dashboard Header */}
-        <div
-          className="flex items-center px-4 md:px-6 py-3 sm:py-4 shrink-0 z-30 shadow-[0_4px_20px_rgba(0,0,0,0.04)]"
-          style={{
-            background: theme.isDark ? "rgba(18,18,18,0.85)" : "rgba(255,255,255,0.85)",
-            backdropFilter: "blur(16px)",
-            borderBottom: `1px solid ${theme.border}`,
-          }}
+        {/* Top bar - same layout as the staff console: breadcrumb left, actions right */}
+        <header
+          className="flex items-center gap-3 px-4 md:px-5 shrink-0 z-30"
+          style={{ height: 52, background: theme.cardBg, borderBottom: `1px solid ${theme.border}` }}
         >
-          {/* Left slot — hamburger below lg, context label on desktop. Flex-1 on
-              both sides keeps the student name dead-centre in the bar. */}
-          <div className="flex-1 min-w-0 flex items-center gap-2">
-            <button
-              type="button"
-              aria-label="Open menu"
-              title="Open menu"
-              onClick={() => setIsSidebarOpen(true)}
-              className="icon-btn lg:hidden w-9 h-9 shrink-0 rounded-full flex items-center justify-center active:scale-95"
-              style={{ background: "rgba(255,127,80,0.10)", color: "#FF7F50" }}
-            >
-              <List size={19} weight="bold" />
-            </button>
-            <span
-              className="hidden lg:flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] whitespace-nowrap"
-              style={{ color: theme.textMuted }}
-            >
-              <CalendarBlank size={15} weight="bold" style={{ color: "#FF7F50" }} />
-              {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
-            </span>
-          </div>
+          <button
+            type="button"
+            aria-label="Open menu"
+            title="Open menu"
+            onClick={() => setIsSidebarOpen(true)}
+            className="flex items-center justify-center lg:hidden"
+            style={{ ...iconBtn, display: undefined }}
+          >
+            <List size={18} />
+          </button>
+          <nav aria-label="Breadcrumb" className="min-w-0 flex-1 flex items-center gap-1.5 text-[13px] whitespace-nowrap" style={{ color: theme.textMuted }}>
+            <span className="hidden sm:inline">Parent Portal</span>
+            <span className="hidden sm:inline">/</span>
+            <span className="truncate font-semibold" style={{ color: theme.text }}>{sectionLabel}</span>
+          </nav>
 
-          {/* Centre — student identity */}
-          <div className="min-w-0 max-w-[46%] flex flex-col items-center">
-            <span
-              className="w-full text-center truncate font-extrabold text-[15px] tracking-tight leading-none"
-              style={{ color: theme.text, fontFamily: "var(--font-poppins,'Poppins',sans-serif)" }}
-            >
-              {activeStudent.name}
-            </span>
-            <span
-              className="w-full text-center truncate text-[11px] font-semibold tracking-wide mt-1"
-              style={{ color: theme.textMuted }}
-            >
-              Class {activeStudent.class}-{activeStudent.section}
-            </span>
-          </div>
+          <button
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            style={iconBtn}
+            title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
 
-          {/* Right controls */}
-          <div className="flex-1 min-w-0 flex items-center justify-end gap-2">
-            <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              className="icon-btn w-9 h-9 shrink-0 rounded-full flex items-center justify-center active:scale-95"
-              style={{ background: "rgba(255,127,80,0.10)", color: "#FF7F50" }}
-              title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              aria-label={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            >
-              {isDarkMode ? <Sun size={19} weight="bold" /> : <Moon size={19} weight="bold" />}
-            </button>
-
-            {/* Bell with live count badge */}
-            <button
-              onClick={() => setActiveMenu("notifications")}
-              className="icon-btn relative w-9 h-9 shrink-0 rounded-full flex items-center justify-center active:scale-95"
-              style={{ background: "rgba(255,127,80,0.10)", color: "#FF7F50" }}
-              title="Notifications"
-              aria-label="Notifications"
-            >
-              <Bell size={19} weight="bold" />
-              {bellCount > 0 && (
-                <span
-                  className="absolute -top-1 -right-1 min-w-[17px] h-[17px] bg-[#EF4444] rounded-full flex items-center justify-center text-[9px] font-black text-white px-1"
-                  style={{ boxShadow: `0 0 0 2px ${theme.isDark ? "#121212" : "#FFFFFF"}` }}
-                >
-                  {bellCount > 99 ? "99+" : bellCount}
-                </span>
-              )}
-            </button>
-
-            {/* Avatar — profile shortcut (menu opens from the hamburger below lg) */}
-            <button
-              type="button"
-              aria-label="Open profile"
-              title="Profile"
-              onClick={() => setActiveMenu("profile")}
-              className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-[#FF7F50] to-[#e66a3e] text-white flex items-center justify-center font-bold text-xs active:scale-95 transition-transform cursor-pointer"
-              style={{ boxShadow: `0 2px 8px rgba(255,127,80,0.30), 0 0 0 2px ${theme.isDark ? "rgba(255,255,255,0.18)" : "#FFFFFF"}` }}
-            >
-              {activeStudent.avatar}
-            </button>
-          </div>
-        </div>
-
-        {/* Content Area */}
-        <div className={`flex-1 min-h-0 min-w-0 custom-scrollbar flex flex-col ${activeMenu === 'communication' ? 'overflow-hidden' : 'overflow-y-auto pt-2 pb-8 px-4 md:px-6 lg:px-8'}`}>
-          {sectionMeta && (
-            <div className="mb-4 sm:mb-6 md:mb-8 shrink-0 flex items-center gap-3 sm:gap-4">
-              {/* Gradient icon tile — swaps with the active section/tab */}
-              <div
-                className="shrink-0 w-12 h-12 sm:w-[52px] sm:h-[52px] rounded-2xl flex items-center justify-center text-white"
-                style={{ background: "linear-gradient(135deg, #FF7F50, #e66a3e)", boxShadow: "0 10px 24px rgba(255,127,80,0.30)" }}
+          <button
+            onClick={() => setActiveMenu("notifications")}
+            style={iconBtn}
+            title="Announcements"
+            aria-label={`Announcements${bellCount > 0 ? `, ${bellCount} unread` : ""}`}
+          >
+            <Bell size={17} />
+            {bellCount > 0 && (
+              <span
+                className="absolute flex items-center justify-center text-white"
+                style={{ top: -5, right: -5, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: "#E8832A", fontSize: 9.5, fontWeight: 700, boxShadow: `0 0 0 2px ${theme.cardBg}` }}
               >
-                {sectionMeta.icon}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2
-                  className="truncate text-[21px] sm:text-[26px] md:text-[30px]"
-                  style={{ fontWeight: 900, color: theme.text, fontFamily: "var(--font-poppins,'Poppins',sans-serif)", letterSpacing: "-0.03em", lineHeight: 1.15 }}
-                >
+                {bellCount > 99 ? "99+" : bellCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label="Open profile"
+            title={activeStudent.name}
+            onClick={() => setActiveMenu("profile")}
+            className="flex items-center justify-center text-white font-bold cursor-pointer"
+            style={{ width: 32, height: 32, borderRadius: "50%", background: "#111318", fontSize: 11, flexShrink: 0 }}
+          >
+            {activeStudent.avatar || initials}
+          </button>
+        </header>
+
+        {/* Content */}
+        <div className={`flex-1 min-h-0 min-w-0 custom-scrollbar flex flex-col ${activeMenu === 'communication' ? 'overflow-hidden' : 'overflow-y-auto py-4 px-4 md:px-5'}`}>
+          {sectionMeta && (
+            <div className="mb-4 shrink-0 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: theme.textMuted }}>
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#E8832A" }} />
+                  {eyebrowFor[activeMenu] ?? "Parent Portal"}
+                </p>
+                <h1 className="font-display mt-1 truncate text-[28px] leading-8 font-bold tracking-tight" style={{ color: theme.text }}>
                   {sectionMeta.title}
-                </h2>
-                <p className="truncate text-[13px] sm:text-[15px]" style={{ color: theme.textMuted, fontWeight: 600 }}>
-                  {activeStudent.name}
+                </h1>
+                <p className="mt-0.5 truncate text-[12.5px]" style={{ color: theme.textMuted }}>
+                  {activeStudent.name} · Class {activeStudent.class}-{activeStudent.section}
                 </p>
               </div>
-              <span
-                className="hidden sm:inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-extrabold whitespace-nowrap"
-                style={{ background: theme.isDark ? "rgba(255,127,80,0.14)" : "rgba(255,127,80,0.10)", color: "#FF7F50", border: "1px solid rgba(255,127,80,0.20)" }}
-              >
-                <GraduationCap size={15} weight="bold" />
-                Class {activeStudent.class}-{activeStudent.section}
-              </span>
             </div>
           )}
           {renderContent()}

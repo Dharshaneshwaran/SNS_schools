@@ -1,9 +1,20 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { buildDailySummary } from './daily-summary';
+import { studentKeys } from '../common/utils/student-keys';
+import { classKeyMap, loadClasses, toClassCode } from '../common/utils/class-keys';
 
 @Injectable()
 export class AttendanceService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Class-by-class present / absent / leave tally for one date. */
+  async getDailySummary(date: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) {
+      throw new BadRequestException('date must be YYYY-MM-DD.');
+    }
+    return buildDailySummary(this.prisma, date);
+  }
 
   /** Employee id behind a user id (teachers mark their own attendance). */
   async getEmployeeIdForUser(userId?: string) {
@@ -70,7 +81,7 @@ export class AttendanceService {
   }
 
   async getStudentAttendance(studentId: string, month?: string) {
-    const where: any = { studentId };
+    const where: any = { studentId: { in: await studentKeys(this.prisma, studentId) } };
     if (month) where.date = { startsWith: month };
     return this.prisma.attendance.findMany({ where, orderBy: { date: 'asc' } });
   }
@@ -111,15 +122,20 @@ export class AttendanceService {
       attendanceMap.set(rec.studentId, rec.status);
     });
 
-    // Group students by class
-    const classGroups = activeStudents.reduce<Record<string, typeof activeStudents>>((acc, student) => {
+    // Every class-section in the school appears, in school order, even before it has pupils.
+    const structure = await loadClasses(this.prisma);
+    const classKeys = classKeyMap(structure);
+    const classGroups: Record<string, typeof activeStudents> = {};
+    for (const c of structure) {
+      for (const s of c.sections) classGroups[`${c.code}-${s.name}`] = [];
+    }
+    for (const student of activeStudents) {
       const profile = student.studentProfile;
       const className = profile?.class
-        ? `${profile.class}${profile.section ? `-${profile.section}` : ''}`
+        ? `${toClassCode(classKeys, profile.class)}${profile.section ? `-${profile.section}` : ''}`
         : 'Unassigned';
-      acc[className] = [...(acc[className] ?? []), student];
-      return acc;
-    }, {});
+      classGroups[className] = [...(classGroups[className] ?? []), student];
+    }
 
     // Build class-wise attendance with real counts
     let totalPresent = 0;

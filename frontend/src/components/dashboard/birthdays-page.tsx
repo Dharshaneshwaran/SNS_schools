@@ -137,16 +137,37 @@ export function BirthdaysPage() {
   });
 
   return (
-    <PageSection
+    <PageSection card
       eyebrow="School Celebrations"
-      title="Birthdays & Anniversaries"
+      title="Birthdays"
       description="Celebrate our community members. Track upcoming birthdays for students and staff, and wedding anniversaries for faculty."
+      tabs={
+        <>
+          {[
+            { id: 'today', label: 'Today' },
+            { id: 'upcoming', label: 'Next 30 Days' },
+            { id: 'all', label: 'All Year' }
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id as any)}
+              className={`h-8 px-4 rounded-full text-[12.5px] transition-all ${
+                tab === t.id
+                  ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] border border-orange-200 font-semibold"
+                  : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </>
+      }
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
         
         {/* Header Filters */}
-        <div className="flex flex-col lg:flex-row gap-6 items-center justify-between bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm">
-          <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="flex items-center gap-2">
             {[
               { id: 'student', label: 'Students', icon: <Users size={16} /> },
               { id: 'teacher', label: 'Teachers', icon: <GraduationCap size={16} /> }
@@ -154,10 +175,10 @@ export function BirthdaysPage() {
               <button
                 key={cat.id}
                 onClick={() => setCategory(cat.id as any)}
-                className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
+                className={`flex items-center gap-1.5 h-7 px-3 rounded-full text-xs transition-all ${
                   category === cat.id 
-                    ? "bg-white text-slate-900 shadow-sm border border-slate-100" 
-                    : "text-slate-400 hover:text-slate-600"
+                    ? "bg-[var(--fg-ink)] text-white font-semibold" 
+                    : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
                 }`}
               >
                 {cat.label}
@@ -165,60 +186,40 @@ export function BirthdaysPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 bg-slate-50 p-1.5 rounded-2xl border border-slate-100">
-            {[
-              { id: 'today', label: 'Today' },
-              { id: 'upcoming', label: 'Next 30 Days' },
-              { id: 'all', label: 'All Year' }
-            ].map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id as any)}
-                className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${
-                  tab === t.id 
-                    ? "bg-[#FF7F50] text-white shadow-lg shadow-[#FF7F50]/20" 
-                    : "text-slate-400 hover:text-slate-600"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative flex-1 w-full lg:max-w-xs">
-            <MagnifyingGlass size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          <div className="relative flex-1 w-full sm:max-w-xs">
+            <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input 
               type="text" 
               placeholder="Search by name..." 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-100 rounded-2xl pl-11 pr-4 py-3 text-sm outline-none focus:ring-2 focus:ring-[#FF7F50]/20 transition-all font-medium"
+              className="w-full h-8 bg-[#F6F7F9] border border-[var(--fg-line)] rounded-lg pl-9 pr-3 text-[13px] outline-none focus:border-[var(--fg-orange)] transition-all"
             />
           </div>
         </div>
 
         {/* Content Grid */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-24 gap-4">
-             <div className="w-12 h-12 border-4 border-[#FF7F50] border-t-transparent rounded-full animate-spin" />
-             <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">Loading celebrations...</p>
+          <div className="flex flex-col items-center justify-center py-16 gap-3">
+             <div className="w-8 h-8 border-[3px] border-[var(--fg-orange)] border-t-transparent rounded-full animate-spin" />
+             <p className="text-slate-500 text-[13px]">Loading celebrations...</p>
           </div>
         ) : sortedItems.length === 0 ? (
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-[3rem] border border-dashed border-slate-200 p-20 text-center flex flex-col items-center gap-4"
+            className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center flex flex-col items-center gap-3"
           >
-            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center text-slate-300">
-               <Cake size={40} weight="thin" />
+            <div className="w-12 h-12 bg-[#F6F7F9] rounded-full flex items-center justify-center text-slate-300">
+               <Cake size={26} weight="thin" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-900">No celebrations found</h3>
-              <p className="text-slate-400 text-sm mt-1">Try adjusting your filters or search query.</p>
+              <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">No celebrations found</h3>
+              <p className="text-slate-500 text-[13px] mt-1">Try adjusting your filters or search query.</p>
             </div>
           </motion.div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             <AnimatePresence mode="popLayout">
               {sortedItems.map((item, idx) => (
                 <CelebrationCard key={item.id} item={item} today={today} index={idx} />
@@ -240,84 +241,69 @@ function CelebrationCard({ item, today, index }: { item: any, today: Date, index
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, scale: 0.9, y: 20 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      transition={{ delay: Math.min(index * 0.05, 0.5), duration: 0.4 }}
-      className={`group relative overflow-hidden rounded-[2.5rem] border p-6 transition-all hover:shadow-2xl hover:-translate-y-1 ${
-        isToday 
-          ? isAnniversary 
-            ? "bg-rose-50 border-rose-200" 
-            : "bg-orange-50 border-orange-200"
-          : "bg-white border-slate-100 shadow-sm hover:border-[#FF7F50]/30"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.3 }}
+      className={`rounded-2xl border p-4 transition-colors ${
+        isToday
+          ? "bg-[var(--fg-orange-soft)] border-orange-200"
+          : "bg-white border-[var(--fg-line)] hover:border-[var(--fg-orange)]"
       }`}
     >
-      {/* Background Icon */}
-      <div className={`absolute -right-6 -bottom-6 opacity-[0.03] transition-transform duration-700 group-hover:scale-150 group-hover:rotate-12 ${isAnniversary ? "text-rose-500" : "text-orange-500"}`}>
-        {isAnniversary ? <Heart size={160} weight="fill" /> : <Cake size={160} weight="fill" />}
-      </div>
-
-      <div className="relative flex flex-col h-full">
-        <div className="flex items-start justify-between mb-6">
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-110 ${
-            isToday 
-              ? isAnniversary ? "bg-rose-500 text-white shadow-rose-500/30" : "bg-[#FF7F50] text-white shadow-orange-500/30"
-              : isAnniversary ? "bg-rose-50 text-rose-500" : "bg-orange-50 text-[#FF7F50]"
+      <div className="flex flex-col h-full">
+        <div className="flex items-start justify-between mb-3">
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+            isToday ? "bg-[var(--fg-ink)] text-white" : "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
           }`}>
-            {isAnniversary ? <Heart size={28} weight={isToday ? "fill" : "duotone"} /> : <Cake size={28} weight={isToday ? "fill" : "duotone"} />}
+            {isAnniversary ? <Heart size={20} weight={isToday ? "fill" : "duotone"} /> : <Cake size={20} weight={isToday ? "fill" : "duotone"} />}
           </div>
-          
+
           {isToday && (
-            <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 animate-pulse ${
-              isAnniversary ? "bg-rose-500 text-white" : "bg-[#FF7F50] text-white"
-            }`}>
+            <div className="px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-[var(--fg-ink)] text-white">
               <Sparkle size={12} weight="fill" />
               Happening Today
             </div>
           )}
         </div>
 
-        <div className="space-y-1">
-          <h3 className="text-lg font-black text-slate-900 leading-tight group-hover:text-[#FF7F50] transition-colors">{item.name}</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+        <div className="space-y-0.5">
+          <h3 className="text-[15px] font-bold text-[var(--fg-ink)] leading-tight">{item.name}</h3>
+          <p className="text-[10.5px] font-medium text-slate-500 uppercase tracking-[0.08em] flex items-center gap-2">
             {item.userType === 'student' ? 'Student' : 'Staff Member'}
-            <span className="w-1 h-1 rounded-full bg-slate-200"></span>
+            <span className="w-1 h-1 rounded-full bg-slate-300"></span>
             {isAnniversary ? 'Wedding Anniversary' : 'Birthday Celebration'}
           </p>
         </div>
 
-        <div className="mt-8 flex items-center gap-4">
+        <div className="mt-4 flex items-center gap-4">
           <div className="flex flex-col">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Month</span>
-            <span className={`text-xl font-black ${isToday ? "text-slate-900" : "text-slate-700"}`}>{monthNames[item.date.month - 1]}</span>
+            <span className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Month</span>
+            <span className="text-[20px] font-bold text-[var(--fg-ink)]">{monthNames[item.date.month - 1]}</span>
           </div>
-          <div className="w-px h-8 bg-slate-100"></div>
+          <div className="w-px h-8 bg-[var(--fg-line)]"></div>
           <div className="flex flex-col">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Date</span>
-            <span className={`text-xl font-black ${isToday ? "text-slate-900" : "text-slate-700"}`}>{item.date.day.toString().padStart(2, '0')}</span>
+            <span className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Date</span>
+            <span className="text-[20px] font-bold text-[var(--fg-ink)]">{item.date.day.toString().padStart(2, '0')}</span>
           </div>
-          
+
           {!isToday && (
             <div className="ml-auto">
-               <button className="flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-400 hover:bg-[#FF7F50] hover:text-white transition-all">
-                  <Gift size={20} weight="duotone" />
+               <button className="flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-[var(--fg-orange-deep)] transition-all">
+                  <Gift size={16} weight="duotone" />
                </button>
             </div>
           )}
         </div>
 
         {isToday && (
-          <div className="mt-8 pt-6 border-t border-black/5 flex gap-2">
-            <button className={`flex-1 py-3 rounded-xl text-xs font-bold transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2 ${
-              isAnniversary 
-                ? "bg-rose-500 text-white shadow-lg shadow-rose-500/20" 
-                : "bg-[#FF7F50] text-white shadow-lg shadow-orange-500/20"
-            }`}>
-              {isAnniversary ? <Champagne size={16} /> : <Gift size={16} />}
+          <div className="mt-4 pt-3 border-t border-orange-200 flex gap-2">
+            <button className="flex-1 h-9 rounded-lg bg-[var(--fg-ink)] text-white text-[13px] font-semibold hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
+              {isAnniversary ? <Champagne size={15} /> : <Gift size={15} />}
               Send Wishes
             </button>
-            <button className="p-3 rounded-xl bg-white/50 text-slate-600 hover:bg-white transition-colors">
-              <Star size={16} />
+            <button className="h-9 w-9 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors">
+              <Star size={15} />
             </button>
           </div>
         )}
