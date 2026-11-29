@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  GraduationCap,
   Table,
   CloudArrowUp,
   CheckCircle,
@@ -380,30 +379,9 @@ export function ResultsPage() {
         }
       `}</style>
 
-      <div className="max-w-5xl mx-auto">
-        <div className="rounded-2xl border border-[var(--fg-line)] bg-white overflow-hidden">
-
-          {/* Header */}
-          <div className="bg-[#F6F7F9] border-b border-[var(--fg-line)] px-5 py-3.5 flex items-center justify-between">
-             <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-[var(--fg-orange-soft)] flex items-center justify-center text-[var(--fg-orange-deep)]">
-                   <GraduationCap size={20} weight="fill" />
-                </div>
-                <div>
-                   <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Result Management</h3>
-                   <p className="text-xs text-slate-500">
-                     Session {new Date().getFullYear()}-{String(new Date().getFullYear() + 1).slice(2)} • {term}
-                   </p>
-                </div>
-             </div>
-             <div className="flex gap-1">
-                {[1, 2, 3].map((s) => (
-                  <div key={s} className={`h-[3px] w-8 rounded-full transition-all duration-500 ${step >= s ? "bg-[var(--fg-orange)]" : "bg-slate-200"}`} />
-                ))}
-             </div>
-          </div>
-
-          <div className="p-5">
+      <div>
+        <div>
+          <div>
             <AnimatePresence mode="wait">
               {step === 1 && (
                 <motion.div
@@ -455,136 +433,166 @@ export function ResultsPage() {
               )}
 
               {step === 2 && (
-                <motion.div 
+                <motion.div
                   key="step2"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  className="space-y-4"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="space-y-3"
                 >
-                  <div className="flex items-center justify-between flex-wrap gap-3">
-                     <div>
-                       <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">Entering Marks for {selectedClass}</h4>
-                       <p className="text-xs text-slate-500 mt-0.5">
-                         {subjectNames.length} scholastic subject{subjectNames.length === 1 ? "" : "s"} for this class
-                       </p>
-                     </div>
-                     <div className="flex items-center gap-2">
-                       <select value={term} onChange={e => changeTerm(e.target.value)} title="Terms marked ✓ already have marks recorded" className="h-8 px-3 border border-[var(--fg-line)] bg-[#F6F7F9] rounded-lg text-[13px] text-slate-700 outline-none focus:border-[var(--fg-orange)]">
-                         {(examTypes.length ? examTypes : [term]).map(t => (
-                           <option key={t} value={t}>{t}{recordedTerms.includes(t) ? " ✓" : ""}</option>
-                         ))}
-                       </select>
-                       <button
-                         onClick={handleExportMarks}
-                         disabled={exporting}
-                         title="Download the mark sheet as .xlsx"
-                         className="flex h-8 items-center gap-1.5 px-3 border border-slate-200 bg-white rounded-lg text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-60"
-                       >
-                         {exporting ? <SpinnerGap size={15} className="animate-spin" /> : <DownloadSimple size={15} weight="bold" />}
-                         Excel
-                       </button>
-                     </div>
+                  {/* Toolbar: what you are editing on the left, actions on the right */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => setStep(1)}
+                        className="flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                      >
+                        <CaretLeft size={14} weight="bold" /> Classes
+                      </button>
+                      <div>
+                        <h4 className="text-[15px] font-bold leading-tight text-[var(--fg-ink)]">Class {selectedClass.replace(/^Class\s+/, "")}</h4>
+                        <p className="text-[11.5px] text-slate-500">
+                          {marks.length} student{marks.length === 1 ? "" : "s"} · {subjectNames.length} subject{subjectNames.length === 1 ? "" : "s"} · {enteredCount} mark{enteredCount === 1 ? "" : "s"} entered
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={term}
+                        onChange={(e) => changeTerm(e.target.value)}
+                        title="Terms marked ✓ already have marks recorded"
+                        aria-label="Term"
+                        className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-orange)]"
+                      >
+                        {(examTypes.length ? examTypes : [term]).map((t) => (
+                          <option key={t} value={t}>{t}{recordedTerms.includes(t) ? " ✓" : ""}</option>
+                        ))}
+                      </select>
+                      <button
+                        onClick={handleExportMarks}
+                        disabled={exporting}
+                        title="Download the mark sheet as .xlsx"
+                        className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-60"
+                      >
+                        {exporting ? <SpinnerGap size={15} className="animate-spin" /> : <DownloadSimple size={15} weight="bold" />}
+                        Excel
+                      </button>
+                      <button
+                        onClick={handlePublish}
+                        disabled={isPublishing}
+                        className="flex h-8 items-center gap-2 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                      >
+                        {isPublishing ? "Publishing…" : "Publish Results"}
+                        <CloudArrowUp size={15} weight="fill" />
+                      </button>
+                    </div>
                   </div>
-                  {publishError && <p className="text-[13px] font-semibold text-[var(--fg-ink)] bg-[var(--fg-orange-soft)] border border-orange-200 px-3 py-2 rounded-lg">{publishError}</p>}
-                  {exportError && <p role="alert" className="text-[13px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 px-3 py-2 rounded-lg">{exportError}</p>}
+
+                  {publishError && <p role="alert" className="rounded-lg border border-orange-200 bg-[var(--fg-orange-soft)] px-3 py-2 text-[13px] font-semibold text-[var(--fg-ink)]">{publishError}</p>}
+                  {exportError && <p role="alert" className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-600">{exportError}</p>}
 
                   {subjectsLoading ? (
-                    <p className="rounded-2xl border border-dashed border-slate-300 px-4 py-10 text-center text-[13px] text-slate-500">Loading subjects...</p>
+                    <p className="border border-dashed border-slate-300 px-4 py-10 text-center text-[13px] text-slate-500">Loading subjects…</p>
                   ) : (
-                  <div className="overflow-x-auto border border-[var(--fg-line)] rounded-2xl">
-                    <table className="w-full text-left min-w-[640px] text-[13px]">
-                      <thead className="text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">
-                        <tr className="border-b border-[var(--fg-line)]">
-                          <th rowSpan={2} className="px-4 py-3 sticky left-0 bg-white align-bottom">Student Name</th>
-                          {subjectNames.map((s) => (
-                            <th key={s} colSpan={2} className="px-3 pt-3 pb-1 text-center whitespace-nowrap border-l border-[var(--fg-line)]">{s}</th>
-                          ))}
-                          <th rowSpan={2} className="px-4 py-3 align-bottom">Total</th>
-                        </tr>
-                        <tr className="border-b border-[var(--fg-line)] text-[10px] normal-case tracking-normal">
-                          {subjectNames.map((s) => {
-                            const lim = limitsFor(s);
-                            return (
-                              <React.Fragment key={s}>
-                                <th className="px-1 pb-2 text-center border-l border-[var(--fg-line)]">Theory ({lim.theoryMax})</th>
-                                <th className="px-1 pb-2 text-center">Internal ({lim.internalMax})</th>
-                              </React.Fragment>
-                            );
-                          })}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {marks.map((student, i) => (
-                          <tr key={i} className="border-b border-[var(--fg-line)] last:border-b-0 hover:bg-slate-50/50 transition-colors">
-                            <td className="px-4 py-2.5 font-semibold text-[var(--fg-ink)] sticky left-0 bg-white">{student.name}</td>
+                    /* The sheet: grid lines, sticky headers, sticky name column, one cell per mark */
+                    <div className="max-h-[calc(100vh-290px)] overflow-auto border border-slate-300 bg-white">
+                      <table className="border-collapse text-[13px]" style={{ tableLayout: "fixed", width: 40 + 180 + subjectNames.length * 2 * 66 + 72 }}>
+                        <colgroup>
+                          <col style={{ width: 40 }} />
+                          <col style={{ width: 180 }} />
+                          {subjectNames.flatMap((s) => [<col key={s + "t"} style={{ width: 66 }} />, <col key={s + "i"} style={{ width: 66 }} />])}
+                          <col style={{ width: 72 }} />
+                        </colgroup>
+                        <thead className="sticky top-0 z-20 bg-[#F1F3F6] text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-600">
+                          <tr>
+                            <th rowSpan={2} className="sticky left-0 z-30 border border-slate-300 bg-[#F1F3F6] px-2 py-1 text-center">#</th>
+                            <th rowSpan={2} className="sticky left-10 z-30 border border-slate-300 bg-[#F1F3F6] px-3 py-1 text-left">Student</th>
+                            {subjectNames.map((s) => (
+                              <th key={s} colSpan={2} className="border border-slate-300 px-2 py-1 text-center leading-tight">{s}</th>
+                            ))}
+                            <th rowSpan={2} className="min-w-[72px] border border-slate-300 px-3 py-1 text-center">Total</th>
+                          </tr>
+                          <tr className="text-[10px] normal-case tracking-normal text-slate-500">
                             {subjectNames.map((s) => {
-                              const cell = student.subjects[s] ?? { theory: "", internal: "" };
                               const lim = limitsFor(s);
-                              const bad = (value: string, max: number, allowAb: boolean) => {
-                                if (!value.trim() || (allowAb && isAbsent(value))) return false;
-                                const n = Number(value);
-                                return !Number.isFinite(n) || n < 0 || n > max;
-                              };
-                              const cls = (invalid: boolean) =>
-                                `h-8 w-14 bg-[#F6F7F9] border rounded-lg px-1.5 text-center text-[13px] text-[var(--fg-ink)] outline-none ${
-                                  invalid ? "border-rose-400 bg-rose-50" : "border-[var(--fg-line)] focus:border-[var(--fg-orange)]"
-                                }`;
                               return (
                                 <React.Fragment key={s}>
-                                  <td className="px-1.5 py-2.5 border-l border-[var(--fg-line)]">
-                                    <input
-                                      type="text"
-                                      inputMode="decimal"
-                                      value={cell.theory}
-                                      onChange={(e) => updateMark(i, s, "theory", e.target.value)}
-                                      placeholder="—"
-                                      aria-label={`${student.name} ${s} theory`}
-                                      className={cls(bad(cell.theory, lim.theoryMax, true))}
-                                    />
-                                  </td>
-                                  <td className="px-1.5 py-2.5">
-                                    <input
-                                      type="text"
-                                      inputMode="decimal"
-                                      value={cell.internal}
-                                      onChange={(e) => updateMark(i, s, "internal", e.target.value)}
-                                      placeholder="—"
-                                      aria-label={`${student.name} ${s} internal`}
-                                      className={cls(bad(cell.internal, lim.internalMax, false))}
-                                    />
-                                  </td>
+                                  <th className="border border-slate-300 px-1 py-1 text-center font-medium leading-tight">Theory<span className="block text-slate-400">/{lim.theoryMax}</span></th>
+                                  <th className="border border-slate-300 px-1 py-1 text-center font-medium leading-tight">Internal<span className="block text-slate-400">/{lim.internalMax}</span></th>
                                 </React.Fragment>
                               );
                             })}
-                            <td className="px-4 py-2.5 font-bold text-[var(--fg-orange-deep)]">
-                               {safeTotal(student)}
-                            </td>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {marks.map((student, i) => (
+                            <tr key={student.studentProfileId ?? i} className="group">
+                              <td className="sticky left-0 z-10 border border-slate-300 bg-[#F8F9FB] px-2 text-center text-[11px] tabular-nums text-slate-500">{i + 1}</td>
+                              <td className="sticky left-10 z-10 whitespace-nowrap border border-slate-300 bg-white px-3 font-semibold text-[var(--fg-ink)] group-hover:bg-slate-50">{student.name}</td>
+                              {subjectNames.map((s, si) => {
+                                const cell = student.subjects[s] ?? { theory: "", internal: "" };
+                                const lim = limitsFor(s);
+                                const bad = (value: string, max: number, allowAb: boolean) => {
+                                  if (!value.trim() || (allowAb && isAbsent(value))) return false;
+                                  const n = Number(value);
+                                  return !Number.isFinite(n) || n < 0 || n > max;
+                                };
+                                const cellCls = (invalid: boolean) =>
+                                  `block h-9 w-full min-w-[56px] bg-transparent px-1 text-center text-[13px] tabular-nums text-[var(--fg-ink)] outline-none focus:bg-[var(--fg-orange-soft)] focus:ring-2 focus:ring-inset focus:ring-[var(--fg-orange)] ${
+                                    invalid ? "bg-rose-50 text-rose-600" : ""
+                                  }`;
+                                // Enter / arrow keys move through the sheet like a spreadsheet.
+                                const move = (e: React.KeyboardEvent<HTMLInputElement>, col: number) => {
+                                  const dr = e.key === "ArrowDown" || (e.key === "Enter" && !e.shiftKey) ? 1 : e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey) ? -1 : 0;
+                                  if (!dr) return;
+                                  e.preventDefault();
+                                  document.querySelector<HTMLInputElement>(`[data-cell="${i + dr}-${col}"]`)?.focus();
+                                };
+                                return (
+                                  <React.Fragment key={s}>
+                                    <td className="border border-slate-300 p-0 group-hover:bg-slate-50/60">
+                                      <input
+                                        type="text"
+                                        inputMode="decimal"
+                                        data-cell={`${i}-${si * 2}`}
+                                        value={cell.theory}
+                                        onChange={(e) => updateMark(i, s, "theory", e.target.value)}
+                                        onKeyDown={(e) => move(e, si * 2)}
+                                        onFocus={(e) => e.currentTarget.select()}
+                                        aria-label={`${student.name} ${s} theory`}
+                                        className={cellCls(bad(cell.theory, lim.theoryMax, true))}
+                                      />
+                                    </td>
+                                    <td className="border border-slate-300 p-0 group-hover:bg-slate-50/60">
+                                      <input
+                                        type="text"
+                                        inputMode="decimal"
+                                        data-cell={`${i}-${si * 2 + 1}`}
+                                        value={cell.internal}
+                                        onChange={(e) => updateMark(i, s, "internal", e.target.value)}
+                                        onKeyDown={(e) => move(e, si * 2 + 1)}
+                                        onFocus={(e) => e.currentTarget.select()}
+                                        aria-label={`${student.name} ${s} internal`}
+                                        className={cellCls(bad(cell.internal, lim.internalMax, false))}
+                                      />
+                                    </td>
+                                  </React.Fragment>
+                                );
+                              })}
+                              <td className="border border-slate-300 bg-[#F8F9FB] px-3 text-center font-bold tabular-nums text-[var(--fg-orange-deep)]">
+                                {safeTotal(student)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
 
-                  <div className="flex items-center justify-between pt-3">
-                    <button onClick={() => setStep(1)} className="flex items-center gap-1.5 text-[13px] text-slate-500 font-semibold hover:text-[var(--fg-ink)] transition-colors">
-                      <CaretLeft size={16} /> Back
-                    </button>
-                    <div className="flex gap-3">
-                       <span className="self-center text-[11px] font-medium text-slate-500">
-                         {enteredCount} mark{enteredCount === 1 ? "" : "s"} entered
-                       </span>
-                       <button 
-                         onClick={handlePublish}
-                         disabled={isPublishing}
-                         className="flex h-9 items-center gap-2 px-5 bg-[var(--fg-ink)] text-white rounded-lg text-[13px] font-semibold hover:bg-slate-800 transition-all disabled:opacity-60"
-                       >
-                         {isPublishing ? "Publishing..." : "Publish Results"}
-                         <CloudArrowUp size={16} weight="fill" />
-                       </button>
-                    </div>
-                  </div>
+                  <p className="flex items-center gap-1.5 text-[12px] text-slate-500">
+                    <Warning size={14} className="shrink-0 text-[var(--fg-orange-deep)]" />
+                    Publishing is final. Check every mark against the answer scripts first. Type AB for absent. Enter or the arrow keys move between cells.
+                  </p>
                 </motion.div>
               )}
 
@@ -624,16 +632,6 @@ export function ResultsPage() {
             </AnimatePresence>
           </div>
         </div>
-
-        {/* Warning Panel */}
-        {step === 2 && (
-          <div className="mt-4 px-4 py-3 rounded-xl bg-[var(--fg-orange-soft)] border border-orange-200 flex gap-3">
-             <Warning size={18} className="text-[var(--fg-orange-deep)] shrink-0 mt-0.5" />
-             <p className="text-[13px] text-[var(--fg-orange-deep)] leading-relaxed">
-                <span className="font-semibold">Attention:</span> Publishing results is an irreversible action. Ensure all marks have been cross-verified against the physical answer scripts before final submission.
-             </p>
-          </div>
-        )}
 
         {/* ═══════════ Report cards (printable) ═══════════ */}
         {showCards && (
