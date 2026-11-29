@@ -19,7 +19,7 @@ import { useAuth } from "../../hooks/use-auth";
 import { getDashboardRoute } from "../../lib/role-access";
 
 export default function LoginPage() {
-  const [role, setRole] = useState<null | "admin" | "teacher" | "parent">(null);
+  const [role, setRole] = useState<null | "staff" | "parent">(null);
   const [showPassword, setShowPassword] = useState(false);
   const [emailOrMobile, setEmailOrMobile] = useState("");
   const [password, setPassword] = useState("");
@@ -148,14 +148,13 @@ export default function LoginPage() {
                       Welcome Back
                     </h2>
                     <p style={{ color: "#636E72", fontSize: 14, lineHeight: 1.6 }}>
-                      Select your role to access the SNS Academy ERP portal.
+                      Teachers and the school office choose Staff. Parents choose Parent.
                     </p>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                     {[
-                      { key: "admin" as const, icon: <Shield size={40} weight="duotone" />, label: "Admin" },
-                      { key: "teacher" as const, icon: <ChalkboardTeacher size={40} weight="duotone" />, label: "Teacher" },
+                      { key: "staff" as const, icon: <ChalkboardTeacher size={40} weight="duotone" />, label: "Staff" },
                       { key: "parent" as const, icon: <Users size={40} weight="duotone" />, label: "Parent" },
                     ].map(({ key, icon, label }) => (
                       <RoleCard
@@ -224,11 +223,9 @@ export default function LoginPage() {
 
                   <div style={{ marginBottom: 28 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                      {role === "admin"
-                        ? <Shield size={22} style={{ color: "#FF7F50" }} weight="duotone" />
-                        : role === "teacher"
-                          ? <ChalkboardTeacher size={22} style={{ color: "#FF7F50" }} weight="duotone" />
-                          : <Users size={22} style={{ color: "#FF7F50" }} weight="duotone" />
+                      {role === "staff"
+                        ? <ChalkboardTeacher size={22} style={{ color: "#FF7F50" }} weight="duotone" />
+                        : <Users size={22} style={{ color: "#FF7F50" }} weight="duotone" />
                       }
                       <h2
                         style={{
@@ -240,11 +237,11 @@ export default function LoginPage() {
                           textTransform: "capitalize",
                         }}
                       >
-                        {role} Login
+                        {role === "staff" ? "Staff" : "Parent"} Login
                       </h2>
                     </div>
                     <p style={{ color: "#636E72", fontSize: 13.5 }}>
-                      Enter your {role === "parent" ? "student ID" : "email address"} and password
+                      Enter your {role === "parent" ? "student ID" : "email or username"} and password
                     </p>
                   </div>
 
@@ -274,13 +271,13 @@ export default function LoginPage() {
                     {/* Email / Mobile */}
                     <div style={{ marginBottom: 16 }}>
                       <label style={labelStyle}>
-                        {role === "parent" ? "Student ID" : "Email Address"}
+                        {role === "parent" ? "Student ID" : "Email or Username"}
                       </label>
                       <input
-                        type={role === "parent" ? "text" : "email"}
+                        type="text"
                         value={emailOrMobile}
                         onChange={(e) => setEmailOrMobile(e.target.value)}
-                        placeholder={role === "admin" ? "admin@sns-erp.local" : role === "parent" ? "SNS-2026-XXXX" : "teacher@sns-erp.local"}
+                        placeholder={role === "parent" ? "SNS-2026-XXXX" : "name@sns-erp.local"}
                         required
                         className="auth-input"
                         autoComplete="username"

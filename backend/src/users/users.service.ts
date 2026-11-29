@@ -106,10 +106,13 @@ export class UsersService implements OnModuleInit {
   }
 
   async findByIdentifier(identifier: string) {
+    // Staff may type just their username ("admin", "roshini"): it means name@sns-erp.local.
+    const shorthand = identifier.includes('@') ? [] : [{ email: { equals: `${identifier.trim().toLowerCase()}@sns-erp.local` } }];
     const user = await this.prisma.user.findFirst({
       where: {
         OR: [
           { email: { equals: identifier.toLowerCase(), mode: 'insensitive' } },
+          ...shorthand,
           { phone: { equals: identifier } },
           { studentProfile: { studentId: { equals: identifier, mode: 'insensitive' } } },
           { studentProfile: { admissionNo: { equals: identifier, mode: 'insensitive' } } },

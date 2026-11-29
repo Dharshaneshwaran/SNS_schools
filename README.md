@@ -75,6 +75,9 @@ See [DEPLOYMENT_FIXES.md](./DEPLOYMENT_FIXES.md) for detailed error solutions.
 
 ## 👥 Demo Credentials
 
+Sign in at `/login`. Choose **Staff** for teachers and the school office, or **Parent**. There is no separate Admin button: type the admin email or just `admin` and the admin dashboard opens. Staff may type a short username (`admin`, `teacher`, `roshini`) in place of `name@sns-erp.local`.
+
+
 All test configurations leverage the shared core password: `ChangeMe123!`
 
 | Role Scope | Targeted Email Account |
