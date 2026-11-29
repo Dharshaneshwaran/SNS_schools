@@ -3,17 +3,11 @@
 import { useAuth } from "../../hooks/use-auth";
 import { AdminDashboard } from "../../components/dashboard/admin-dashboard";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 export default function DashboardPage() {
   const { session } = useAuth();
   const router = useRouter();
-  const [theme, setTheme] = useState("classic");
-
-  useEffect(() => {
-    const t = localStorage.getItem("sns_theme");
-    if (t) setTheme(t);
-  }, []);
 
   useEffect(() => {
     // Teachers now use the main console (admin UI); only parents have their own portal.

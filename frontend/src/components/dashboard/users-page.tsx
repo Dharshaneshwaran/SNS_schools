@@ -16,7 +16,6 @@ import {
   UsersThree,
   MapPin,
   Bus,
-  Key,
   Eye,
   Plus,
   UserGear,
@@ -67,8 +66,7 @@ export function UsersPage() {
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [panelError, setPanelError] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ name: "", roleGroupId: "" });
-  const [viewTab, setViewTab] = useState("overview");
-  const [showPasswords, setShowPasswords] = useState<Record<string, boolean>>({});
+  const [viewTab, setViewTab] = useState("overview");
 
   // Excel import (section 20)
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -81,10 +79,6 @@ export function UsersPage() {
     setImportResult(null);
     setImportError(null);
     setIsImporting(false);
-  };
-
-  const togglePassword = (id: string) => {
-    setShowPasswords(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
   // Fetch Role Groups from API

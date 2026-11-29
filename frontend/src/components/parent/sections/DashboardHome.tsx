@@ -31,18 +31,13 @@ export default function DashboardHome({ theme, onNavigate, onNavigateMenu }: Pro
   const [parentStats, setParentStats] = useState<ParentDashboardOverview | null>(null);
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [todaySchedule, setTodaySchedule] = useState<any[]>([]);
-  const [gridCols, setGridCols] = useState<number>(() => {
+  const [gridCols] = useState<number>(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("sns_dashboard_cols");
       return saved ? parseInt(saved) : 4; // Default to auto-fill (4)
     }
     return 4;
   });
-
-  const saveCols = (cols: number) => {
-    setGridCols(cols);
-    localStorage.setItem("sns_dashboard_cols", cols.toString());
-  };
 
   // Phone layout: quick-action cards are designed for >=180px, so columns are
   // capped at 2 and every card/padding step shrinks below 640px.

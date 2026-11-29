@@ -13,7 +13,7 @@ import DashboardHome from "../../components/parent/sections/DashboardHome";
 import MobileBottomNav from "../../components/parent/MobileBottomNav";
 import { ChatPage } from "../../components/dashboard/chat-page";
 import {
-  Bell, Sun, Moon, List, GraduationCap,
+  Bell, Sun, Moon, List,
   CalendarBlank, CalendarCheck, Clock, ChartBar, ClipboardText, PaperPlaneTilt,
   BookOpen, IdentificationCard, Bus, Gear,
 } from "@phosphor-icons/react";

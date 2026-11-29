@@ -15,7 +15,6 @@ import {
   RotateCcw,
   ArrowRight,
   CheckCheck,
-  XCircle,
   AlertTriangle
 } from "lucide-react";
 import { PageSection } from "./page-section";

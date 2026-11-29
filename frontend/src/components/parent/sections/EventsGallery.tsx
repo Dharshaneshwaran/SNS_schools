@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, DotsThree } from "@phosphor-icons/react";
 import { DashboardTheme } from "../../../types/theme";

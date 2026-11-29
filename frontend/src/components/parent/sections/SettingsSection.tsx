@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { formatDate } from "../../../lib/screen-names";
 import { motion } from "framer-motion";
-import { Gear, PencilSimple, Moon, Sun, Lock, Globe, CheckCircle, XCircle, SpinnerGap, GraduationCap, ClockCounterClockwise } from "@phosphor-icons/react";
+import { PencilSimple, Moon, Sun, Lock, Globe, CheckCircle, XCircle, SpinnerGap, GraduationCap, ClockCounterClockwise } from "@phosphor-icons/react";
 import { DashboardTheme } from "../../../types/theme";
 import { apiRequest } from "../../../services/api-client";
 import { useAuth } from "../../../hooks/use-auth";

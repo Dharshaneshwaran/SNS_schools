@@ -5,13 +5,8 @@ import { formatDate } from "../../../lib/screen-names";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   BookOpen, 
-  Clock, 
-  CalendarCheck, 
-  Bell, 
   CalendarBlank,
-  Funnel,
-  MapPin,
-  CaretRight
+  Funnel
 } from "@phosphor-icons/react";
 
 import { Student } from "../../../types/dashboard";
