@@ -211,7 +211,7 @@ export class TimetableService {
       orderBy: [{ period: 'asc' }],
       select: { id: true, day: true, period: true, startTime: true, endTime: true, subject: true, class: true, section: true },
     });
-    return rows.map((r) => ({ ...r, time: r.startTime && r.endTime ? ` - ${this.formatClock(r.endTime)}` : '' }));
+    return rows.map((r) => ({ ...r, time: r.startTime && r.endTime ? `${this.formatClock(r.startTime)} - ${this.formatClock(r.endTime)}` : '' }));
   }
 
   async getStudentTimetable(cls: string, section: string) {
