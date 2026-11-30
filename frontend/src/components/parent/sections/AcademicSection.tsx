@@ -325,9 +325,9 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                   fontSize: isMobile ? 13.5 : 14, fontWeight: 700,
                   cursor: "pointer",
                   fontFamily: "var(--font-inter,'Inter',sans-serif)",
-                  background: isActive ? "#E8832A" : "transparent",
-                  color: isActive ? "#FFFFFF" : theme.textMuted,
-                  boxShadow: isActive ? "0 6px 16px rgba(232,131,42,0.32)" : "none",
+                  background: isActive ? (theme.isDark ? "#FFFFFF" : "#111318") : "transparent",
+                  color: isActive ? (theme.isDark ? "#111318" : "#FFFFFF") : theme.textMuted,
+                  boxShadow: "none",
                 }}
               >
                 <span style={{ display: "flex", opacity: isActive ? 1 : 0.8 }}>{tab.icon}</span>
@@ -745,7 +745,7 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                   <button
                     type="submit"
                     disabled={isUploadingDoc}
-                    style={{ padding: "14px", borderRadius: 14, background: "#E8832A", color: "white", border: "none", cursor: isUploadingDoc ? "not-allowed" : "pointer", fontWeight: 700, fontSize: 15, boxShadow: "0 1px 2px rgba(16,24,40,0.04)", opacity: isUploadingDoc ? 0.7 : 1 }}
+                    style={{ padding: "14px", borderRadius: 14, background: "#111318", color: "white", border: "none", cursor: isUploadingDoc ? "not-allowed" : "pointer", fontWeight: 700, fontSize: 15, boxShadow: "0 1px 2px rgba(16,24,40,0.04)", opacity: isUploadingDoc ? 0.7 : 1 }}
                   >
                     {isUploadingDoc ? "Submitting…" : "Submit Leave Application"}
                   </button>

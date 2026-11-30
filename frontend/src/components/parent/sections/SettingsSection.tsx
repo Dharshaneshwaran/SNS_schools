@@ -273,7 +273,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
           <button
             onClick={handleSendApproval}
             disabled={saving}
-            style={{ padding: "14px 40px", borderRadius: 14, background: "#E8832A", color: "white", border: "none", cursor: saving ? "not-allowed" : "pointer", fontWeight: 700, fontSize: 15, opacity: saving ? 0.7 : 1, transition: "background 0.3s", boxShadow: "0 1px 2px rgba(16,24,40,0.04)", fontFamily: "var(--font-dm-sans), Inter, sans-serif", display: "flex", alignItems: "center", gap: 8 }}
+            style={{ padding: "14px 40px", borderRadius: 14, background: "#111318", color: "white", border: "none", cursor: saving ? "not-allowed" : "pointer", fontWeight: 700, fontSize: 15, opacity: saving ? 0.7 : 1, transition: "background 0.3s", boxShadow: "0 1px 2px rgba(16,24,40,0.04)", fontFamily: "var(--font-dm-sans), Inter, sans-serif", display: "flex", alignItems: "center", gap: 8 }}
           >
             {saving && <SpinnerGap size={16} className="animate-spin" />}
             {saving ? "Sending..." : "Send Approval to Admin"}
