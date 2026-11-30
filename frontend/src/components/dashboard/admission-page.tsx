@@ -191,7 +191,7 @@ export function AdmissionPage() {
         <div className="flex items-start justify-between gap-4 border-b border-dashed border-[var(--fg-line)] pb-2.5">
           <div>
             <h3 className="text-[15px] font-bold text-[var(--fg-ink)] leading-tight">Student Enrollment</h3>
-            <p className="text-[11.5px] text-slate-500">Step {step} · {current.sub}</p>
+            <p className="text-[11.5px] text-slate-600">Step {step} · {current.sub}</p>
           </div>
           <div className="flex flex-wrap justify-end gap-1.5">
             {STEP_PILLS.map((p) => (
@@ -202,7 +202,7 @@ export function AdmissionPage() {
                     ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] font-semibold"
                     : p.n < step
                     ? "bg-slate-100 text-slate-600"
-                    : "border border-dashed border-slate-300 text-slate-500"
+                    : "border border-dashed border-slate-300 text-slate-600"
                 }`}
               >
                 {p.label}
@@ -320,7 +320,7 @@ export function AdmissionPage() {
                   <CheckCircle size={24} />
                 </div>
                 <h3 className="text-2xl font-bold text-[var(--fg-ink)]">Application Submitted</h3>
-                <p className="mt-2 text-[13px] text-slate-500">
+                <p className="mt-2 text-[13px] text-slate-600">
                   {`${formData.firstName} ${formData.lastName}`.trim()} has been officially enrolled in {selectedClass?.name ?? formData.grade}.
                 </p>
 
@@ -360,7 +360,7 @@ export function AdmissionPage() {
         {step < 4 && (
           <div className="mt-4 flex items-center justify-between border-t border-[var(--fg-line)] pt-4">
             {step === 1 ? (
-              <p className="text-[11.5px] text-slate-500">* First Name is required to proceed to Education Details.</p>
+              <p className="text-[11.5px] text-slate-600">* First Name is required to proceed to Education Details.</p>
             ) : (
               <button
                 onClick={prevStep}
@@ -396,7 +396,7 @@ export function AdmissionPage() {
 }
 
 const inputCls =
-  "h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-400 outline-none transition-colors focus:border-[var(--fg-orange)] focus:bg-white";
+  "h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-500 outline-none transition-colors focus:border-[var(--fg-orange)] focus:bg-white";
 
 function FieldLabel({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
@@ -442,7 +442,7 @@ function InputField({
             type="button"
             onClick={onGenerate}
             title={generateTitle}
-            className="absolute right-0 top-0 flex h-[34px] w-9 items-center justify-center rounded-r-lg border-l border-[var(--fg-line)] text-slate-500 hover:text-[var(--fg-orange)] transition-colors"
+            className="absolute right-0 top-0 flex h-[34px] w-9 items-center justify-center rounded-r-lg border-l border-[var(--fg-line)] text-slate-600 hover:text-[var(--fg-orange)] transition-colors"
           >
             <MagicWand size={15} />
           </button>
@@ -471,6 +471,7 @@ function SelectField({
     <div>
       <FieldLabel required={required}>{label}</FieldLabel>
       <select
+        aria-label={label}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
@@ -500,7 +501,7 @@ function ParentCard({ title, children }: { title: string; children: React.ReactN
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-[170px] rounded-lg border border-dashed border-slate-300 bg-[#F9FAFB] px-4 py-2.5 text-left">
-      <p className="text-[11px] text-slate-500">{label}</p>
+      <p className="text-[11px] text-slate-600">{label}</p>
       <p className="mt-0.5 text-[13.5px] font-bold text-[var(--fg-ink)]">{value}</p>
     </div>
   );

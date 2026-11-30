@@ -117,7 +117,7 @@ export function ProfilePage() {
   };
 
   const inputCls =
-    "h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)] focus:bg-white disabled:opacity-60";
+    "h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)] focus:bg-white disabled:opacity-60";
   const labelCls = "block text-xs font-medium text-slate-600";
 
   const editButton = isEditing ? (
@@ -176,7 +176,7 @@ export function ProfilePage() {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[var(--fg-ink)] text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                aria-label="Change photo" className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[var(--fg-ink)] text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
               >
                 {isUploading
                   ? <SpinnerGap size={14} className="animate-spin" />
@@ -189,22 +189,22 @@ export function ProfilePage() {
               </p>
             ) : null}
             <h3 className="mb-1 text-[17px] font-bold text-[var(--fg-ink)]">{profile.name}</h3>
-            <span className="mb-5 inline-block rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold capitalize text-[var(--fg-orange-deep)]">
+            <span className="mb-5 inline-block rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-xs font-semibold capitalize text-[var(--fg-ink)]">
               {role}
             </span>
 
             <div className="space-y-2 text-left">
               <div className="flex items-center gap-3 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2.5">
-                <IdentificationCard size={18} className="text-slate-400" />
+                <IdentificationCard size={18} className="text-slate-500" />
                 <div>
-                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Employee ID</div>
+                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">Employee ID</div>
                   <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{empId || "—"}</div>
                 </div>
               </div>
               <div className="flex items-center gap-3 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2.5">
-                <Briefcase size={18} className="text-slate-400" />
+                <Briefcase size={18} className="text-slate-500" />
                 <div>
-                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Department</div>
+                  <div className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">Department</div>
                   <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{department || "—"}</div>
                 </div>
               </div>
@@ -222,7 +222,7 @@ export function ProfilePage() {
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1">
                 <label className={labelCls}>Full Name</label>
-                <input
+                <input aria-label="Full Name"
                   type="text"
                   disabled={!isEditing}
                   value={profile.name}
@@ -233,9 +233,9 @@ export function ProfilePage() {
               <div className="space-y-1">
                 <label className={labelCls}>Email Address</label>
                 <div className="relative">
-                  <EnvelopeSimple size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <EnvelopeSimple size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
-                    type="email"
+                    type="email" aria-label="Email"
                     disabled={!isEditing}
                     value={profile.email}
                     onChange={(e) => setDraft((d) => (d ? { ...d, email: e.target.value } : d))}
@@ -246,8 +246,8 @@ export function ProfilePage() {
               <div className="space-y-1">
                 <label className={labelCls}>Phone Number</label>
                 <div className="relative">
-                  <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
+                  <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <input aria-label="Phone"
                     type="text"
                     disabled={!isEditing}
                     value={profile.phone}
@@ -258,7 +258,7 @@ export function ProfilePage() {
               </div>
               <div className="space-y-1">
                 <label className={labelCls}>Account Status</label>
-                <div className="flex h-[34px] items-center gap-2 rounded-lg bg-[var(--fg-orange-soft)] px-3 text-xs font-semibold capitalize text-[var(--fg-orange-deep)]">
+                <div className="flex h-[34px] items-center gap-2 rounded-lg bg-[var(--fg-soft)] px-3 text-xs font-semibold capitalize text-[var(--fg-ink)]">
                   <Lock size={14} /> {user?.status ?? "active"}
                 </div>
               </div>
@@ -275,7 +275,7 @@ export function ProfilePage() {
               </p>
             ) : null}
             {isEditing ? (
-              <p className="text-[11.5px] text-slate-500">
+              <p className="text-[11.5px] text-slate-600">
                 Changing your email changes the address you sign in with.
               </p>
             ) : null}

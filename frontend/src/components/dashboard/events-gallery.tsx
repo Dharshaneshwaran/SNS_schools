@@ -29,7 +29,7 @@ function timeAgo(iso: string) {
 }
 
 const TARGET_LABELS: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  all:     { label: "Everyone",    color: "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]",  icon: <Globe     size={10} /> },
+  all:     { label: "Everyone",    color: "bg-[var(--fg-soft)] text-[var(--fg-ink)]",  icon: <Globe     size={10} /> },
   parents: { label: "Parents",     color: "border border-dashed border-slate-300 text-slate-600",        icon: <Bell      size={10} /> },
   staff:   { label: "Staff Only",  color: "bg-[var(--fg-ink)] text-white",    icon: <Megaphone size={10} /> },
 };
@@ -137,7 +137,7 @@ export function EventsGallery() {
     <div className="flex items-center gap-2">
       <button
         onClick={() => (tab === "notices" ? fetchPosts() : fetchImages())}
-        className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900"
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
         title="Refresh"
       >
         <ArrowClockwise size={14} />
@@ -181,7 +181,7 @@ export function EventsGallery() {
           onClick={() => setTab(t.key)}
           className={`flex h-8 items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-colors ${
             tab === t.key
-              ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+              ? "border border-slate-200 bg-[var(--fg-soft)] font-semibold text-[var(--fg-ink)]"
               : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
           }`}
         >
@@ -251,8 +251,8 @@ export function EventsGallery() {
 
       {!loading && error && (
         <div className="text-center py-16">
-          <p className="text-slate-500 text-[13px] mb-3">{error}</p>
-          <button onClick={fetchPosts} className="text-[var(--fg-orange-deep)] text-[13px] font-semibold hover:underline">
+          <p className="text-slate-600 text-[13px] mb-3">{error}</p>
+          <button onClick={fetchPosts} className="text-[var(--fg-ink)] text-[13px] font-semibold hover:underline">
             Retry
           </button>
         </div>
@@ -261,13 +261,13 @@ export function EventsGallery() {
       {!loading && !error && filtered.length === 0 && (
         <div className="text-center py-12 rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB]">
           <div className="w-12 h-12 rounded-xl bg-white border border-[var(--fg-line)] flex items-center justify-center mx-auto mb-3">
-            <Megaphone size={22} className="text-slate-400" />
+            <Megaphone size={22} className="text-slate-500" />
           </div>
           <p className="text-slate-600 font-semibold text-[13px]">No announcements yet</p>
           {isAdmin && (
             <button
               onClick={() => router.push("/dashboard/notice-post")}
-              className="mt-3 text-[var(--fg-orange-deep)] text-[13px] font-semibold hover:underline"
+              className="mt-3 text-[var(--fg-ink)] text-[13px] font-semibold hover:underline"
             >
               Create the first post →
             </button>
@@ -295,7 +295,7 @@ export function EventsGallery() {
                 {/* Card header */}
                 <div className="px-4 pt-4 pb-3 flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] border border-orange-200 flex items-center justify-center text-xs font-semibold shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)] border border-slate-200 flex items-center justify-center text-xs font-semibold shrink-0">
                       {initials}
                     </div>
                     <div>
@@ -305,11 +305,11 @@ export function EventsGallery() {
                           {tgt.icon}
                           {tgt.label}
                         </span>
-                        <span className="text-[11px] text-slate-400">{timeAgo(post.createdAt)}</span>
+                        <span className="text-[11px] text-slate-600">{timeAgo(post.createdAt)}</span>
                       </div>
                     </div>
                   </div>
-                  <button className="text-slate-400 hover:text-slate-700 transition-colors shrink-0 mt-0.5">
+                  <button aria-label="Share" className="text-slate-500 hover:text-slate-700 transition-colors shrink-0 mt-0.5">
                     <ShareNetwork size={16} />
                   </button>
                 </div>
@@ -336,15 +336,15 @@ export function EventsGallery() {
                 {/* Content */}
                 <div className="px-4 pb-4 pt-3">
                   <h3 className="text-[15px] font-bold text-[var(--fg-ink)] mb-1.5 leading-snug">{post.title}</h3>
-                  <p className="text-[13px] text-slate-500 leading-relaxed whitespace-pre-wrap">{post.content}</p>
+                  <p className="text-[13px] text-slate-600 leading-relaxed whitespace-pre-wrap">{post.content}</p>
                 </div>
 
                 {/* Footer */}
                 <div className="px-4 py-2.5 flex items-center justify-between border-t border-[var(--fg-line)]">
-                  <span className="text-[11.5px] font-semibold text-slate-500 capitalize">
+                  <span className="text-[11.5px] font-semibold text-slate-600 capitalize">
                     {post.author.role}
                   </span>
-                  <span className="text-[11.5px] text-slate-400">
+                  <span className="text-[11.5px] text-slate-600">
                     {new Date(post.createdAt).toLocaleString("en-IN", {
                       day: "numeric", month: "short", year: "numeric",
                       hour: "2-digit", minute: "2-digit",
@@ -376,23 +376,23 @@ export function EventsGallery() {
             </div>
           ) : imagesError ? (
             <div className="text-center py-16">
-              <p className="text-slate-500 text-[13px] mb-3">{imagesError}</p>
-              <button onClick={fetchImages} className="text-[var(--fg-orange-deep)] text-[13px] font-semibold hover:underline">
+              <p className="text-slate-600 text-[13px] mb-3">{imagesError}</p>
+              <button onClick={fetchImages} className="text-[var(--fg-ink)] text-[13px] font-semibold hover:underline">
                 Retry
               </button>
             </div>
           ) : images.length === 0 ? (
             <div className="text-center py-12 rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB]">
               <div className="w-12 h-12 rounded-xl bg-white border border-[var(--fg-line)] flex items-center justify-center mx-auto mb-3">
-                <ImageSquare size={22} className="text-slate-400" />
+                <ImageSquare size={22} className="text-slate-500" />
               </div>
               <p className="text-slate-600 font-semibold text-[13px]">No photos yet</p>
               {isAdmin ? (
-                <p className="text-slate-400 text-xs mt-2">
-                  Use <span className="font-semibold text-[var(--fg-orange-deep)]">Upload Photo</span> above to start the album.
+                <p className="text-slate-500 text-xs mt-2">
+                  Use <span className="font-semibold text-[var(--fg-ink)]">Upload Photo</span> above to start the album.
                 </p>
               ) : (
-                <p className="text-slate-400 text-xs mt-2">Photos will appear here once leadership adds them.</p>
+                <p className="text-slate-500 text-xs mt-2">Photos will appear here once leadership adds them.</p>
               )}
             </div>
           ) : (
@@ -422,7 +422,7 @@ export function EventsGallery() {
                         onClick={() => { setDeleteError(null); setDeleteTarget(image); }}
                         title="Remove photo"
                         aria-label="Remove photo"
-                        className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all md:text-slate-300 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                        className="shrink-0 p-1.5 rounded-lg text-slate-500 hover:text-rose-500 hover:bg-rose-50 transition-all md:text-slate-300 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                       >
                         <Trash size={14} weight="bold" />
                       </button>

@@ -69,7 +69,7 @@ function StoryCircle({
         <div style={{
           width: "100%", height: "100%", borderRadius: "50%",
           border: `3px solid ${theme.cardBg}`,
-          background: "#E8832A",
+          background: "#111318",
           display: "flex", alignItems: "center", justifyContent: "center",
           color: "#fff", fontWeight: 700, fontSize: 18, letterSpacing: "-1px",
         }}>
@@ -114,10 +114,10 @@ function SkeletonCard({ theme }: { theme: DashboardTheme }) {
 /* ─── Gradient ring options ────────────────────────────────────── */
 const GRADIENTS = [
   "linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)",
-  "linear-gradient(45deg,#E8832A,#FF4500)",
+  "linear-gradient(45deg,#111318,#FF4500)",
   "linear-gradient(45deg,#6C63FF,#3B82F6)",
   "linear-gradient(45deg,#10B981,#3B82F6)",
-  "linear-gradient(45deg,#f59e0b,#ef4444)",
+  "#111318",
   "linear-gradient(45deg,#8B5CF6,#ec4899)",
 ];
 
@@ -274,7 +274,7 @@ export default function EventsGallery({ theme }: { theme: DashboardTheme }) {
       {!loading && error && (
         <div style={{ textAlign: "center", padding: "60px 0" }}>
           <p style={{ color: mutedTx, marginBottom: 12, fontSize: 14 }}>{error}</p>
-          <button onClick={fetchPosts} style={{ color: "#E8832A", fontWeight: 700, background: "none", border: "none", cursor: "pointer" }}>Retry</button>
+          <button onClick={fetchPosts} style={{ color: "#111318", fontWeight: 700, background: "none", border: "none", cursor: "pointer" }}>Retry</button>
         </div>
       )}
 
@@ -334,7 +334,7 @@ export default function EventsGallery({ theme }: { theme: DashboardTheme }) {
                       }}>
                         <div style={{
                           width: 34, height: 34, borderRadius: "50%",
-                          background: "#E8832A",
+                          background: "#111318",
                           color: "#fff", display: "flex", alignItems: "center",
                           justifyContent: "center", fontWeight: 700, fontSize: 13,
                           border: `2px solid ${theme.cardBg}`,

@@ -21,7 +21,7 @@ export default function TransportSection({ theme }: { theme: DashboardTheme }) {
       <div
         style={{
           width: 44, height: 44, borderRadius: 12, margin: "0 auto 12px",
-          background: theme.isDark ? "rgba(232,131,42,0.16)" : "#FDEBD3", color: "#B8621A",
+          background: theme.isDark ? "rgba(17,19,24,0.16)" : "#EBEEF2", color: "#111318",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}
       >

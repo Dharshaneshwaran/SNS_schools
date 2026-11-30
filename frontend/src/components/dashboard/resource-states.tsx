@@ -1,6 +1,6 @@
 export function ResourceLoading({ label }: { label: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-[13px] text-slate-500">
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-[13px] text-slate-600">
       Loading {label}...
     </div>
   );

@@ -86,10 +86,10 @@ export function ConfigPanel({ section, canEdit }: { section: Section; canEdit: b
     <div className="space-y-4">
       <div>
         <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">{def.title}</h2>
-        <p className="text-[12.5px] text-slate-500">{def.intro}</p>
+        <p className="text-[12.5px] text-slate-600">{def.intro}</p>
       </div>
 
-      {!values && !error ? <p className="text-[13px] text-slate-500">Loading.</p> : null}
+      {!values && !error ? <p className="text-[13px] text-slate-600">Loading.</p> : null}
 
       {values ? (
         <div className="space-y-2.5">
@@ -97,7 +97,7 @@ export function ConfigPanel({ section, canEdit }: { section: Section; canEdit: b
             <div key={f.key} className="flex items-center justify-between gap-4 rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9] px-4 py-3">
               <div className="min-w-0">
                 <h4 className="text-[13px] font-semibold text-[var(--fg-ink)]">{f.label}</h4>
-                {f.hint ? <p className="mt-0.5 text-[12.5px] text-slate-500">{f.hint}</p> : null}
+                {f.hint ? <p className="mt-0.5 text-[12.5px] text-slate-600">{f.hint}</p> : null}
               </div>
               {f.kind === "toggle" ? (
                 <button
@@ -108,7 +108,7 @@ export function ConfigPanel({ section, canEdit }: { section: Section; canEdit: b
                   <span className={`h-4 w-4 rounded-full bg-white transition-transform ${values[f.key] ? "translate-x-4" : ""}`} />
                 </button>
               ) : f.kind === "number" ? (
-                <label className="flex shrink-0 items-center gap-2 text-[12px] text-slate-500">
+                <label className="flex shrink-0 items-center gap-2 text-[12px] text-slate-600">
                   <input
                     type="number" min={f.min} max={f.max} disabled={!canEdit} aria-label={f.label}
                     value={String(values[f.key] ?? "")}

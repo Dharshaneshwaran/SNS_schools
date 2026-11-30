@@ -160,7 +160,7 @@ export function ActivitiesPage() {
           onClick={() => setTab(c.key)}
           className={`flex h-8 items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-colors ${
             tab === c.key
-              ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+              ? "border border-slate-200 bg-[var(--fg-soft)] font-semibold text-[var(--fg-ink)]"
               : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
           }`}
         >
@@ -183,28 +183,28 @@ export function ActivitiesPage() {
                     <button
                       onClick={() => openEdit(a)}
                       aria-label={`Edit ${a.name}`}
-                      className="p-1.5 text-slate-500 transition-colors hover:text-[var(--fg-ink)]"
+                      className="p-1.5 text-slate-600 transition-colors hover:text-[var(--fg-ink)]"
                     >
                       <PencilSimple size={15} />
                     </button>
                     <button
                       onClick={() => { setDeleteError(null); setDeleteTarget(a); }}
                       aria-label={`Remove ${a.name}`}
-                      className="p-1.5 text-slate-500 transition-colors hover:text-rose-500"
+                      className="p-1.5 text-slate-600 transition-colors hover:text-rose-500"
                     >
                       <Trash size={15} />
                     </button>
                   </div>
                 )}
               </div>
-              {a.description ? <p className="line-clamp-3 text-[12.5px] leading-snug text-slate-500">{a.description}</p> : null}
-              <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--fg-line)] pt-2.5 text-[11.5px] text-slate-500">
+              {a.description ? <p className="line-clamp-3 text-[12.5px] leading-snug text-slate-600">{a.description}</p> : null}
+              <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--fg-line)] pt-2.5 text-[11.5px] text-slate-600">
                 <span className="font-medium text-slate-600">
                   {a.classesInvolved ? `Classes: ${a.classesInvolved}` : "Classes not set"}
                 </span>
                 {a.coordinator ? (
                   <span className="flex items-center gap-1">
-                    <UserCircle size={14} weight="duotone" className="text-slate-400" />
+                    <UserCircle size={14} weight="duotone" className="text-slate-500" />
                     {a.coordinator}
                   </span>
                 ) : null}
@@ -212,7 +212,7 @@ export function ActivitiesPage() {
             </div>
           ))}
           {visible.length === 0 && (
-            <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-500">
+            <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-600">
               Nothing listed here yet.{canEdit ? ' Use "Add Activity" to add one.' : ""}
             </p>
           )}

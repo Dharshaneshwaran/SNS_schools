@@ -17,7 +17,7 @@ import { createAnnouncement } from "../../services/announcements-service";
 import { uploadFile } from "../../lib/supabase";
 
 const fieldCls =
-  "w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-orange)] placeholder:text-slate-400";
+  "w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-ink)] placeholder:text-slate-500";
 
 export function NoticePostPage() {
   const router = useRouter();
@@ -107,10 +107,8 @@ export function NoticePostPage() {
 
             {/* Title */}
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Announcement Headline
-              </label>
-              <input
+              <label className="mb-1 block text-xs font-medium text-slate-600">Announcement Headline</label>
+              <input aria-label="Announcement Headline"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -121,10 +119,8 @@ export function NoticePostPage() {
 
             {/* Content */}
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Content Detail
-              </label>
-              <textarea
+              <label className="mb-1 block text-xs font-medium text-slate-600">Content Detail</label>
+              <textarea aria-label="Content Detail"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Write your announcement details here..."
@@ -173,7 +169,7 @@ export function NoticePostPage() {
                 /* Upload button */
                 <button
                   onClick={() => imageInputRef.current?.click()}
-                  className="flex h-28 w-40 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-[#F6F7F9] text-slate-500 transition-colors hover:border-[var(--fg-orange)] hover:text-[var(--fg-orange-deep)]"
+                  className="flex h-28 w-40 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-[#F6F7F9] text-slate-600 transition-colors hover:border-[var(--fg-ink)] hover:text-[var(--fg-ink)]"
                 >
                   <ImageIcon size={24} weight="duotone" />
                   <span className="text-xs font-medium">Add Image</span>
@@ -188,12 +184,12 @@ export function NoticePostPage() {
         <div className="space-y-4 lg:col-span-4">
           <div className="rounded-2xl border border-[var(--fg-line)] bg-white p-5">
             <h4 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-[var(--fg-ink)]">
-              <Globe size={16} weight="fill" className="text-[var(--fg-orange)]" />
+              <Globe size={16} weight="fill" className="text-[var(--fg-ink)]" />
               Publish Settings
             </h4>
 
             <div className="space-y-2">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">Target Audience</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-600">Target Audience</p>
               {[
                 { id: "all",     label: "Global",  desc: "Everyone",      icon: <Globe     size={16} /> },
                 { id: "parents", label: "Parents", desc: "Parent Portal", icon: <Bell      size={16} /> },
@@ -204,18 +200,18 @@ export function NoticePostPage() {
                   onClick={() => setTarget(t.id as "all" | "parents" | "staff")}
                   className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
                     target === t.id
-                      ? "border-orange-200 bg-[var(--fg-orange-soft)]"
+                      ? "border-slate-200 bg-[var(--fg-soft)]"
                       : "border-dashed border-slate-300 hover:bg-slate-50"
                   }`}
                 >
                   <div className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
-                    target === t.id ? "bg-[var(--fg-ink)] text-white" : "bg-[#F6F7F9] text-slate-500"
+                    target === t.id ? "bg-[var(--fg-ink)] text-white" : "bg-[#F6F7F9] text-slate-600"
                   }`}>
                     {t.icon}
                   </div>
                   <div>
                     <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{t.label}</p>
-                    <p className="text-[11px] text-slate-500">{t.desc}</p>
+                    <p className="text-[11px] text-slate-600">{t.desc}</p>
                   </div>
                 </button>
               ))}
@@ -243,14 +239,14 @@ export function NoticePostPage() {
           </div>
 
           <div className="rounded-2xl border border-[var(--fg-line)] bg-[#F6F7F9] p-4">
-            <h5 className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">Post Guidelines</h5>
+            <h5 className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-600">Post Guidelines</h5>
             <ul className="space-y-2">
               <li className="flex items-start gap-2 text-[12.5px] text-slate-600">
-                <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fg-orange)]" />
+                <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fg-ink)]" />
                 <span>Postings are immediate and cannot be undone once published.</span>
               </li>
               <li className="flex items-start gap-2 text-[12.5px] text-slate-600">
-                <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fg-orange)]" />
+                <div className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fg-ink)]" />
                 <span>Images are uploaded to secure cloud storage (max 10 MB).</span>
               </li>
             </ul>

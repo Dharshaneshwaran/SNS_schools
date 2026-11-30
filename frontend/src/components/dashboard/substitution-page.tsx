@@ -61,7 +61,7 @@ type HistoryItem = {
 const STATUS_STYLES: Record<string, string> = {
   pending: "border border-dashed border-slate-300 text-slate-600",
   approved: "bg-[var(--fg-ink)] text-white",
-  completed: "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]",
+  completed: "bg-[var(--fg-soft)] text-[var(--fg-ink)]",
 };
 
 export function SubstitutionPage() {
@@ -190,10 +190,10 @@ export function SubstitutionPage() {
             <div className="flex items-end justify-between border-b border-[var(--fg-line)] pb-2.5 mb-4">
               <div>
                 <h3 className="text-[15px] font-bold text-[var(--fg-ink)] flex items-center gap-1.5">
-                  <Plus size={14} className="text-[var(--fg-orange)]" weight="bold" />
+                  <Plus size={14} className="text-[var(--fg-ink)]" weight="bold" />
                   New Substitution Request
                 </h3>
-                <p className="text-[11.5px] text-slate-500">
+                <p className="text-[11.5px] text-slate-600">
                   {new Date().toLocaleDateString("en-IN", {
                     weekday: "long",
                     day: "numeric",
@@ -215,13 +215,13 @@ export function SubstitutionPage() {
                 >
                   {/* Step 1: My periods today */}
                   <div>
-                    <label className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.1em] mb-2.5">
+                    <label className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.1em] mb-2.5">
                       <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-ink)]" />
                       1. Select Your Period
                     </label>
 
                     {isLoading ? (
-                      <div className="flex items-center gap-3 py-6 text-slate-500 text-[13px]">
+                      <div className="flex items-center gap-3 py-6 text-slate-600 text-[13px]">
                         <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
                         Loading your timetable…
                       </div>
@@ -231,7 +231,7 @@ export function SubstitutionPage() {
                         <div className="text-sm font-semibold text-slate-600">
                           No classes scheduled for you today.
                         </div>
-                        <div className="text-xs text-slate-400 mt-1">
+                        <div className="text-xs text-slate-500 mt-1">
                           Nothing to cover — enjoy the free period.
                         </div>
                       </div>
@@ -246,7 +246,7 @@ export function SubstitutionPage() {
                               disabled={alreadyRequested}
                               className={`p-3.5 rounded-xl border text-left transition-colors ${
                                 selectedPeriod?.id === p.id
-                                  ? "border-orange-200 bg-[var(--fg-orange-soft)]/50"
+                                  ? "border-slate-200 bg-[var(--fg-soft)]/50"
                                   : alreadyRequested
                                     ? "border-[var(--fg-line)] bg-slate-50 opacity-60 cursor-not-allowed"
                                     : "border-[var(--fg-line)] hover:bg-slate-50"
@@ -256,20 +256,20 @@ export function SubstitutionPage() {
                                 <Clock
                                   size={16}
                                   className={
-                                    selectedPeriod?.id === p.id ? "text-[var(--fg-orange)]" : "text-slate-400"
+                                    selectedPeriod?.id === p.id ? "text-[var(--fg-ink)]" : "text-slate-500"
                                   }
                                 />
-                                <span className="text-[11px] font-medium text-slate-500">
+                                <span className="text-[11px] font-medium text-slate-600">
                                   {p.time || `Period ${p.period}`}
                                 </span>
                               </div>
                               <div className="flex items-center justify-between">
                                 <div>
                                   <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{p.subject}</div>
-                                  <div className="text-xs text-slate-500">{p.grade}</div>
+                                  <div className="text-xs text-slate-600">{p.grade}</div>
                                 </div>
                                 {alreadyRequested && (
-                                  <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+                                  <span className="rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-ink)]">
                                     Requested
                                   </span>
                                 )}
@@ -287,13 +287,13 @@ export function SubstitutionPage() {
                       selectedPeriod ? "opacity-100" : "opacity-30 pointer-events-none transition-opacity"
                     }
                   >
-                    <label className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.1em] mb-2.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-orange)]" />
+                    <label className="flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.1em] mb-2.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-ink)]" />
                       2. Available Staff {selectedPeriod ? `· Period ${selectedPeriod.period}` : ""}
                     </label>
 
                     {isFinding ? (
-                      <div className="flex items-center gap-3 py-6 text-slate-500 text-[13px]">
+                      <div className="flex items-center gap-3 py-6 text-slate-600 text-[13px]">
                         <div className="w-4 h-4 border-2 border-slate-300 border-t-transparent rounded-full animate-spin" />
                         Checking who is free…
                       </div>
@@ -312,12 +312,12 @@ export function SubstitutionPage() {
                             className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--fg-line)] bg-white hover:bg-slate-50 transition-colors"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="h-8 w-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-400">
+                              <div className="h-8 w-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-500">
                                 <UserCircle size={20} weight="duotone" />
                               </div>
                               <div className="min-w-0">
                                 <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{staff.name}</div>
-                                <div className="text-[11px] text-slate-500">
+                                <div className="text-[11px] text-slate-600">
                                   {staff.dept}
                                   {staff.specialization ? ` • ${staff.specialization}` : ""}
                                   {staff.score > 0 ? " • Best match" : ""}
@@ -344,11 +344,11 @@ export function SubstitutionPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-8"
                 >
-                  <div className="h-14 w-14 rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] flex items-center justify-center mx-auto mb-4">
+                  <div className="h-14 w-14 rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)] flex items-center justify-center mx-auto mb-4">
                     <CheckCircle size={32} weight="fill" />
                   </div>
                   <h4 className="text-[15px] font-bold text-[var(--fg-ink)] mb-1">Request Sent</h4>
-                  <p className="text-[12.5px] text-slate-500 max-w-sm mx-auto mb-5">
+                  <p className="text-[12.5px] text-slate-600 max-w-sm mx-auto mb-5">
                     Your substitution request for {selectedPeriod?.subject} ({selectedPeriod?.grade}) has
                     been sent. It stays pending until the office approves it.
                   </p>
@@ -368,14 +368,14 @@ export function SubstitutionPage() {
         <div className="lg:col-span-4 space-y-4">
           <div className="rounded-2xl border border-[var(--fg-line)] bg-white p-4">
             <h3 className="text-[15px] font-bold text-[var(--fg-ink)] border-b border-[var(--fg-line)] pb-2.5 mb-3 flex items-center gap-1.5">
-              <ArrowsLeftRight size={16} className="text-[var(--fg-orange)]" weight="duotone" />
+              <ArrowsLeftRight size={16} className="text-[var(--fg-ink)]" weight="duotone" />
               Recent History
             </h3>
             <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
               {history.length === 0 ? (
                 <div className="text-center py-8">
                   <Clock size={24} weight="duotone" className="mx-auto text-slate-300 mb-2" />
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     No substitution requests yet
                   </p>
                 </div>
@@ -387,15 +387,15 @@ export function SubstitutionPage() {
                   >
                     <div className="flex justify-between items-start mb-1.5">
                       <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{log.suggestedTeacher}</div>
-                      <span className="text-[11px] text-slate-500">{log.date}</span>
+                      <span className="text-[11px] text-slate-600">{log.date}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11.5px] text-slate-500">
+                      <span className="text-[11.5px] text-slate-600">
                         Covered period {log.period}
                       </span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                          STATUS_STYLES[log.status] ?? "border border-dashed border-slate-300 text-slate-500"
+                          STATUS_STYLES[log.status] ?? "border border-dashed border-slate-300 text-slate-600"
                         }`}
                       >
                         {log.status}
@@ -409,10 +409,10 @@ export function SubstitutionPage() {
 
           <div className="rounded-2xl border border-[var(--fg-line)] bg-white p-4">
             <div className="flex items-center gap-2 mb-2">
-              <Warning size={18} className="text-[var(--fg-orange)]" />
+              <Warning size={18} className="text-[var(--fg-ink)]" />
               <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">Urgent Need?</h4>
             </div>
-            <p className="text-[12.5px] text-slate-500 leading-snug mb-3">
+            <p className="text-[12.5px] text-slate-600 leading-snug mb-3">
               If you have an emergency and need immediate coverage, please contact the Office Admin
               directly via the Chat system.
             </p>

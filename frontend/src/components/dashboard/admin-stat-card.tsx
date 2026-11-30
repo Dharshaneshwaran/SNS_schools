@@ -27,7 +27,7 @@ export function AdminStatCard({
         {icon}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[11px] font-medium text-slate-500">{label}</p>
+        <p className="truncate text-[11px] font-medium text-slate-600">{label}</p>
         <p className="mt-0.5 text-[22px] font-bold leading-none tracking-tight text-[var(--fg-ink)]">{value}</p>
       </div>
       <span className="shrink-0 self-start rounded-full bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-orange-deep)]">

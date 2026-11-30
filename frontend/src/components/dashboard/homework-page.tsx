@@ -406,8 +406,8 @@ export function HomeworkPage() {
 
   const stats = [
     { label: "Assignments", value: total, dot: "bg-[var(--fg-ink)]" },
-    { label: "Not Sent", value: unsentCount, tag: unsentCount > 0 ? "Needs sending" : undefined, dot: "bg-[var(--fg-orange)]", tagWarm: unsentCount > 0 },
-    { label: "Due Soon", value: dueSoon, dot: "bg-[var(--fg-orange)]" },
+    { label: "Not Sent", value: unsentCount, tag: unsentCount > 0 ? "Needs sending" : undefined, dot: "bg-[var(--fg-ink)]", tagWarm: unsentCount > 0 },
+    { label: "Due Soon", value: dueSoon, dot: "bg-[var(--fg-ink)]" },
     { label: "Subjects", value: subjects.length, dot: "bg-slate-400" },
   ];
 
@@ -429,7 +429,7 @@ export function HomeworkPage() {
           }
           disabled={unsentCount === 0}
           title={unsentCount === 0 ? "Everything has been sent" : "Push all unsent homework to students"}
-          className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--fg-ink)] bg-white px-4 text-[13px] font-semibold text-[var(--fg-ink)] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+          className="flex h-9 items-center gap-1.5 rounded-lg border border-[var(--fg-ink)] bg-white px-4 text-[13px] font-semibold text-[var(--fg-ink)] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-500 disabled:hover:bg-white"
         >
           <PaperPlaneTilt size={14} weight="bold" />
           Send all{unsentCount > 0 ? ` (${unsentCount})` : ""}
@@ -454,13 +454,13 @@ export function HomeworkPage() {
     }
     if (hw.sendStatus === "edited") {
       return (
-        <span className="rounded-full bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-orange-deep)]">
+        <span className="rounded-full bg-[var(--fg-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-ink)]">
           Edited after sending
         </span>
       );
     }
     return (
-      <span className="rounded-full bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-orange-deep)]">
+      <span className="rounded-full bg-[var(--fg-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-ink)]">
         Not sent
       </span>
     );
@@ -489,7 +489,7 @@ export function HomeworkPage() {
               type="button"
               onClick={() => setNotice(null)}
               aria-label="Dismiss"
-              className="shrink-0 text-slate-400 transition-colors hover:text-slate-900"
+              className="shrink-0 text-slate-500 transition-colors hover:text-slate-900"
             >
               <XCircle size={16} />
             </button>
@@ -502,15 +502,15 @@ export function HomeworkPage() {
             {stats.map((s) => (
               <div key={s.label} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                  <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">
                     <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
                     {s.label}
                   </p>
                   {s.tag ? (<span
                     className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                       s.tagWarm
-                        ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
-                        : "border border-dashed border-slate-300 text-slate-500"
+                        ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
+                        : "border border-dashed border-slate-300 text-slate-600"
                     }`}
                   >
                     {s.tag}
@@ -521,7 +521,7 @@ export function HomeworkPage() {
             ))}
           </div>
           <div className="flex h-[3px] w-full bg-slate-200">
-            <div className="bg-[var(--fg-orange)]" style={{ width: `${pct(dueSoon)}%` }} />
+            <div className="bg-[var(--fg-ink)]" style={{ width: `${pct(dueSoon)}%` }} />
             <div className="bg-[var(--fg-ink)]" style={{ width: `${pct(upcoming)}%` }} />
           </div>
         </div>
@@ -530,9 +530,9 @@ export function HomeworkPage() {
         <div className="flex items-end justify-between border-b border-[var(--fg-line)] pb-2.5">
           <div>
             <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Homework by Class</h3>
-            <p className="text-[11.5px] text-slate-500">Each class lists its subjects, who posted them and when</p>
+            <p className="text-[11.5px] text-slate-600">Each class lists its subjects, who posted them and when</p>
           </div>
-          <span className="rounded-full bg-[var(--fg-orange-soft)] px-3 py-1 text-[11.5px] font-semibold text-[var(--fg-orange-deep)]">
+          <span className="rounded-full bg-[var(--fg-soft)] px-3 py-1 text-[11.5px] font-semibold text-[var(--fg-ink)]">
             {total} Posted
           </span>
         </div>
@@ -541,16 +541,16 @@ export function HomeworkPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex h-8 items-center gap-2 rounded-lg border border-[var(--fg-line)] px-2.5">
-              <MagnifyingGlass size={13} className="text-slate-400" />
+              <MagnifyingGlass size={13} className="text-slate-500" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search homework title or topic"
-                className="w-52 bg-transparent text-xs outline-none placeholder:text-slate-400"
+                className="w-52 bg-transparent text-xs outline-none placeholder:text-slate-500"
               />
             </label>
             <select
-              value={classFilter}
+              value={classFilter} aria-label="Filter by class"
               onChange={(e) => setClassFilter(e.target.value)}
               className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-2.5 text-xs text-slate-600 outline-none"
             >
@@ -570,7 +570,7 @@ export function HomeworkPage() {
                   onClick={() => setStatusFilter(key)}
                   className={`h-7 rounded-full px-3 text-xs font-medium transition-colors ${
                     statusFilter === key
-                      ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+                      ? "border border-slate-200 bg-[var(--fg-soft)] font-semibold text-[var(--fg-ink)]"
                       : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
                   }`}
                 >
@@ -614,7 +614,7 @@ export function HomeworkPage() {
                   <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fg-line)] bg-[#F6F7F9] px-4 py-3">
                     <div>
                       <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">Class {group.label}</h4>
-                      <p className="text-[11.5px] text-slate-500">
+                      <p className="text-[11.5px] text-slate-600">
                         {group.subjects.length} {group.subjects.length === 1 ? "subject" : "subjects"} ·{" "}
                         {group.items.length} {group.items.length === 1 ? "assignment" : "assignments"}
                       </p>
@@ -623,8 +623,8 @@ export function HomeworkPage() {
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
                           pending.length > 0
-                            ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
-                            : "border border-dashed border-slate-300 text-slate-500"
+                            ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
+                            : "border border-dashed border-slate-300 text-slate-600"
                         }`}
                       >
                         {pending.length > 0 ? `${pending.length} not sent` : "All sent"}
@@ -633,7 +633,7 @@ export function HomeworkPage() {
                         <button
                           onClick={() => sendClass(group.label, group.items)}
                           disabled={pending.length === 0}
-                          className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                          className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--fg-ink)] px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                         >
                           <PaperPlaneTilt size={13} weight="bold" />
                           Send class
@@ -645,7 +645,7 @@ export function HomeworkPage() {
                   <div className="divide-y divide-[var(--fg-line)]">
                     {group.subjects.map(([subject, items]) => (
                       <div key={subject} className="px-4 py-3">
-                        <span className="rounded-full bg-[var(--fg-orange-soft)] px-3 py-1 text-xs font-semibold text-[var(--fg-orange-deep)]">
+                        <span className="rounded-full bg-[var(--fg-soft)] px-3 py-1 text-xs font-semibold text-[var(--fg-ink)]">
                           {subject}
                         </span>
                         <ul className="mt-2.5 space-y-2.5">
@@ -658,7 +658,7 @@ export function HomeworkPage() {
                                 <div className="min-w-0">
                                   <h5 className="text-[14px] font-bold leading-snug text-[var(--fg-ink)]">{hw.title}</h5>
                                   {hw.description ? (
-                                    <p className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-slate-500">
+                                    <p className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-slate-600">
                                       {hw.description}
                                     </p>
                                   ) : null}
@@ -669,7 +669,7 @@ export function HomeworkPage() {
                                       onClick={() => sendItem(hw)}
                                       title={hw.sendStatus === "pending" ? "Send to students" : "Send again"}
                                       aria-label={`Send ${hw.title} to students`}
-                                      className="p-1.5 text-slate-500 transition-colors hover:text-[var(--fg-ink)]"
+                                      className="p-1.5 text-slate-600 transition-colors hover:text-[var(--fg-ink)]"
                                     >
                                       <PaperPlaneTilt size={15} />
                                     </button>
@@ -678,7 +678,7 @@ export function HomeworkPage() {
                                     onClick={() => openEdit(hw)}
                                     title="Edit homework"
                                     aria-label={`Edit ${hw.title}`}
-                                    className="p-1.5 text-slate-500 transition-colors hover:text-[var(--fg-ink)]"
+                                    className="p-1.5 text-slate-600 transition-colors hover:text-[var(--fg-ink)]"
                                   >
                                     <PencilSimple size={15} />
                                   </button>
@@ -686,16 +686,16 @@ export function HomeworkPage() {
                                     onClick={() => { setDeleteError(null); setDeleteTarget(hw); }}
                                     title="Delete homework"
                                     aria-label={`Delete ${hw.title}`}
-                                    className="p-1.5 text-slate-500 transition-colors hover:text-rose-500"
+                                    className="p-1.5 text-slate-600 transition-colors hover:text-rose-500"
                                   >
                                     <Trash size={15} />
                                   </button>
                                 </div>
                               </div>
 
-                              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-slate-500">
+                              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-slate-600">
                                 <span className="flex items-center gap-1">
-                                  <UserCircle size={14} weight="duotone" className="text-slate-400" />
+                                  <UserCircle size={14} weight="duotone" className="text-slate-500" />
                                   {hw.teacherName}
                                 </span>
                                 <span>Posted {uploadedLabel(hw.createdAt)}</span>
@@ -720,7 +720,7 @@ export function HomeworkPage() {
                   {homeworkList.length === 0 ? "No homework assignments found." : "No homework matches your filters."}
                 </p>
                 {homeworkList.length === 0 && (
-                  <p className="mt-1 text-xs text-slate-400">Click &quot;Create Homework&quot; to add one.</p>
+                  <p className="mt-1 text-xs text-slate-500">Click &quot;Create Homework&quot; to add one.</p>
                 )}
               </div>
             )}
@@ -781,7 +781,7 @@ export function HomeworkPage() {
 
           <PanelSection title="Class &amp; schedule" required>
             {classesError ? (
-              <p className="text-[11.5px] text-slate-500">
+              <p className="text-[11.5px] text-slate-600">
                 {classesError} You can type the class and section instead.
               </p>
             ) : null}
@@ -789,7 +789,7 @@ export function HomeworkPage() {
               <PanelField label="Class" required>
                 {useClassDropdowns ? (
                   <select
-                    value={newHomework.class}
+                    value={newHomework.class} aria-label="Class"
                     onChange={(e) => setNewHomework({ ...newHomework, class: e.target.value, section: "" })}
                     className={panelInputCls}
                   >
@@ -811,7 +811,7 @@ export function HomeworkPage() {
               <PanelField label="Section" required>
                 {useClassDropdowns ? (
                   <select
-                    value={newHomework.section}
+                    value={newHomework.section} aria-label="Section"
                     onChange={(e) => setNewHomework({ ...newHomework, section: e.target.value })}
                     disabled={!selectedClassOption}
                     className={panelInputCls}

@@ -33,10 +33,10 @@ interface RoleGroup {
 }
 
 const ROLES: { value: Role; label: string; color: string; bg: string }[] = [
-  { value: "parent",     label: "Parent",     color: "#64748b", bg: "#F1F5F9" },
+  { value: "parent",     label: "Parent",     color: "#4f5b6e", bg: "#F1F5F9" },
   { value: "teacher",    label: "Teacher",    color: "#3B82F6", bg: "#EFF6FF" },
   { value: "leader",     label: "Leader",     color: "#8B5CF6", bg: "#F5F3FF" },
-  { value: "admin",      label: "Admin",      color: "#E8832A", bg: "#FFF4EE" },
+  { value: "admin",      label: "Admin",      color: "#111318", bg: "#FFF4EE" },
 ];
 
 const PAGES: { key: string; label: string; sub: string; icon: React.ReactNode }[] = [
@@ -224,12 +224,12 @@ export function RoleManagementPage() {
       ? "bg-[var(--fg-ink)] text-white"
       : r === "parent"
         ? "border border-dashed border-slate-300 text-slate-600"
-        : "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]";
+        : "bg-[var(--fg-soft)] text-[var(--fg-ink)]";
 
   const selectCls =
-    "h-8 appearance-none rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-3 pr-8 text-xs text-slate-700 outline-none transition-colors cursor-pointer focus:border-[var(--fg-orange)]";
+    "h-8 appearance-none rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-3 pr-8 text-xs text-slate-700 outline-none transition-colors cursor-pointer focus:border-[var(--fg-ink)]";
 
-  const thCls = "px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500";
+  const thCls = "px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600";
 
   const tabButtons = (
     <>
@@ -242,7 +242,7 @@ export function RoleManagementPage() {
           onClick={() => setTab(t.key)}
           className={`flex h-8 items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-colors ${
             tab === t.key
-              ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+              ? "border border-slate-200 bg-[var(--fg-soft)] font-semibold text-[var(--fg-ink)]"
               : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
           }`}
         >
@@ -281,7 +281,7 @@ export function RoleManagementPage() {
           }`}
         >
           {toast.ok
-            ? <CheckCircle size={18} weight="fill" className="text-[var(--fg-orange)]" />
+            ? <CheckCircle size={18} weight="fill" className="text-[var(--fg-ink)]" />
             : <XCircle size={18} weight="fill" className="text-rose-500" />}
           {toast.msg}
         </motion.div>
@@ -301,16 +301,16 @@ export function RoleManagementPage() {
                     key={r.value}
                     onClick={() => setFilterRole(filterRole === r.value ? "all" : r.value)}
                     className={`px-4 py-3 text-left transition-colors ${
-                      filterRole === r.value ? "bg-[var(--fg-orange-soft)]" : "bg-white hover:bg-slate-50"
+                      filterRole === r.value ? "bg-[var(--fg-soft)]" : "bg-white hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-                        <span className={`h-1.5 w-1.5 rounded-full ${r.value === "admin" ? "bg-[var(--fg-orange)]" : "bg-[var(--fg-ink)]"}`} />
+                      <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">
+                        <span className={`h-1.5 w-1.5 rounded-full ${r.value === "admin" ? "bg-[var(--fg-ink)]" : "bg-slate-400"}`} />
                         {r.label}
                       </p>
                       {filterRole === r.value && (
-                        <span className="rounded-full border border-dashed border-orange-300 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--fg-orange-deep)]">
+                        <span className="rounded-full border border-dashed border-slate-200 px-2 py-0.5 text-[10.5px] font-semibold text-[var(--fg-ink)]">
                           Filtered
                         </span>
                       )}
@@ -323,7 +323,7 @@ export function RoleManagementPage() {
                 {roleCounts.map((r, idx) => (
                   <div
                     key={r.value}
-                    className={idx % 2 === 0 ? "bg-[var(--fg-orange)]" : "bg-[var(--fg-ink)]"}
+                    className={idx % 2 === 0 ? "bg-[var(--fg-ink)]" : "bg-slate-400"}
                     style={{ width: `${users.length ? Math.round((r.count / users.length) * 100) : 0}%` }}
                   />
                 ))}
@@ -331,19 +331,19 @@ export function RoleManagementPage() {
             </div>
 
             {/* Search */}
-            <label className="flex h-8 max-w-sm items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 focus-within:border-[var(--fg-orange)]">
-              <MagnifyingGlass size={13} className="text-slate-400" />
+            <label className="flex h-8 max-w-sm items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 focus-within:border-[var(--fg-ink)]">
+              <MagnifyingGlass size={13} className="text-slate-500" />
               <input
                 type="text"
                 placeholder="Search by name or email..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-400"
+                className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-500"
               />
             </label>
 
             {loading ? (
-              <div className="flex justify-center py-16"><SpinnerGap size={32} className="animate-spin text-[var(--fg-orange)]" /></div>
+              <div className="flex justify-center py-16"><SpinnerGap size={32} className="animate-spin text-[var(--fg-ink)]" /></div>
             ) : filtered.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-12 text-center">
                 <ShieldCheck size={36} weight="duotone" className="mx-auto mb-2 text-slate-300" />
@@ -377,12 +377,12 @@ export function RoleManagementPage() {
                           >
                             <td className="px-4 py-2.5">
                               <div className="flex items-center gap-2.5">
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[13px] font-bold text-[var(--fg-orange-deep)]">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fg-soft)] text-[13px] font-bold text-[var(--fg-ink)]">
                                   {user.name.charAt(0).toUpperCase()}
                                 </div>
                                 <div>
                                   <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{user.name}</p>
-                                  <p className="text-[11.5px] text-slate-500">{user.email}</p>
+                                  <p className="text-[11.5px] text-slate-600">{user.email}</p>
                                 </div>
                               </div>
                             </td>
@@ -397,11 +397,11 @@ export function RoleManagementPage() {
                             {/* Group assignment dropdown */}
                             <td className="px-4 py-2.5">
                               {isAssigning ? (
-                                <SpinnerGap size={16} className="animate-spin text-[var(--fg-orange)]" />
+                                <SpinnerGap size={16} className="animate-spin text-[var(--fg-ink)]" />
                               ) : (
                                 <div className="relative inline-block">
                                   <select
-                                    value={user.roleGroupId ?? ""}
+                                    value={user.roleGroupId ?? ""} aria-label={`Role group for ${user.name}`}
                                     onChange={(e) => handleAssignGroup(user.id, e.target.value || null)}
                                     className={selectCls}
                                   >
@@ -410,14 +410,14 @@ export function RoleManagementPage() {
                                       <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
                                   </select>
-                                  <CaretDown size={11} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                                  <CaretDown size={11} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
                                 </div>
                               )}
                             </td>
                             {/* Role change buttons */}
                             <td className="px-4 py-2.5">
                               {isUpdating ? (
-                                <SpinnerGap size={16} className="animate-spin text-[var(--fg-orange)]" />
+                                <SpinnerGap size={16} className="animate-spin text-[var(--fg-ink)]" />
                               ) : (
                                 <div className="flex flex-wrap gap-1.5">
                                   {ROLES.filter((r) => r.value !== user.role).map((r) => (
@@ -450,7 +450,7 @@ export function RoleManagementPage() {
             {/* Header row */}
             <div className="border-b border-[var(--fg-line)] pb-2.5">
               <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Permission Groups</h3>
-              <p className="text-[11.5px] text-slate-500">Create groups and control which pages each group can access.</p>
+              <p className="text-[11.5px] text-slate-600">Create groups and control which pages each group can access.</p>
             </div>
 
             {/* Create / Edit form */}
@@ -469,12 +469,12 @@ export function RoleManagementPage() {
                   {/* Group name */}
                   <div className="mb-4">
                     <label className="mb-1 block text-xs font-medium text-slate-600">Group Name</label>
-                    <input
+                    <input aria-label="Group Name"
                       type="text"
                       placeholder="e.g. Senior Faculty"
                       value={groupName}
                       onChange={(e) => setGroupName(e.target.value)}
-                      className="h-[34px] w-full max-w-sm rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors placeholder:text-slate-400 focus:border-[var(--fg-orange)] focus:bg-white"
+                      className="h-[34px] w-full max-w-sm rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors placeholder:text-slate-500 focus:border-[var(--fg-ink)] focus:bg-white"
                     />
                   </div>
 
@@ -491,17 +491,17 @@ export function RoleManagementPage() {
                             onClick={() => setGroupPerms((prev) => ({ ...prev, [page.key]: !prev[page.key] }))}
                             className={`rounded-xl border p-3 text-left transition-colors ${
                               on
-                                ? "border-orange-200 bg-[var(--fg-orange-soft)]"
+                                ? "border-slate-200 bg-[var(--fg-soft)]"
                                 : "border-dashed border-slate-300 bg-white hover:bg-slate-50"
                             }`}
                           >
-                            <div className={`mb-2 transition-colors ${on ? "text-[var(--fg-orange-deep)]" : "text-slate-300"}`}>
+                            <div className={`mb-2 transition-colors ${on ? "text-[var(--fg-ink)]" : "text-slate-300"}`}>
                               {page.icon}
                             </div>
-                            <p className={`text-[13px] font-semibold transition-colors ${on ? "text-[var(--fg-ink)]" : "text-slate-500"}`}>
+                            <p className={`text-[13px] font-semibold transition-colors ${on ? "text-[var(--fg-ink)]" : "text-slate-600"}`}>
                               {page.label}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
+                            <p className="mt-0.5 text-[11px] text-slate-600">
                               {page.sub}
                             </p>
                             {/* Toggle pill */}
@@ -509,7 +509,7 @@ export function RoleManagementPage() {
                               <div className={`relative h-4 w-8 rounded-full transition-all duration-300 ${on ? "bg-[var(--fg-ink)]" : "bg-slate-200"}`}>
                                 <div className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all duration-300 ${on ? "left-4.5" : "left-0.5"}`} />
                               </div>
-                              <span className={`text-[11px] font-semibold ${on ? "text-[var(--fg-orange-deep)]" : "text-slate-400"}`}>
+                              <span className={`text-[11px] font-semibold ${on ? "text-[var(--fg-ink)]" : "text-slate-500"}`}>
                                 {on ? "On" : "Off"}
                               </span>
                             </div>
@@ -542,7 +542,7 @@ export function RoleManagementPage() {
 
             {/* Groups list */}
             {groupsLoading ? (
-              <div className="flex justify-center py-16"><SpinnerGap size={32} className="animate-spin text-[var(--fg-orange)]" /></div>
+              <div className="flex justify-center py-16"><SpinnerGap size={32} className="animate-spin text-[var(--fg-ink)]" /></div>
             ) : groups.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-12 text-center">
                 <Folders size={36} weight="duotone" className="mx-auto mb-2 text-slate-300" />
@@ -561,7 +561,7 @@ export function RoleManagementPage() {
                     <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="text-[15px] font-bold text-[var(--fg-ink)]">{group.name}</p>
-                        <p className="mt-0.5 text-[11.5px] text-slate-500">
+                        <p className="mt-0.5 text-[11.5px] text-slate-600">
                           {group.users?.length ?? 0} member{(group.users?.length ?? 0) !== 1 ? "s" : ""}
                         </p>
                       </div>
@@ -593,10 +593,10 @@ export function RoleManagementPage() {
                           <div
                             key={page.key}
                             className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 ${
-                              on ? "border-orange-200 bg-[var(--fg-orange-soft)]" : "border-dashed border-slate-300 bg-white"
+                              on ? "border-slate-200 bg-[var(--fg-soft)]" : "border-dashed border-slate-300 bg-white"
                             }`}
                           >
-                            <span className={on ? "text-[var(--fg-orange-deep)]" : "text-slate-300"}>
+                            <span className={on ? "text-[var(--fg-ink)]" : "text-slate-300"}>
                               {/* inline small icon */}
                               {page.key === "users"     && <UserList size={16} weight="duotone" />}
                               {page.key === "staff"     && <ChalkboardTeacher size={16} weight="duotone" />}
@@ -608,11 +608,11 @@ export function RoleManagementPage() {
                               {page.key === "exams"     && <GraduationCap size={16} weight="duotone" />}
                             </span>
                             <div>
-                              <p className={`text-xs font-semibold ${on ? "text-[var(--fg-ink)]" : "text-slate-500"}`}>{page.label}</p>
-                              <p className="text-[10.5px] text-slate-500">{page.sub}</p>
+                              <p className={`text-xs font-semibold ${on ? "text-[var(--fg-ink)]" : "text-slate-600"}`}>{page.label}</p>
+                              <p className="text-[10.5px] text-slate-600">{page.sub}</p>
                             </div>
                             {/* Mini toggle indicator */}
-                            <div className={`ml-auto h-1.5 w-1.5 shrink-0 rounded-full ${on ? "bg-[var(--fg-orange)]" : "bg-slate-200"}`} />
+                            <div className={`ml-auto h-1.5 w-1.5 shrink-0 rounded-full ${on ? "bg-[var(--fg-ink)]" : "bg-slate-200"}`} />
                           </div>
                         );
                       })}

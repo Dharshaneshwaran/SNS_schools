@@ -57,7 +57,7 @@ const KIND_LABEL: Record<GroupKind, string> = {
 };
 
 /** Name colours for senders in a shared conversation, stable per person. */
-const NAME_COLOURS = ["#B8621A", "#2563EB", "#047857", "#7C3AED", "#BE185D", "#0E7490", "#A16207", "#4D7C0F"];
+const NAME_COLOURS = ["#334155", "#2563EB", "#047857", "#7C3AED", "#BE185D", "#0E7490", "#A16207", "#4D7C0F"];
 const colourFor = (id: string) => {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -102,10 +102,10 @@ function AttachmentView({ message, mine }: { message: UiMessage; mine: boolean }
     // Still uploading: show the file name without a link.
     return message.pending && message.attachmentName ? (
       <div className="mb-1 flex items-center gap-2.5 rounded-lg bg-white/60 px-3 py-2 opacity-70">
-        <FileText size={22} weight="duotone" className="shrink-0 text-[var(--fg-orange-deep)]" />
+        <FileText size={22} weight="duotone" className="shrink-0 text-[var(--fg-ink)]" />
         <span className="min-w-0">
           <span className="block truncate text-[12.5px] font-semibold text-[var(--fg-ink)]">{message.attachmentName}</span>
-          <span className="block text-[10.5px] text-slate-500">Uploading...</span>
+          <span className="block text-[10.5px] text-slate-600">Uploading...</span>
         </span>
       </div>
     ) : null;
@@ -132,10 +132,10 @@ function AttachmentView({ message, mine }: { message: UiMessage; mine: boolean }
       rel="noopener noreferrer"
       className={`mb-1 flex items-center gap-2.5 rounded-lg px-3 py-2 ${mine ? "bg-white/60" : "bg-[#F6F7F9]"} hover:opacity-90`}
     >
-      <FileText size={22} weight="duotone" className="shrink-0 text-[var(--fg-orange-deep)]" />
+      <FileText size={22} weight="duotone" className="shrink-0 text-[var(--fg-ink)]" />
       <span className="min-w-0">
         <span className="block truncate text-[12.5px] font-semibold text-[var(--fg-ink)]">{message.attachmentName}</span>
-        <span className="block text-[10.5px] text-slate-500">{sizeLabel(message.attachmentSize)}</span>
+        <span className="block text-[10.5px] text-slate-600">{sizeLabel(message.attachmentSize)}</span>
       </span>
     </a>
   );
@@ -158,8 +158,8 @@ function Bubble({ message, mine, showSender }: { message: UiMessage; mine: boole
         ) : null}
 
         {isHomework ? (
-          <div className="mb-1 min-w-[220px] rounded-xl border border-orange-200/70 bg-white/70 p-2.5">
-            <p className="mb-1 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--fg-orange-deep)]">
+          <div className="mb-1 min-w-[220px] rounded-xl border border-slate-200/70 bg-white/70 p-2.5">
+            <p className="mb-1 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[var(--fg-ink)]">
               <BookOpen size={13} weight="fill" /> Homework
             </p>
             <p className="text-[13px] font-bold leading-snug text-[var(--fg-ink)]">{firstLine}</p>
@@ -180,13 +180,13 @@ function Bubble({ message, mine, showSender }: { message: UiMessage; mine: boole
           <p className="whitespace-pre-wrap break-words text-[13.5px] leading-snug text-[var(--fg-ink)]">{message.text}</p>
         ) : null}
 
-        <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-slate-400">
+        <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-slate-600">
           {clock(message.createdAt)}
           {mine ? (
             message.pending ? (
-              <Clock size={12} weight="bold" className="text-slate-400" aria-label="Sending" />
+              <Clock size={12} weight="bold" className="text-slate-500" aria-label="Sending" />
             ) : (
-              <Checks size={13} weight="bold" className="text-[var(--fg-orange)]" aria-label="Sent" />
+              <Checks size={13} weight="bold" className="text-[var(--fg-ink)]" aria-label="Sent" />
             )
           ) : null}
         </p>
@@ -529,13 +529,13 @@ export function ChatPage() {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--fg-line)] bg-white p-3">
         <div className="mb-2.5 flex items-center gap-2">
           <div className="relative flex-1">
-            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search conversations"
-              className="h-8 w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-9 pr-3 text-[13px] text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-[var(--fg-orange)]"
+              className="h-8 w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-9 pr-3 text-[13px] text-slate-900 outline-none transition-colors placeholder:text-slate-500 focus:border-[var(--fg-ink)]"
             />
           </div>
           {isOffice && (
@@ -571,36 +571,36 @@ export function ChatPage() {
 
         <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1">
           {groupsLoading ? (
-            <p className="py-10 text-center text-[13px] text-slate-500">Loading conversations...</p>
+            <p className="py-10 text-center text-[13px] text-slate-600">Loading conversations...</p>
           ) : groupsError ? (
             <p role="alert" className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600">{groupsError}</p>
           ) : visibleGroups.length === 0 ? (
-            <p className="py-10 text-center text-[13px] text-slate-500">No conversations found</p>
+            <p className="py-10 text-center text-[13px] text-slate-600">No conversations found</p>
           ) : (
             visibleGroups.map((g) => (
               <button
                 key={g.id}
                 onClick={() => setSelectedId(g.id)}
                 className={`flex w-full items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition-colors ${
-                  selectedId === g.id ? "border-orange-200 bg-[var(--fg-orange-soft)]" : "border-transparent hover:bg-slate-50"
+                  selectedId === g.id ? "border-slate-200 bg-[var(--fg-soft)]" : "border-transparent hover:bg-slate-50"
                 }`}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)]">
                   <KindIcon kind={g.kind} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <h4 className="truncate text-[13.5px] font-semibold text-[var(--fg-ink)]">{g.displayName}</h4>
-                    <span className="shrink-0 text-[10.5px] text-slate-400">{listTime(g.lastMessage?.at)}</span>
+                    <span className="shrink-0 text-[10.5px] text-slate-600">{listTime(g.lastMessage?.at)}</span>
                   </div>
-                  <p className="truncate text-[12px] text-slate-500">
+                  <p className="truncate text-[12px] text-slate-600">
                     {g.lastMessage ? (
                       <>
                         {g.lastMessage.senderId === myId ? (<span className="font-medium">You: </span>) : g.lastMessage.sender ? (<span className="font-medium">{g.lastMessage.sender.split(" ")[0]}: </span>) : null}
                         {g.lastMessage.text}
                       </>
                     ) : (
-                      <span className="italic text-slate-400">No messages yet</span>
+                      <span className="italic text-slate-500">No messages yet</span>
                     )}
                   </p>
                 </div>
@@ -619,7 +619,7 @@ export function ChatPage() {
           <button
             onClick={() => setSelectedId(null)}
             aria-label="Back to conversations"
-            className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden"
+            className="rounded-full p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
           >
             <ArrowLeft size={18} />
           </button>
@@ -629,12 +629,12 @@ export function ChatPage() {
           onClick={() => setInfoOpen(true)}
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)]">
             <KindIcon kind={selected.kind} />
           </div>
           <div className="min-w-0">
             <h3 className="truncate text-[15px] font-bold text-[var(--fg-ink)]">{selected.displayName}</h3>
-            <p className="truncate text-[11.5px] text-slate-500">{headerSubtitle}</p>
+            <p className="truncate text-[11.5px] text-slate-600">{headerSubtitle}</p>
           </div>
         </button>
       </header>
@@ -658,11 +658,11 @@ export function ChatPage() {
         )}
 
         {messagesLoading ? (
-          <p className="py-16 text-center text-[13px] text-slate-500">Loading messages...</p>
+          <p className="py-16 text-center text-[13px] text-slate-600">Loading messages...</p>
         ) : messagesError ? (
           <p role="alert" className="mx-auto max-w-sm rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-center text-xs font-medium text-rose-600">{messagesError}</p>
         ) : rows.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-slate-500">
+          <div className="flex h-full flex-col items-center justify-center text-slate-600">
             <ChatCircle size={44} className="mb-2 text-slate-300" weight="duotone" />
             <p className="text-sm">No messages yet.</p>
           </div>
@@ -670,7 +670,7 @@ export function ChatPage() {
           rows.map((row) =>
             row.type === "day" ? (
               <div key={row.key} className="my-3 flex justify-center">
-                <span className="rounded-full bg-white/90 px-3 py-0.5 text-[11px] font-medium text-slate-500 shadow-sm">{row.label}</span>
+                <span className="rounded-full bg-white/90 px-3 py-0.5 text-[11px] font-medium text-slate-600 shadow-sm">{row.label}</span>
               </div>
             ) : (
               <Bubble
@@ -699,13 +699,13 @@ export function ChatPage() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={previewUrl} alt="" className="h-12 w-12 rounded-lg object-cover" />
               ) : (
-                <FileText size={28} weight="duotone" className="text-[var(--fg-orange-deep)]" />
+                <FileText size={28} weight="duotone" className="text-[var(--fg-ink)]" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12.5px] font-semibold text-[var(--fg-ink)]">{file.name}</p>
-                <p className="text-[11px] text-slate-500">{sizeLabel(file.size)} · max 2 MB</p>
+                <p className="text-[11px] text-slate-600">{sizeLabel(file.size)} · max 2 MB</p>
               </div>
-              <button onClick={() => setFile(null)} aria-label="Remove attachment" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-200">
+              <button onClick={() => setFile(null)} aria-label="Remove attachment" className="rounded-full p-1.5 text-slate-600 hover:bg-slate-200">
                 <X size={14} />
               </button>
             </div>
@@ -717,7 +717,7 @@ export function ChatPage() {
               onClick={() => fileInput.current?.click()}
               aria-label="Attach a file (max 2 MB)"
               title="Attach a file (max 2 MB)"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100"
             >
               <Paperclip size={19} weight="bold" />
             </button>
@@ -734,7 +734,7 @@ export function ChatPage() {
               maxLength={4000}
               placeholder="Type a message"
               aria-label="Message"
-              className="max-h-32 min-h-[36px] min-w-0 flex-1 resize-none rounded-2xl border border-[var(--fg-line)] bg-[#F6F7F9] px-3.5 py-2 text-[13.5px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-[var(--fg-orange)]"
+              className="max-h-32 min-h-[36px] min-w-0 flex-1 resize-none rounded-2xl border border-[var(--fg-line)] bg-[#F6F7F9] px-3.5 py-2 text-[13.5px] text-slate-900 outline-none placeholder:text-slate-500 focus:border-[var(--fg-ink)]"
             />
             <motion.button
               whileTap={{ scale: 0.94 }}
@@ -748,7 +748,7 @@ export function ChatPage() {
           </div>
         </div>
       ) : (
-        <div className="shrink-0 border-t border-[var(--fg-line)] bg-white px-4 py-3 text-center text-[12.5px] text-slate-500">
+        <div className="shrink-0 border-t border-[var(--fg-line)] bg-white px-4 py-3 text-center text-[12.5px] text-slate-600">
           {composerHint}
         </div>
       )}
@@ -756,10 +756,10 @@ export function ChatPage() {
   ) : (
     <div className="hidden h-full min-h-0 min-w-0 flex-col items-center justify-center rounded-2xl border border-[var(--fg-line)] bg-white p-6 lg:flex">
       <div className="mb-3 rounded-full border border-dashed border-slate-300 bg-[#F6F7F9] p-3">
-        <ChatCircle size={36} className="text-slate-400" weight="duotone" />
+        <ChatCircle size={36} className="text-slate-500" weight="duotone" />
       </div>
       <h3 className="mb-1 text-[15px] font-bold text-[var(--fg-ink)]">Your Messages</h3>
-      <p className="max-w-[280px] text-center text-[12.5px] text-slate-500">Select a conversation to read and reply.</p>
+      <p className="max-w-[280px] text-center text-[12.5px] text-slate-600">Select a conversation to read and reply.</p>
     </div>
   );
 
@@ -773,11 +773,11 @@ export function ChatPage() {
         {(!isPupil || groups.length > 1) && listPanel}
         <div className={`min-h-0 min-w-0 ${(!isPupil || groups.length > 1) && !selected ? "hidden lg:block" : ""}`}>
           {isPupil && groupsLoading ? (
-            <p className="py-16 text-center text-[13px] text-slate-500">Loading your class conversation...</p>
+            <p className="py-16 text-center text-[13px] text-slate-600">Loading your class conversation...</p>
           ) : isPupil && groups.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-[var(--fg-line)] bg-white p-6 text-center">
               <ChatCircle size={40} className="mb-2 text-slate-300" weight="duotone" />
-              <p className="text-[13px] text-slate-500">Your class conversation will appear here once your class teacher starts it.</p>
+              <p className="text-[13px] text-slate-600">Your class conversation will appear here once your class teacher starts it.</p>
             </div>
           ) : (
             conversation
@@ -813,20 +813,20 @@ export function ChatPage() {
             <div className="space-y-3">
               {(selected?.members ?? []).map((m) => (
                 <div key={m.user.id} className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F6F7F9] text-slate-400">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F6F7F9] text-slate-500">
                     <User size={16} weight="duotone" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--fg-ink)]">
                       {m.user.name}
                       {m.user.id === myId && (
-                        <span className="rounded-full bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-orange-deep)]">YOU</span>
+                        <span className="rounded-full bg-[var(--fg-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--fg-ink)]">YOU</span>
                       )}
                       {selected?.classTeacherId === m.user.id && (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">CLASS TEACHER</span>
                       )}
                     </div>
-                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{m.user.role === "parent" ? "student" : m.user.role}</div>
+                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">{m.user.role === "parent" ? "student" : m.user.role}</div>
                   </div>
                 </div>
               ))}
@@ -877,7 +877,7 @@ export function ChatPage() {
       >
         <PanelSection title="People">
           {directoryLoading ? (
-            <p className="py-10 text-center text-xs font-medium text-slate-500">Loading directory...</p>
+            <p className="py-10 text-center text-xs font-medium text-slate-600">Loading directory...</p>
           ) : (
             <div className="space-y-1">
               {directory.filter((u) => u.role !== "parent").map((u) => {
@@ -888,14 +888,14 @@ export function ChatPage() {
                     type="button"
                     disabled={isMember || addingId === u.id}
                     onClick={() => void addToGroup(u.id)}
-                    className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-colors hover:border-orange-200 hover:bg-[var(--fg-orange-soft)] disabled:cursor-default disabled:opacity-60 disabled:hover:border-transparent disabled:hover:bg-transparent"
+                    className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-colors hover:border-slate-200 hover:bg-[var(--fg-soft)] disabled:cursor-default disabled:opacity-60 disabled:hover:border-transparent disabled:hover:bg-transparent"
                   >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6F7F9] text-slate-400"><User size={18} weight="duotone" /></div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6F7F9] text-slate-500"><User size={18} weight="duotone" /></div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{u.name}</div>
-                      <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400">{u.role}</div>
+                      <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">{u.role}</div>
                     </div>
-                    <span className="text-[11.5px] font-semibold text-slate-500">{isMember ? "Added" : addingId === u.id ? "Adding..." : "Add"}</span>
+                    <span className="text-[11.5px] font-semibold text-slate-600">{isMember ? "Added" : addingId === u.id ? "Adding..." : "Add"}</span>
                   </button>
                 );
               })}

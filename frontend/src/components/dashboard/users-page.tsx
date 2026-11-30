@@ -50,7 +50,7 @@ const VIEW_TABS = [
 function Detail({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
-      <p className="mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">{label}</p>
+      <p className="mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">{label}</p>
       <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{value || "N/A"}</p>
     </div>
   );
@@ -297,7 +297,7 @@ export function UsersPage() {
     return matchesSearch && matchesFilter;
   });
 
-  const thCls = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500";
+  const thCls = "px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600";
   const closeModal = () => {
     // Keep `user` so the panel's content stays put while it slides out.
     setModal(m => ({ ...m, type: null }));
@@ -344,7 +344,7 @@ export function UsersPage() {
           onClick={() => setFilter(f)}
           className={`h-8 rounded-full px-4 text-[12.5px] transition-colors ${
             filter === f
-              ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+              ? "border border-slate-200 bg-[var(--fg-soft)] font-semibold text-[var(--fg-ink)]"
               : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
           }`}
         >
@@ -371,7 +371,7 @@ export function UsersPage() {
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-slate-400 transition-colors hover:text-slate-900"
+            className="text-slate-500 transition-colors hover:text-slate-900"
             aria-label="Dismiss"
           >
             <XCircle size={16} />
@@ -572,20 +572,20 @@ export function UsersPage() {
                     setUsers(users.map(u => u.dbId === modal.user?.dbId ? { ...u, busAssigned: bus.id } : u));
                     closeModal();
                   }}
-                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${isActive ? "border-orange-200 bg-[var(--fg-orange-soft)]" : "border-dashed border-slate-300 bg-white hover:bg-slate-50"}`}
+                  className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${isActive ? "border-slate-200 bg-[var(--fg-soft)]" : "border-dashed border-slate-300 bg-white hover:bg-slate-50"}`}
                 >
-                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isActive ? "bg-[var(--fg-ink)] text-white" : "bg-slate-100 text-slate-400"}`}>
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isActive ? "bg-[var(--fg-ink)] text-white" : "bg-slate-100 text-slate-500"}`}>
                     <Bus size={16} weight={isActive ? "fill" : "duotone"} />
                   </div>
                   <div>
-                    <p className={`text-[13px] font-semibold ${isActive ? "text-[var(--fg-orange-deep)]" : "text-[var(--fg-ink)]"}`}>{bus.id}</p>
-                    <p className="text-[11.5px] text-slate-500">{bus.route}</p>
+                    <p className={`text-[13px] font-semibold ${isActive ? "text-[var(--fg-ink)]" : "text-[var(--fg-ink)]"}`}>{bus.id}</p>
+                    <p className="text-[11.5px] text-slate-600">{bus.route}</p>
                   </div>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11.5px] text-slate-400">
+          <p className="text-[11.5px] text-slate-600">
             Bus assignments are shown on this screen only. The server has no transport records yet.
           </p>
         </PanelSection>
@@ -624,7 +624,7 @@ export function UsersPage() {
         }
       >
         <PanelSection title="Spreadsheet" required>
-          <p className="text-[13px] leading-relaxed text-slate-500">
+          <p className="text-[13px] leading-relaxed text-slate-600">
             Upload a spreadsheet with one pupil per row. Headers are matched
             case-insensitively, so you can keep your own column names. At minimum
             the sheet needs <span className="font-semibold text-slate-700">Name</span> and{" "}
@@ -643,7 +643,7 @@ export function UsersPage() {
               Download template
             </button>
 
-            <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-600 transition-colors hover:border-[var(--fg-orange)] hover:text-[var(--fg-orange-deep)]">
+            <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-600 transition-colors hover:border-[var(--fg-ink)] hover:text-[var(--fg-ink)]">
               <UploadSimple size={14} weight="bold" />
               {importFile ? importFile.name : "Choose .xlsx file"}
               <input
@@ -664,7 +664,7 @@ export function UsersPage() {
           <PanelSection title={importResult.dryRun ? "Validation result" : "Import result"}>
             <div className="space-y-3 rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9] p-4">
               <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-[var(--fg-orange-deep)]">
+                <span className="rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-[var(--fg-ink)]">
                   {importResult.dryRun
                     ? `${importResult.ready.length} ready to import`
                     : `${importResult.created.length} created`}
@@ -672,19 +672,19 @@ export function UsersPage() {
                 <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-slate-600">
                   {importResult.skipped.length} skipped
                 </span>
-                <span className={importResult.errors.length ? "rounded-full bg-[var(--fg-ink)] px-2.5 py-0.5 text-white" : "rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-slate-400"}>
+                <span className={importResult.errors.length ? "rounded-full bg-[var(--fg-ink)] px-2.5 py-0.5 text-white" : "rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-slate-500"}>
                   {importResult.errors.length} errors
                 </span>
               </div>
 
               {importResult.unmatchedFields.length > 0 && (
-                <p className="text-[11.5px] text-slate-500">
+                <p className="text-[11.5px] text-slate-600">
                   Ignored (no matching column): {importResult.unmatchedFields.join(", ")}
                 </p>
               )}
 
               {importResult.skipped.length > 0 && (
-                <ul className="space-y-1 text-[11.5px] text-slate-500">
+                <ul className="space-y-1 text-[11.5px] text-slate-600">
                   {importResult.skipped.slice(0, 5).map((s) => (
                     <li key={s.row}>• {s.reason}</li>
                   ))}
@@ -701,13 +701,13 @@ export function UsersPage() {
 
               {!importResult.dryRun && importResult.created.length > 0 && (
                 <div className="rounded-lg border border-[var(--fg-line)] bg-white p-3">
-                  <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                  <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">
                     Login credentials. Save these now.
                   </p>
                   <ul className="space-y-1 font-mono text-[11.5px]">
                     {importResult.created.map((c) => (
                       <li key={c.email}>
-                        {c.email} → <span className="font-bold text-[var(--fg-orange-deep)]">{c.password}</span>
+                        {c.email} → <span className="font-bold text-[var(--fg-ink)]">{c.password}</span>
                       </li>
                     ))}
                   </ul>
@@ -747,19 +747,19 @@ export function UsersPage() {
       </ConfirmDialog>
 
       <div className="flex flex-col gap-4">
-        <label className="flex h-8 max-w-sm items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 focus-within:border-[var(--fg-orange)]">
-          <MagnifyingGlass size={13} className="text-slate-400" />
+        <label className="flex h-8 max-w-sm items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 focus-within:border-[var(--fg-ink)]">
+          <MagnifyingGlass size={13} className="text-slate-500" />
           <input
             type="text"
             placeholder="Search by name or ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-400"
+            className="w-full bg-transparent text-[13px] outline-none placeholder:text-slate-500"
           />
         </label>
 
         {notice && (
-          <div className="flex items-center justify-between gap-4 rounded-lg bg-[var(--fg-orange-soft)] px-4 py-2 text-xs font-semibold text-[var(--fg-orange-deep)]">
+          <div className="flex items-center justify-between gap-4 rounded-lg bg-[var(--fg-soft)] px-4 py-2 text-xs font-semibold text-[var(--fg-ink)]">
             <span>{notice}</span>
             <button
               onClick={() => setNotice(null)}
@@ -788,8 +788,8 @@ export function UsersPage() {
                   <tr>
                     <td colSpan={5} className="px-4 py-16 text-center">
                       <div className="flex flex-col items-center gap-2">
-                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--fg-orange)] border-t-transparent" />
-                        <p className="text-[13px] text-slate-500">Loading directory...</p>
+                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--fg-ink)] border-t-transparent" />
+                        <p className="text-[13px] text-slate-600">Loading directory...</p>
                       </div>
                     </td>
                   </tr>
@@ -805,17 +805,17 @@ export function UsersPage() {
                   >
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)]">
                           <UserCircle size={20} weight="duotone" />
                         </div>
                         <div>
                           <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{user.name}</div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <div className="text-[11.5px] text-slate-500">{user.id}</div>
+                            <div className="text-[11.5px] text-slate-600">{user.id}</div>
                             {user.phone && user.phone !== "No Contact" ? (
                               <>
                                 <span className="text-[11px] text-slate-300">•</span>
-                                <div className="text-[11.5px] text-slate-500">{user.phone}</div>
+                                <div className="text-[11.5px] text-slate-600">{user.phone}</div>
                               </>
                             ) : null}
                           </div>
@@ -826,7 +826,7 @@ export function UsersPage() {
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         user.role === 'Student'
                           ? 'border border-dashed border-slate-300 text-slate-600'
-                          : 'bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]'
+                          : 'bg-[var(--fg-soft)] text-[var(--fg-ink)]'
                       }`}>
                         {user.role === 'Student' ? user.role : (user.roleGroup || user.role)}
                       </span>
@@ -853,8 +853,8 @@ export function UsersPage() {
                           })
                         ) : (
                           <select
-                            onClick={(e) => e.stopPropagation()}
-                            className="h-8 cursor-pointer rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 text-xs text-slate-700 outline-none transition-colors focus:border-[var(--fg-orange)]"
+                            onClick={(e) => e.stopPropagation()} aria-label={`Role group for ${user.name}`}
+                            className="h-8 cursor-pointer rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 text-xs text-slate-700 outline-none transition-colors focus:border-[var(--fg-ink)]"
                             value={user.roleGroupId || ""}
                             onChange={(e) => {
                                e.stopPropagation();
@@ -872,7 +872,7 @@ export function UsersPage() {
                             onClick={(e) => { e.stopPropagation(); setModal({ type: 'assign-bus', user }); }}
                             className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
                               user.busAssigned
-                                ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+                                ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
                                 : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
                             }`}
                           >
@@ -887,7 +887,7 @@ export function UsersPage() {
                         <div
                           className={`flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 transition-colors ${
                             user.status === 'Active'
-                              ? 'cursor-pointer bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] hover:bg-orange-100'
+                              ? 'cursor-pointer bg-[var(--fg-soft)] text-[var(--fg-ink)] hover:bg-slate-100'
                               : 'bg-[var(--fg-ink)] text-white'
                           }`}
                           onClick={(e) => {
@@ -915,21 +915,21 @@ export function UsersPage() {
                         {user.role === 'Student' && (
                           <button
                             onClick={(e) => { e.stopPropagation(); handleView(user); }}
-                            title="View student record"
-                            className="p-1.5 text-slate-400 transition-colors hover:text-[var(--fg-ink)]"
+                            title="View student record" aria-label={`View ${user.name}`}
+                            className="p-1.5 text-slate-500 transition-colors hover:text-[var(--fg-ink)]"
                           >
                             <Eye size={16} />
                           </button>
                         )}
                         <button
-                          onClick={(e) => { e.stopPropagation(); handleEdit(user); }}
-                          className="p-1.5 text-slate-400 transition-colors hover:text-[var(--fg-orange)]"
+                          onClick={(e) => { e.stopPropagation(); handleEdit(user); }} aria-label={`Edit ${user.name}`}
+                          className="p-1.5 text-slate-500 transition-colors hover:text-[var(--fg-ink)]"
                         >
                           <PencilSimple size={16} />
                         </button>
                         <button
-                          onClick={(e) => { e.stopPropagation(); handleDelete(user); }}
-                          className="p-1.5 text-slate-400 transition-colors hover:text-rose-500"
+                          onClick={(e) => { e.stopPropagation(); handleDelete(user); }} aria-label={`Delete ${user.name}`}
+                          className="p-1.5 text-slate-500 transition-colors hover:text-rose-500"
                         >
                           <Trash size={16} />
                         </button>

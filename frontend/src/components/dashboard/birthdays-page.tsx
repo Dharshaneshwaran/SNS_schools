@@ -153,7 +153,7 @@ export function BirthdaysPage() {
               onClick={() => setTab(t.id as any)}
               className={`h-8 px-4 rounded-full text-[12.5px] transition-all ${
                 tab === t.id
-                  ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] border border-orange-200 font-semibold"
+                  ? "bg-[var(--fg-soft)] text-[var(--fg-ink)] border border-slate-200 font-semibold"
                   : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
               }`}
             >
@@ -187,13 +187,13 @@ export function BirthdaysPage() {
           </div>
 
           <div className="relative flex-1 w-full sm:max-w-xs">
-            <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input 
               type="text" 
               placeholder="Search by name..." 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-8 bg-[#F6F7F9] border border-[var(--fg-line)] rounded-lg pl-9 pr-3 text-[13px] outline-none focus:border-[var(--fg-orange)] transition-all"
+              className="w-full h-8 bg-[#F6F7F9] border border-[var(--fg-line)] rounded-lg pl-9 pr-3 text-[13px] outline-none focus:border-[var(--fg-ink)] transition-all"
             />
           </div>
         </div>
@@ -201,8 +201,8 @@ export function BirthdaysPage() {
         {/* Content Grid */}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
-             <div className="w-8 h-8 border-[3px] border-[var(--fg-orange)] border-t-transparent rounded-full animate-spin" />
-             <p className="text-slate-500 text-[13px]">Loading celebrations...</p>
+             <div className="w-8 h-8 border-[3px] border-[var(--fg-ink)] border-t-transparent rounded-full animate-spin" />
+             <p className="text-slate-600 text-[13px]">Loading celebrations...</p>
           </div>
         ) : sortedItems.length === 0 ? (
           <motion.div 
@@ -215,7 +215,7 @@ export function BirthdaysPage() {
             </div>
             <div>
               <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">No celebrations found</h3>
-              <p className="text-slate-500 text-[13px] mt-1">Try adjusting your filters or search query.</p>
+              <p className="text-slate-600 text-[13px] mt-1">Try adjusting your filters or search query.</p>
             </div>
           </motion.div>
         ) : (
@@ -247,14 +247,14 @@ function CelebrationCard({ item, today, index }: { item: any, today: Date, index
       transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.3 }}
       className={`rounded-2xl border p-4 transition-colors ${
         isToday
-          ? "bg-[var(--fg-orange-soft)] border-orange-200"
-          : "bg-white border-[var(--fg-line)] hover:border-[var(--fg-orange)]"
+          ? "bg-[var(--fg-soft)] border-slate-200"
+          : "bg-white border-[var(--fg-line)] hover:border-[var(--fg-ink)]"
       }`}
     >
       <div className="flex flex-col h-full">
         <div className="flex items-start justify-between mb-3">
           <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-            isToday ? "bg-[var(--fg-ink)] text-white" : "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+            isToday ? "bg-[var(--fg-ink)] text-white" : "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
           }`}>
             {isAnniversary ? <Heart size={20} weight={isToday ? "fill" : "duotone"} /> : <Cake size={20} weight={isToday ? "fill" : "duotone"} />}
           </div>
@@ -269,7 +269,7 @@ function CelebrationCard({ item, today, index }: { item: any, today: Date, index
 
         <div className="space-y-0.5">
           <h3 className="text-[15px] font-bold text-[var(--fg-ink)] leading-tight">{item.name}</h3>
-          <p className="text-[10.5px] font-medium text-slate-500 uppercase tracking-[0.08em] flex items-center gap-2">
+          <p className="text-[10.5px] font-medium text-slate-600 uppercase tracking-[0.08em] flex items-center gap-2">
             {item.userType === 'student' ? 'Student' : 'Staff Member'}
             <span className="w-1 h-1 rounded-full bg-slate-300"></span>
             {isAnniversary ? 'Wedding Anniversary' : 'Birthday Celebration'}
@@ -278,18 +278,18 @@ function CelebrationCard({ item, today, index }: { item: any, today: Date, index
 
         <div className="mt-4 flex items-center gap-4">
           <div className="flex flex-col">
-            <span className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Month</span>
+            <span className="text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.08em]">Month</span>
             <span className="text-[20px] font-bold text-[var(--fg-ink)]">{monthNames[item.date.month - 1]}</span>
           </div>
           <div className="w-px h-8 bg-[var(--fg-line)]"></div>
           <div className="flex flex-col">
-            <span className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Date</span>
+            <span className="text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.08em]">Date</span>
             <span className="text-[20px] font-bold text-[var(--fg-ink)]">{item.date.day.toString().padStart(2, '0')}</span>
           </div>
 
           {!isToday && (
             <div className="ml-auto">
-               <button className="flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-[var(--fg-orange-deep)] transition-all">
+               <button className="flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[var(--fg-ink)] transition-all">
                   <Gift size={16} weight="duotone" />
                </button>
             </div>
@@ -297,7 +297,7 @@ function CelebrationCard({ item, today, index }: { item: any, today: Date, index
         </div>
 
         {isToday && (
-          <div className="mt-4 pt-3 border-t border-orange-200 flex gap-2">
+          <div className="mt-4 pt-3 border-t border-slate-200 flex gap-2">
             <button className="flex-1 h-9 rounded-lg bg-[var(--fg-ink)] text-white text-[13px] font-semibold hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
               {isAnniversary ? <Champagne size={15} /> : <Gift size={15} />}
               Send Wishes

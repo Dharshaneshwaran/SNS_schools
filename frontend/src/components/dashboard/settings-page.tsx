@@ -218,20 +218,20 @@ export function SettingsPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`w-full flex items-start gap-3 px-3.5 py-3 rounded-xl transition-colors text-left group ${
                 activeTab === tab.id 
-                  ? "bg-[var(--fg-orange-soft)] border border-orange-200" 
+                  ? "bg-[var(--fg-soft)] border border-slate-200" 
                   : "border border-dashed border-slate-300 hover:bg-slate-50"
               }`}
             >
               <div className={`p-2 rounded-lg transition-colors ${
-                activeTab === tab.id ? "bg-[var(--fg-ink)] text-white" : "bg-[#F6F7F9] text-slate-500"
+                activeTab === tab.id ? "bg-[var(--fg-ink)] text-white" : "bg-[#F6F7F9] text-slate-600"
               }`}>
                 <tab.icon size={16} strokeWidth={2} />
               </div>
               <div>
-                <h3 className={`text-[13px] font-semibold ${activeTab === tab.id ? "text-[var(--fg-orange-deep)]" : "text-slate-600"}`}>
+                <h3 className={`text-[13px] font-semibold ${activeTab === tab.id ? "text-[var(--fg-ink)]" : "text-slate-600"}`}>
                   {tab.label}
                 </h3>
-                <p className="text-[11.5px] text-slate-500 mt-0.5">{tab.desc}</p>
+                <p className="text-[11.5px] text-slate-600 mt-0.5">{tab.desc}</p>
               </div>
             </button>
           ))}
@@ -252,7 +252,7 @@ export function SettingsPage() {
                 >
                   <div className="mb-4">
                     <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Institution Profile</h2>
-                    <p className="text-[12.5px] text-slate-500">Update the core details of your educational institution.</p>
+                    <p className="text-[12.5px] text-slate-600">Update the core details of your educational institution.</p>
                   </div>
 
                   {loadError && (
@@ -263,19 +263,19 @@ export function SettingsPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="text-xs font-medium text-slate-600">Institution Name</label>
-                      <input
+                      <input aria-label="Institution Name"
                         type="text"
                         value={generalState.institutionName}
                         onChange={e => setGeneralState({...generalState, institutionName: e.target.value})}
-                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-ink)]"
                       />
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-medium text-slate-600">Academic Year</label>
                       <select
-                        value={generalState.academicYear}
+                        value={generalState.academicYear} aria-label="Academic year"
                         onChange={e => setGeneralState({...generalState, academicYear: e.target.value})}
-                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)] appearance-none cursor-pointer"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-ink)] appearance-none cursor-pointer"
                       >
                         <option>2024-2025</option>
                         <option>2025-2026</option>
@@ -284,29 +284,29 @@ export function SettingsPage() {
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-medium text-slate-600">Timezone</label>
-                      <input
+                      <input aria-label="Timezone"
                         type="text"
                         value={generalState.timezone}
                         onChange={e => setGeneralState({...generalState, timezone: e.target.value})}
-                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-ink)]"
                       />
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-medium text-slate-600">Contact Email</label>
-                      <input
+                      <input aria-label="Contact Email"
                         type="email"
                         value={generalState.contactEmail}
                         onChange={e => setGeneralState({...generalState, contactEmail: e.target.value})}
-                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-ink)]"
                       />
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-medium text-slate-600">Contact Phone</label>
-                      <input
+                      <input aria-label="Contact Phone"
                         type="tel"
                         value={generalState.contactPhone}
                         onChange={e => setGeneralState({...generalState, contactPhone: e.target.value})}
-                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-ink)]"
                       />
                     </div>
                     {([
@@ -317,21 +317,21 @@ export function SettingsPage() {
                     ] as const).map(([key, label]) => (
                       <div key={key} className="space-y-1">
                         <label className="text-xs font-medium text-slate-600">{label}</label>
-                        <input
+                        <input aria-label={label}
                           type="text"
                           value={generalState[key]}
                           onChange={e => setGeneralState({...generalState, [key]: e.target.value})}
-                          className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
+                          className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-ink)]"
                         />
                       </div>
                     ))}
                     <div className="space-y-1 md:col-span-2">
                       <label className="text-xs font-medium text-slate-600">Address</label>
-                      <input
+                      <input aria-label="Address"
                         type="text"
                         value={generalState.address}
                         onChange={e => setGeneralState({...generalState, address: e.target.value})}
-                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-ink)]"
                       />
                     </div>
                   </div>
@@ -350,11 +350,11 @@ export function SettingsPage() {
                   exit={{ opacity: 0, y: -10 }}
                   className="py-16 flex flex-col items-center justify-center text-center"
                 >
-                  <div className="w-16 h-16 rounded-full bg-[#F6F7F9] border border-dashed border-slate-300 flex items-center justify-center text-slate-400 mb-4">
+                  <div className="w-16 h-16 rounded-full bg-[#F6F7F9] border border-dashed border-slate-300 flex items-center justify-center text-slate-500 mb-4">
                     <Database size={26} />
                   </div>
                   <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Database Management</h2>
-                  <p className="text-[12.5px] text-slate-500 max-w-sm">
+                  <p className="text-[12.5px] text-slate-600 max-w-sm">
                     This module is currently being provisioned for your tenant. Advanced data settings will be available shortly.
                   </p>
                 </motion.div>
@@ -370,12 +370,12 @@ export function SettingsPage() {
                 >
                   <div className="mb-4">
                     <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Academic Session & Promotion</h2>
-                    <p className="text-[12.5px] text-slate-500">Promote students to the next class at the end of the academic year. Student IDs remain permanent.</p>
+                    <p className="text-[12.5px] text-slate-600">Promote students to the next class at the end of the academic year. Student IDs remain permanent.</p>
                   </div>
 
                   {promoResult && (
                     <div className={`px-4 py-3 rounded-xl border flex items-center gap-3 mb-4 ${
-                      promoResult.summary ? 'bg-[var(--fg-orange-soft)] border-orange-200 text-[var(--fg-orange-deep)]' : 'bg-red-50 border-red-100 text-red-700'
+                      promoResult.summary ? 'bg-[var(--fg-soft)] border-slate-200 text-[var(--fg-ink)]' : 'bg-red-50 border-red-100 text-red-700'
                     }`}>
                       {promoResult.summary ? <CheckCheck size={20} /> : <AlertCircle size={20} />}
                       <div>
@@ -392,19 +392,19 @@ export function SettingsPage() {
 
                   {/* Current Session Card */}
                   <div className="flex flex-col md:flex-row gap-3">
-                    <div className="flex-1 p-4 rounded-xl bg-[var(--fg-orange-soft)] border border-orange-200">
-                      <p className="text-[10.5px] font-semibold text-[var(--fg-orange-deep)] uppercase tracking-[0.08em] mb-1.5">Current Academic Year</p>
+                    <div className="flex-1 p-4 rounded-xl bg-[var(--fg-soft)] border border-slate-200">
+                      <p className="text-[10.5px] font-semibold text-[var(--fg-ink)] uppercase tracking-[0.08em] mb-1.5">Current Academic Year</p>
                       <p className="text-[26px] leading-8 font-bold text-[var(--fg-ink)]">{promoPreview?.currentAcademicYear || generalState.academicYear}</p>
-                      <p className="text-xs text-slate-500 mt-1">{promoPreview?.totalStudents || 0} active students</p>
+                      <p className="text-xs text-slate-600 mt-1">{promoPreview?.totalStudents || 0} active students</p>
                     </div>
                     <div className="flex items-center justify-center">
                       <ArrowRight size={22} className="text-slate-300" />
                     </div>
                     <div className="flex-1 p-4 rounded-xl bg-[#F6F7F9] border border-[var(--fg-line)]">
-                      <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.08em] mb-1.5">New Academic Year</p>
+                      <p className="text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.08em] mb-1.5">New Academic Year</p>
                       <input
                         type="text"
-                        value={newAcademicYear}
+                        value={newAcademicYear} aria-label="New academic year"
                         onChange={e => setNewAcademicYear(e.target.value)}
                         className="text-[26px] leading-8 font-bold text-[var(--fg-ink)] bg-transparent outline-none w-full"
                         placeholder="2027-2028"
@@ -415,8 +415,8 @@ export function SettingsPage() {
                   {/* Promotion Preview Table */}
                   {promoLoading ? (
                     <div className="py-16 text-center">
-                      <div className="w-8 h-8 border-[3px] border-[var(--fg-orange)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                      <p className="text-[13px] text-slate-500">Loading student data...</p>
+                      <div className="w-8 h-8 border-[3px] border-[var(--fg-ink)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                      <p className="text-[13px] text-slate-600">Loading student data...</p>
                     </div>
                   ) : promoPreview?.classGroups?.length > 0 ? (
                     <div className="space-y-3">
@@ -440,32 +440,32 @@ export function SettingsPage() {
                         <table className="w-full text-sm">
                           <thead>
                             <tr className="bg-[#F6F7F9] text-left border-b border-[var(--fg-line)]">
-                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Student ID</th>
-                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Name</th>
-                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">From</th>
-                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">To</th>
-                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Action</th>
+                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-600 uppercase tracking-[0.08em]">Student ID</th>
+                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-600 uppercase tracking-[0.08em]">Name</th>
+                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-600 uppercase tracking-[0.08em]">From</th>
+                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-600 uppercase tracking-[0.08em]">To</th>
+                              <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-600 uppercase tracking-[0.08em]">Action</th>
                             </tr>
                           </thead>
                           <tbody>
                             {promoPreview.classGroups.map((g: any) =>
                               g.students.map((s: any) => (
                                 <tr key={s.profileId} className="border-b border-[var(--fg-line)] last:border-b-0 hover:bg-slate-50/50">
-                                  <td className="px-4 py-2.5 font-mono text-xs text-slate-400">#{s.studentId.slice(0, 8)}</td>
+                                  <td className="px-4 py-2.5 font-mono text-xs text-slate-500">#{s.studentId.slice(0, 8)}</td>
                                   <td className="px-4 py-2.5 text-[13px] font-semibold text-[var(--fg-ink)]">{s.name}</td>
                                   <td className="px-4 py-2.5">
                                     <span className="px-2.5 py-0.5 border border-dashed border-slate-300 rounded-full text-xs font-semibold text-slate-600">{g.fromClass}-{g.fromSection}</span>
                                   </td>
                                   <td className="px-4 py-2.5">
                                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                                      g.toClass === 'graduated' ? 'bg-[var(--fg-ink)] text-white' : 'bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]'
+                                      g.toClass === 'graduated' ? 'bg-[var(--fg-ink)] text-white' : 'bg-[var(--fg-soft)] text-[var(--fg-ink)]'
                                     }`}>{g.toClass === 'graduated' ? 'Graduated' : `${g.toClass}-${g.toSection}`}</span>
                                   </td>
                                   <td className="px-4 py-2.5">
                                     <select
-                                      value={promoStatuses[s.profileId] || 'promoted'}
+                                      value={promoStatuses[s.profileId] || 'promoted'} aria-label={`Promotion status for ${s.name}`}
                                       onChange={e => setPromoStatuses({ ...promoStatuses, [s.profileId]: e.target.value })}
-                                      className="h-8 bg-[#F6F7F9] border border-[var(--fg-line)] rounded-lg px-2.5 text-xs outline-none focus:border-[var(--fg-orange)] cursor-pointer"
+                                      className="h-8 bg-[#F6F7F9] border border-[var(--fg-line)] rounded-lg px-2.5 text-xs outline-none focus:border-[var(--fg-ink)] cursor-pointer"
                                     >
                                       <option value="promoted">✅ Promote</option>
                                       <option value="failed">🔁 Retain (Failed)</option>
@@ -490,11 +490,11 @@ export function SettingsPage() {
                             <GraduationCapLucide size={18} /> Execute Promotion
                           </button>
                         ) : (
-                          <div className="flex items-center gap-3 px-4 py-3 bg-[var(--fg-orange-soft)] border border-orange-200 rounded-xl">
-                            <AlertTriangle size={20} className="text-[var(--fg-orange-deep)] shrink-0" />
+                          <div className="flex items-center gap-3 px-4 py-3 bg-[var(--fg-soft)] border border-slate-200 rounded-xl">
+                            <AlertTriangle size={20} className="text-[var(--fg-ink)] shrink-0" />
                             <div>
                               <p className="text-[13px] font-semibold text-[var(--fg-ink)]">Confirm promotion for {promoPreview.totalStudents} students?</p>
-                              <p className="text-xs text-[var(--fg-orange-deep)]">This can be reversed using the rollback feature below.</p>
+                              <p className="text-xs text-[var(--fg-ink)]">This can be reversed using the rollback feature below.</p>
                             </div>
                             <button onClick={executePromotion} disabled={promoLoading}
                               className="h-8 px-3.5 bg-[var(--fg-ink)] text-white rounded-lg text-xs font-semibold hover:bg-slate-800 shrink-0">
@@ -529,7 +529,7 @@ export function SettingsPage() {
                                 {batch.fromAcademicYear} → {batch.toAcademicYear}
                                 {batch.rolledBack && <span className="ml-2 text-xs bg-[var(--fg-ink)] text-white px-2.5 py-0.5 rounded-full font-semibold">Rolled Back</span>}
                               </p>
-                              <p className="text-xs text-slate-500 mt-0.5">
+                              <p className="text-xs text-slate-600 mt-0.5">
                                 {new Date(batch.promotedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · 
                                 {batch.totalStudents} students · 
                                 {batch.promoted} promoted · {batch.failed} retained · {batch.graduated} graduated
@@ -558,13 +558,13 @@ export function SettingsPage() {
                  <motion.div 
                    initial={{ opacity: 0, x: -10 }}
                    animate={{ opacity: 1, x: 0 }}
-                   className="flex items-center gap-2 text-[var(--fg-orange-deep)] text-[13px] font-semibold"
+                   className="flex items-center gap-2 text-[var(--fg-ink)] text-[13px] font-semibold"
                  >
                    <CheckCircle2 size={18} />
                    <span>Settings saved successfully!</span>
                  </motion.div>
                ) : (
-                 <div className="flex items-center gap-2 text-slate-500 text-[12.5px]">
+                 <div className="flex items-center gap-2 text-slate-600 text-[12.5px]">
                    <AlertCircle size={16} />
                    <span>Unsaved changes will be lost.</span>
                  </div>

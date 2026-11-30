@@ -18,7 +18,7 @@ interface ProfileRequest {
   createdAt: string;
 }
 
-export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { theme: DashboardTheme; isDarkMode: boolean; setIsDarkMode: (v: boolean) => void }) {
+export default function SettingsSection({ theme }: { theme: DashboardTheme }) {
   const { session } = useAuth();
   const [language, setLanguage] = useState("English");
   const [saving, setSaving] = useState(false);
@@ -231,7 +231,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       {/* Edit Profile */}
       <div className="premium-card" style={{ padding: "32px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-          <PencilSimple size={18} color="#E8832A" weight="duotone" />
+          <PencilSimple size={18} color="#111318" weight="duotone" />
           <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Edit Profile</p>
         </div>
         <p style={{ color: theme.textMuted, fontSize: 12, marginBottom: 20 }}>
@@ -249,7 +249,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
           ].map((f, i) => (
             <div key={i}>
               <label style={labelStyle}>{f.label}</label>
-              <input
+              <input aria-label={f.label}
                 type={f.type}
                 value={profileData[f.key as keyof typeof profileData]}
                 onChange={(e) => setProfileData({ ...profileData, [f.key]: e.target.value })}
@@ -259,7 +259,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
           ))}
           <div style={{ gridColumn: "span 2" }}>
             <label style={labelStyle}>Current Address</label>
-            <textarea
+            <textarea aria-label="Current Address"
               value={profileData.address}
               onChange={(e) => setProfileData({ ...profileData, address: e.target.value })}
               placeholder="Enter your full address..."
@@ -285,7 +285,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       {(requestHistory.length > 0 || historyLoading) && (
         <div className="premium-card" style={{ padding: "32px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
-            <ClockCounterClockwise size={18} color="#E8832A" weight="duotone" />
+            <ClockCounterClockwise size={18} color="#111318" weight="duotone" />
             <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Approval Request History</p>
           </div>
           {historyLoading ? (
@@ -313,48 +313,17 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
         </div>
       )}
 
-      {/* Preferences */}
-      <div className="premium-card" style={{ padding: "32px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <Sun size={18} color="#E8832A" weight="duotone" />
-          <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Preferences</p>
-        </div>
-        <div style={rowStyle}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {isDarkMode ? <Moon size={18} color="#6C63FF" /> : <Sun size={18} color="#F59E0B" />}
-            <div>
-              <p style={{ fontSize: 14, fontWeight: 600, color: theme.text }}>Dark Mode</p>
-              <p style={{ fontSize: 12, color: theme.textMuted }}>Switch between light and dark theme</p>
-            </div>
-          </div>
-          <Toggle on={isDarkMode} onToggle={() => setIsDarkMode(!isDarkMode)} />
-        </div>
-        <div style={{ ...rowStyle, borderBottom: "none" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Globe size={18} color="#10B981" />
-            <div>
-              <p style={{ fontSize: 14, fontWeight: 600, color: theme.text }}>Language</p>
-              <p style={{ fontSize: 12, color: theme.textMuted }}>Choose your preferred language</p>
-            </div>
-          </div>
-          <select value={language} onChange={(e) => setLanguage(e.target.value)}
-            style={{ padding: "8px 14px", borderRadius: 8, border: `1px solid ${theme.border}`, fontSize: 13, color: theme.text, background: theme.cardBg, outline: "none", cursor: "pointer", fontFamily: "var(--font-inter,'Inter',sans-serif)" }}>
-            {["English", "Tamil", "Hindi"].map(l => <option key={l} value={l}>{l}</option>)}
-          </select>
-        </div>
-      </div>
-
       {/* Change Password */}
       <div className="premium-card" style={{ padding: "32px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Lock size={18} color="#E8832A" weight="duotone" />
+            <Lock size={18} color="#111318" weight="duotone" />
             <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Change Password</p>
           </div>
           <button
             onClick={handleChangePassword}
             disabled={saving || !passwordData.current || !passwordData.new}
-            style={{ padding: "8px 20px", borderRadius: 10, background: (!passwordData.current || !passwordData.new) ? (theme.isDark ? "#333" : "#ddd") : "#E8832A", color: (!passwordData.current || !passwordData.new) ? theme.textMuted : "white", border: "none", cursor: (!passwordData.current || !passwordData.new || saving) ? "not-allowed" : "pointer", fontWeight: 600, fontSize: 13, opacity: saving ? 0.7 : 1, transition: "all 0.3s", fontFamily: "var(--font-dm-sans), Inter, sans-serif", boxShadow: (!passwordData.current || !passwordData.new) ? "none" : "0 2px 10px rgba(232,131,42,0.25)", display: "flex", alignItems: "center", gap: 6 }}
+            style={{ padding: "8px 20px", borderRadius: 10, background: (!passwordData.current || !passwordData.new) ? (theme.isDark ? "#333" : "#ddd") : "#111318", color: (!passwordData.current || !passwordData.new) ? theme.textMuted : "white", border: "none", cursor: (!passwordData.current || !passwordData.new || saving) ? "not-allowed" : "pointer", fontWeight: 600, fontSize: 13, opacity: saving ? 0.7 : 1, transition: "all 0.3s", fontFamily: "var(--font-dm-sans), Inter, sans-serif", boxShadow: (!passwordData.current || !passwordData.new) ? "none" : "0 2px 10px rgba(17,19,24,0.25)", display: "flex", alignItems: "center", gap: 6 }}
           >
             {saving && <SpinnerGap size={14} className="animate-spin" />}
             {saving ? "Changing..." : "Change Password"}
@@ -368,7 +337,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
           ].map((f, i) => (
             <div key={i}>
               <label style={labelStyle}>{f.label}</label>
-              <input
+              <input aria-label={f.label}
                 type="password"
                 value={passwordData[f.key as keyof typeof passwordData]}
                 onChange={(e) => setPasswordData({ ...passwordData, [f.key]: e.target.value })}
@@ -383,7 +352,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
       {/* Add Another Student */}
       <div className="premium-card" style={{ padding: "32px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-          <GraduationCap size={18} color="#E8832A" weight="duotone" />
+          <GraduationCap size={18} color="#111318" weight="duotone" />
           <p style={{ fontFamily: "var(--font-dm-sans), Inter, sans-serif", fontWeight: 700, fontSize: 15, color: theme.text }}>Add Another Student</p>
         </div>
         <p style={{ color: theme.textMuted, fontSize: 13, marginBottom: 20 }}>Link another student profile to switch between them easily.</p>
@@ -394,7 +363,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
             {linkedStudents.map((s) => (
               <div key={s.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.02)" : "#F8FAFC" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "#E8832A", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>
+                  <div style={{ width: 36, height: 36, borderRadius: "50%", background: "#111318", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>
                     {s.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
@@ -416,7 +385,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, alignItems: "end" }}>
           <div>
             <label style={labelStyle}>Student ID</label>
-            <input
+            <input aria-label="Student ID"
               type="text"
               placeholder="SNS-2026-XXXX"
               value={linkData.studentId}
@@ -426,7 +395,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
           </div>
           <div>
             <label style={labelStyle}>Password</label>
-            <input
+            <input aria-label="Password"
               type="password"
               placeholder="••••••••"
               value={linkData.password}
@@ -440,12 +409,12 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
             disabled={linking || !linkData.studentId || !linkData.password}
             style={{
               padding: "12px 24px", borderRadius: 10,
-              background: (!linkData.studentId || !linkData.password) ? (theme.isDark ? "#333" : "#e2e8f0") : "#E8832A",
+              background: (!linkData.studentId || !linkData.password) ? (theme.isDark ? "#333" : "#e2e8f0") : "#111318",
               color: (!linkData.studentId || !linkData.password) ? theme.textMuted : "white",
               border: "none", cursor: (!linkData.studentId || !linkData.password || linking) ? "not-allowed" : "pointer",
               fontWeight: 700, fontSize: 14, opacity: linking ? 0.7 : 1,
               fontFamily: "var(--font-dm-sans), Inter, sans-serif",
-              boxShadow: (!linkData.studentId || !linkData.password) ? "none" : "0 4px 15px rgba(232,131,42,0.2)",
+              boxShadow: (!linkData.studentId || !linkData.password) ? "none" : "0 4px 15px rgba(17,19,24,0.2)",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 8, transition: "all 0.2s",
             }}
           >
@@ -460,7 +429,7 @@ export default function SettingsSection({ theme, isDarkMode, setIsDarkMode }: { 
 
 const Toggle = ({ on, onToggle }: { on: boolean; onToggle: () => void }) => (
   <button onClick={onToggle}
-    style={{ width: 46, height: 26, borderRadius: 13, padding: 3, border: "none", background: on ? "#E8832A" : "#ddd", cursor: "pointer", transition: "background 0.3s", display: "flex", alignItems: "center" }}>
+    style={{ width: 46, height: 26, borderRadius: 13, padding: 3, border: "none", background: on ? "#111318" : "#ddd", cursor: "pointer", transition: "background 0.3s", display: "flex", alignItems: "center" }}>
     <motion.div animate={{ x: on ? 20 : 0 }} transition={{ type: "spring", stiffness: 500, damping: 30 }} style={{ width: 20, height: 20, borderRadius: "50%", background: "white", boxShadow: "0 2px 4px rgba(0,0,0,0.2)" }} />
   </button>
 );

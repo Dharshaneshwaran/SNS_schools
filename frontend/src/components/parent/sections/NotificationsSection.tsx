@@ -21,7 +21,7 @@ function timeAgo(value: string) {
 const TYPE_COLOR: Record<string, string> = {
   message: "#4f46e5",
   alert: "#EF4444",
-  info: "#E8832A",
+  info: "#111318",
 };
 
 export default function NotificationsSection({ theme }: { theme: DashboardTheme }) {
@@ -86,7 +86,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
               padding: "7px 16px", borderRadius: 8, border: "none", cursor: "pointer",
               fontWeight: 700, fontSize: 13, transition: "all 0.2s",
               background: tab === t ? (theme.isDark ? "rgba(255,255,255,0.12)" : "#FFFFFF") : "transparent",
-              color: tab === t ? "#B8621A" : theme.textMuted,
+              color: tab === t ? "#111318" : theme.textMuted,
               boxShadow: tab === t ? "0 1px 2px rgba(16,24,40,0.06)" : "none",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
             }}
@@ -94,7 +94,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
             {t === "personal" ? <Bell size={14} weight="bold" /> : <Megaphone size={14} weight="bold" />}
             {t === "personal" ? "My Alerts" : "Announcements"}
             {t === "personal" && unreadPersonal > 0 && (
-              <span style={{ background: "#E8832A", color: "white", borderRadius: 99, fontSize: 10, fontWeight: 700, padding: "1px 6px" }}>
+              <span style={{ background: "#111318", color: "white", borderRadius: 99, fontSize: 10, fontWeight: 700, padding: "1px 6px" }}>
                 {unreadPersonal}
               </span>
             )}
@@ -104,7 +104,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
 
       {loading ? (
         <div style={{ display: "flex", justifyContent: "center", padding: 48 }}>
-          <SpinnerGap size={36} className="animate-spin" color="#E8832A" />
+          <SpinnerGap size={36} className="animate-spin" color="#111318" />
         </div>
       ) : (
         <AnimatePresence mode="wait">
@@ -131,16 +131,16 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
                       display: "flex",
                       alignItems: "flex-start",
                       gap: 14,
-                      borderLeft: `3px solid ${TYPE_COLOR[n.type] ?? "#E8832A"}`,
+                      borderLeft: `3px solid ${TYPE_COLOR[n.type] ?? "#111318"}`,
                       opacity: n.isRead ? 0.75 : 1,
                     }}
                   >
                     <div style={{
                       width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                      background: `${TYPE_COLOR[n.type] ?? "#E8832A"}15`,
+                      background: `${TYPE_COLOR[n.type] ?? "#111318"}15`,
                       display: "flex", alignItems: "center", justifyContent: "center",
                     }}>
-                      <Bell size={20} weight="duotone" color={TYPE_COLOR[n.type] ?? "#E8832A"} />
+                      <Bell size={20} weight="duotone" color={TYPE_COLOR[n.type] ?? "#111318"} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
@@ -185,8 +185,8 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
                     className="premium-card"
                     style={{ padding: "24px", display: "flex", alignItems: "flex-start", gap: 20 }}
                   >
-                    <div style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(232,131,42,0.08)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <Megaphone size={28} color="#E8832A" weight="duotone" />
+                    <div style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(17,19,24,0.08)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <Megaphone size={28} color="#111318" weight="duotone" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
@@ -201,7 +201,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
                         </span>
                       </div>
                       <p style={{ marginTop: 12, fontSize: 14, lineHeight: 1.7, color: theme.text }}>{a.content}</p>
-                      <span style={{ display: "inline-block", marginTop: 12, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#E8832A", background: "rgba(232,131,42,0.05)", padding: "4px 10px", borderRadius: 6 }}>
+                      <span style={{ display: "inline-block", marginTop: 12, fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#111318", background: "rgba(17,19,24,0.05)", padding: "4px 10px", borderRadius: 6 }}>
                         {a.target}
                       </span>
                     </div>

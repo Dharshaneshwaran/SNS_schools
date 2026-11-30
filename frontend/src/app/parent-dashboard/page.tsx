@@ -50,34 +50,8 @@ export default function ParentDashboard() {
   const [academicTab, setAcademicTab] = useState<AcademicTab | "timetable">("calendar");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [bellCount, setBellCount] = useState(0);
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      const saved = localStorage.getItem('sns-dark-mode');
-      return saved ? JSON.parse(saved) : false;
-    } catch {
-      return false;
-    }
-  });
-
-  // Persist dark mode preference to localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem('sns-dark-mode', JSON.stringify(isDarkMode));
-      // Update document class and attribute for global CSS selectors
-      if (typeof document !== 'undefined') {
-        if (isDarkMode) {
-          document.documentElement.classList.add('dark');
-          document.documentElement.setAttribute('data-theme', 'dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.setAttribute('data-theme', 'light');
-        }
-      }
-    } catch {
-      // Silently fail if localStorage is not available
-    }
-  }, [isDarkMode]);
+  // The parent portal is light only, like the phone app. A half-finished dark theme is worse than none.
+  const isDarkMode = false;
 
   // Primary student derived from session
   const studentProfile = session?.user?.studentProfile;
@@ -143,7 +117,7 @@ export default function ParentDashboard() {
   if (isBootstrapping) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#FF7F50]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900"></div>
       </div>
     );
   }
@@ -154,10 +128,10 @@ export default function ParentDashboard() {
     sidebarBg: isDarkMode ? "#121212" : "#F6F7F8",
     cardBg: isDarkMode ? "#1A1A1A" : "#ffffff",
     text: isDarkMode ? "#FFFFFF" : "#111318",
-    textMuted: isDarkMode ? "#A0A0A0" : "#64748b",
+    textMuted: isDarkMode ? "#A0A0A0" : "#4f5b6e",
     border: isDarkMode ? "rgba(255,255,255,0.08)" : "#E3E6EA",
-    accent: "#E8832A",
-    primary: "#E8832A",
+    accent: "#111318",
+    primary: "#111318",
     success: "#10B981",
     danger: "#EF4444",
   };
@@ -171,7 +145,7 @@ export default function ParentDashboard() {
       case "notifications": return <NotificationsSection theme={theme} />;
       case "academic":      return <AcademicSection student={activeStudent} theme={theme} initialTab={academicTab} onTabChange={setAcademicTab} />;
       case "transport":     return <TransportSection theme={theme} />;
-      case "settings":      return <SettingsSection theme={theme} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} />;
+      case "settings":      return <SettingsSection theme={theme} />;
       case "communication": return <div className="flex-1 min-h-0 min-w-0 overflow-hidden"><ChatPage /></div>;
       default:              return <EventsGallery theme={theme} />;
     }
@@ -264,14 +238,6 @@ export default function ParentDashboard() {
             <span className="truncate font-semibold" style={{ color: theme.text }}>{sectionLabel}</span>
           </nav>
 
-          <button
-            onClick={() => setIsDarkMode(!isDarkMode)}
-            style={iconBtn}
-            title={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-            aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {isDarkMode ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
 
           <button
             onClick={() => setActiveMenu("notifications")}
@@ -283,7 +249,7 @@ export default function ParentDashboard() {
             {bellCount > 0 && (
               <span
                 className="absolute flex items-center justify-center text-white"
-                style={{ top: -5, right: -5, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: "#E8832A", fontSize: 9.5, fontWeight: 700, boxShadow: `0 0 0 2px ${theme.cardBg}` }}
+                style={{ top: -5, right: -5, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: "#111318", fontSize: 9.5, fontWeight: 700, boxShadow: `0 0 0 2px ${theme.cardBg}` }}
               >
                 {bellCount > 99 ? "99+" : bellCount}
               </span>
@@ -298,7 +264,7 @@ export default function ParentDashboard() {
             className="flex items-center justify-center text-white font-bold cursor-pointer"
             style={{ width: 32, height: 32, borderRadius: "50%", background: "#111318", fontSize: 11, flexShrink: 0 }}
           >
-            {activeStudent.avatar || initials}
+            <span aria-hidden="true">{activeStudent.avatar || initials}</span>
           </button>
         </header>
 
@@ -308,7 +274,7 @@ export default function ParentDashboard() {
             <div className="mb-4 shrink-0 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: theme.textMuted }}>
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#E8832A" }} />
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#111318" }} />
                   {eyebrowFor[activeMenu] ?? "Parent Portal"}
                 </p>
                 <h1 className="font-display mt-1 truncate text-[28px] leading-8 font-bold tracking-tight" style={{ color: theme.text }}>

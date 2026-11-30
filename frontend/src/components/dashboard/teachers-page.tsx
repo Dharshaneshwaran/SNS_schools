@@ -27,11 +27,11 @@ export function TeachersPage() {
             <div className="grid grid-cols-1 divide-y divide-[var(--fg-line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {[
                 { label: "Total teachers", value: data.summary.total, dot: "bg-[var(--fg-ink)]" },
-                { label: "Active today", value: data.summary.active, dot: "bg-[var(--fg-orange)]" },
+                { label: "Active today", value: data.summary.active, dot: "bg-[var(--fg-ink)]" },
                 { label: "Workload alerts", value: data.summary.overloaded, dot: "bg-slate-400" },
               ].map((s) => (
                 <div key={s.label} className="px-4 py-3">
-                  <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                  <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">
                     <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
                     {s.label}
                   </p>
@@ -41,7 +41,7 @@ export function TeachersPage() {
             </div>
             <div className="flex h-[3px] w-full bg-slate-200">
               <div
-                className="bg-[var(--fg-orange)]"
+                className="bg-[var(--fg-ink)]"
                 style={{ width: `${data.summary.total ? Math.round((data.summary.active / data.summary.total) * 100) : 0}%` }}
               />
               <div
@@ -70,7 +70,7 @@ export function TeachersPage() {
                 <thead>
                   <tr className="border-b border-[var(--fg-line)]">
                     {["ID", "Name", "Department", "Subjects", "Workload", "Status"].map((c) => (
-                      <th key={c} className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                      <th key={c} className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600">
                         {c}
                       </th>
                     ))}
@@ -79,7 +79,7 @@ export function TeachersPage() {
                 <tbody>
                   {data.teachers.map((teacher) => (
                     <tr key={teacher.id} className="border-b border-[var(--fg-line)] last:border-b-0">
-                      <td className="px-3 py-2.5 text-slate-500">{teacher.id}</td>
+                      <td className="px-3 py-2.5 text-slate-600">{teacher.id}</td>
                       <td className="px-3 py-2.5 font-semibold text-[var(--fg-ink)]">{teacher.name}</td>
                       <td className="px-3 py-2.5 text-slate-600">{teacher.department}</td>
                       <td className="px-3 py-2.5 text-slate-600">{teacher.subjects.join(", ")}</td>

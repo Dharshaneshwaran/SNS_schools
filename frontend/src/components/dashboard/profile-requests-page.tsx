@@ -24,7 +24,7 @@ interface ProfileRequest {
 
 const statusPillCls = (s: string) =>
   s === "approved"
-    ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+    ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
     : s === "rejected"
       ? "bg-[var(--fg-ink)] text-white"
       : "border border-dashed border-slate-300 text-slate-600";
@@ -97,7 +97,7 @@ export function ProfileRequestsPage() {
           }`}
         >
           {toast.type === "success" ? (
-            <CheckCircle size={18} weight="fill" className="text-[var(--fg-orange)]" />
+            <CheckCircle size={18} weight="fill" className="text-[var(--fg-ink)]" />
           ) : (
             <XCircle size={18} weight="fill" className="text-rose-500" />
           )}
@@ -107,10 +107,10 @@ export function ProfileRequestsPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <SpinnerGap size={32} className="animate-spin text-[var(--fg-orange)]" />
+          <SpinnerGap size={32} className="animate-spin text-[var(--fg-ink)]" />
         </div>
       ) : requests.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-12 text-center text-slate-400">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-12 text-center text-slate-500">
           <IdentificationCard size={44} weight="duotone" className="mx-auto mb-2 opacity-40" />
           <p className="text-sm font-semibold text-slate-600">No profile update requests yet.</p>
         </div>
@@ -119,8 +119,8 @@ export function ProfileRequestsPage() {
           {pending.length > 0 && (
             <section>
               <h3 className="mb-3 flex items-center gap-2 border-b border-[var(--fg-line)] pb-2.5 text-[15px] font-bold text-[var(--fg-ink)]">
-                <Clock size={15} weight="bold" className="text-[var(--fg-orange)]" /> Pending
-                <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--fg-orange-deep)]">
+                <Clock size={15} weight="bold" className="text-[var(--fg-ink)]" /> Pending
+                <span className="rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--fg-ink)]">
                   {pending.length}
                 </span>
               </h3>
@@ -136,8 +136,8 @@ export function ProfileRequestsPage() {
                     <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="text-[15px] font-bold text-[var(--fg-ink)]">{req.user.name}</p>
-                        <p className="text-[12.5px] text-slate-500">{req.user.email} · <span className="capitalize">{req.user.role}</span></p>
-                        <p className="mt-0.5 text-[11.5px] text-slate-400">{new Date(req.createdAt).toLocaleString()}</p>
+                        <p className="text-[12.5px] text-slate-600">{req.user.email} · <span className="capitalize">{req.user.role}</span></p>
+                        <p className="mt-0.5 text-[11.5px] text-slate-600">{new Date(req.createdAt).toLocaleString()}</p>
                       </div>
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${statusPillCls(req.status)}`}>
                         {req.status}
@@ -147,7 +147,7 @@ export function ProfileRequestsPage() {
                     <div className="mb-4 grid grid-cols-1 gap-2 md:grid-cols-2">
                       {Object.entries(req.changes).map(([field, value]) => (
                         <div key={field} className="rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 py-2">
-                          <p className="mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">{field}</p>
+                          <p className="mb-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">{field}</p>
                           <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{value}</p>
                         </div>
                       ))}
@@ -155,12 +155,12 @@ export function ProfileRequestsPage() {
 
                     <div className="mb-3">
                       <label className="mb-1 block text-xs font-medium text-slate-600">Admin Note (optional)</label>
-                      <input
+                      <input aria-label="Admin Note (optional)"
                         type="text"
                         placeholder="Add a note for the parent..."
                         value={noteInputs[req.id] || ""}
                         onChange={(e) => setNoteInputs({ ...noteInputs, [req.id]: e.target.value })}
-                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors placeholder:text-slate-400 focus:border-[var(--fg-orange)] focus:bg-white"
+                        className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors placeholder:text-slate-500 focus:border-[var(--fg-ink)] focus:bg-white"
                       />
                     </div>
 
@@ -192,7 +192,7 @@ export function ProfileRequestsPage() {
             <section>
               <h3 className="mb-3 flex items-center gap-2 border-b border-[var(--fg-line)] pb-2.5 text-[15px] font-bold text-[var(--fg-ink)]">
                 Resolved
-                <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-[11.5px] font-semibold text-slate-500">
+                <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-[11.5px] font-semibold text-slate-600">
                   {resolved.length}
                 </span>
               </h3>
@@ -201,8 +201,8 @@ export function ProfileRequestsPage() {
                   <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--fg-line)] bg-white px-4 py-3">
                     <div>
                       <p className="text-[13px] font-semibold text-[var(--fg-ink)]">{req.user.name}</p>
-                      <p className="text-[11.5px] text-slate-500">{formatDate(req.createdAt)}</p>
-                      {req.adminNote && <p className="mt-1 text-[11.5px] italic text-slate-500">Note: {req.adminNote}</p>}
+                      <p className="text-[11.5px] text-slate-600">{formatDate(req.createdAt)}</p>
+                      {req.adminNote && <p className="mt-1 text-[11.5px] italic text-slate-600">Note: {req.adminNote}</p>}
                     </div>
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${statusPillCls(req.status)}`}>
                       {req.status}

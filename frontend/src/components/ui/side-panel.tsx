@@ -144,7 +144,7 @@ export function SidePanel({
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-3">
                   {icon ? (
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
                       {icon}
                     </div>
                   ) : null}
@@ -152,10 +152,10 @@ export function SidePanel({
                     <h2 id={titleId} className="truncate text-[17px] font-bold leading-6 text-[var(--fg-ink)]">
                       {title}
                     </h2>
-                    {subtitle ? <p className="mt-0.5 text-[12.5px] text-slate-500">{subtitle}</p> : null}
+                    {subtitle ? <p className="mt-0.5 text-[12.5px] text-slate-600">{subtitle}</p> : null}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1 text-slate-500">
+                <div className="flex shrink-0 items-center gap-1 text-slate-600">
                   <button
                     type="button"
                     onClick={() => setExpanded((v) => !v)}
@@ -196,7 +196,7 @@ export function SidePanel({
                         className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-[13px] font-semibold transition-colors ${
                           active
                             ? "border-[var(--fg-ink)] text-[var(--fg-ink)]"
-                            : "border-transparent text-slate-400 hover:text-slate-700"
+                            : "border-transparent text-slate-500 hover:text-slate-700"
                         }`}
                       >
                         {tab.icon}
@@ -238,7 +238,7 @@ export function SidePanel({
 /* ── Building blocks ─────────────────────────────────────────── */
 
 export const panelInputCls =
-  "h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-400 outline-none transition-colors focus:border-[var(--fg-ink)] disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400";
+  "h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-500 outline-none transition-colors focus:border-[var(--fg-ink)] disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500";
 
 export const panelTextareaCls = `${panelInputCls} h-auto min-h-[84px] resize-none py-2`;
 
@@ -260,7 +260,7 @@ export function PanelField({
       <label className="mb-1 block text-[12px] font-medium text-slate-600">
         {label}
         {required ? <span className="ml-0.5 text-rose-500">*</span> : null}
-        {hint ? <span className="ml-1 font-normal text-slate-400">{hint}</span> : null}
+        {hint ? <span className="ml-1 font-normal text-slate-500">{hint}</span> : null}
       </label>
       {children}
     </div>
@@ -308,7 +308,7 @@ export function PanelSection({
         {required ? <span className="ml-0.5 text-rose-500">*</span> : null}
       </span>
       {info ? (
-        <span title={info} className="text-slate-400">
+        <span title={info} className="text-slate-500">
           <Info size={13} />
         </span>
       ) : null}
@@ -325,7 +325,7 @@ export function PanelSection({
           className="flex w-full items-center justify-between text-left"
         >
           {heading}
-          {isOpen ? <CaretDown size={14} className="text-slate-400" /> : <CaretRight size={14} className="text-slate-400" />}
+          {isOpen ? <CaretDown size={14} className="text-slate-500" /> : <CaretRight size={14} className="text-slate-500" />}
         </button>
       ) : (
         heading
@@ -355,7 +355,7 @@ export function PanelButton({
     primary: "bg-[var(--fg-ink)] text-white hover:bg-slate-800",
     secondary: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
     danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50",
-    ghost: "text-slate-500 hover:text-slate-900",
+    ghost: "text-slate-600 hover:text-slate-900",
   }[variant];
 
   return (

@@ -7,7 +7,7 @@ export function StatusPill({
 }) {
   const toneClass =
     tone === "success"
-      ? "border border-orange-200 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+      ? "border border-slate-200 bg-[var(--fg-soft)] text-[var(--fg-ink)]"
       : tone === "warning"
         ? "bg-[var(--fg-ink)] text-white"
         : "border border-dashed border-slate-300 text-slate-600";

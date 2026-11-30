@@ -22,7 +22,7 @@ export function InfoListCard({
             <p className="text-[13px] font-semibold text-[var(--fg-ink)]">
               {item.title}
             </p>
-            <p className="mt-1 text-[12.5px] leading-5 text-slate-500">
+            <p className="mt-1 text-[12.5px] leading-5 text-slate-600">
               {item.description}
             </p>
           </div>

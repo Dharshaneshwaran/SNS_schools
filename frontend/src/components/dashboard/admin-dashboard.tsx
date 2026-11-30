@@ -287,7 +287,7 @@ export function ClassicDashboard({ session }: { session: any }) {
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
 
         {/* Quick Actions */}
-        <Panel className={isTeacher ? "lg:col-span-6" : "lg:col-span-4"} title="Quick Actions" aside={<span className="text-[10.5px] text-slate-500">{isTeacher ? "Shortcuts" : "Admin shortcuts"}</span>}>
+        <Panel className={isTeacher ? "lg:col-span-6" : "lg:col-span-4"} title="Quick Actions" aside={<span className="text-[10.5px] text-slate-600">{isTeacher ? "Shortcuts" : "Admin shortcuts"}</span>}>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {quickActions.map((action) => {
               const Icon = action.icon;
@@ -299,9 +299,9 @@ export function ClassicDashboard({ session }: { session: any }) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-bold leading-tight">{action.label}</p>
-                      <p className="truncate text-[10.5px] text-slate-500">{action.desc}</p>
+                      <p className="truncate text-[10.5px] text-slate-600">{action.desc}</p>
                     </div>
-                    <CaretRight size={10} className="shrink-0 text-slate-400" />
+                    <CaretRight size={10} className="shrink-0 text-slate-500" />
                   </div>
                 </Link>
               );
@@ -359,7 +359,7 @@ export function ClassicDashboard({ session }: { session: any }) {
               </div>
             ))}
           </div>
-          <div className="mt-1.5 flex gap-1.5 text-center text-[9px] font-medium text-slate-500">
+          <div className="mt-1.5 flex gap-1.5 text-center text-[9px] font-medium text-slate-600">
             {MONTHS.map((m) => (
               <span key={m} className="flex-1">{m}</span>
             ))}
@@ -381,13 +381,13 @@ export function ClassicDashboard({ session }: { session: any }) {
             >
               <div className="flex flex-col gap-2">
                 {isLoading ? (
-                  <p className="py-4 text-center text-xs text-slate-400">Loading…</p>
+                  <p className="py-4 text-center text-xs text-slate-500">Loading…</p>
                 ) : overview?.recentRegistrations?.length ? (
                   overview.recentRegistrations.map((item: RecentRegistration, i: number) => (
                     <RegistrationItem key={i} name={item.name} type={item.type} date={item.date} />
                   ))
                 ) : (
-                  <p className="py-4 text-center text-xs text-slate-400">No recent registrations.</p>
+                  <p className="py-4 text-center text-xs text-slate-500">No recent registrations.</p>
                 )}
               </div>
               <Link href="/dashboard/users">
@@ -399,7 +399,7 @@ export function ClassicDashboard({ session }: { session: any }) {
           )}
 
           {!isTeacher && (
-            <Panel title="Pending Approvals" aside={<span className="text-[10.5px] text-slate-500">Action needed</span>} tinted>
+            <Panel title="Pending Approvals" aside={<span className="text-[10.5px] text-slate-600">Action needed</span>} tinted>
               <div className="flex flex-col gap-2.5">
                 <PendingItem label="3 Leave Requests" type="Teachers"   href="/dashboard/attendance" />
                 <PendingItem label="5 New Admissions" type="Students"   href="/dashboard/admission" />
@@ -438,7 +438,7 @@ export function ClassicDashboard({ session }: { session: any }) {
             {pulseTab === "Birthdays" && (
               <div className="flex flex-col gap-2">
                 {isLoading ? (
-                  <p className="py-3 text-center text-xs text-slate-400">Loading…</p>
+                  <p className="py-3 text-center text-xs text-slate-500">Loading…</p>
                 ) : birthdays.length > 0 ? (
                   birthdays.map((bday, i) => (
                     <div key={i} className="flex items-center justify-between rounded-lg border border-orange-100 bg-[var(--fg-orange-soft)]/50 px-3 py-2">
@@ -450,14 +450,14 @@ export function ClassicDashboard({ session }: { session: any }) {
                     </div>
                   ))
                 ) : (
-                  <p className="py-3 text-center text-xs text-slate-400">No birthdays today</p>
+                  <p className="py-3 text-center text-xs text-slate-500">No birthdays today</p>
                 )}
               </div>
             )}
             {pulseTab === "Anniversaries" && (
               <div className="flex flex-col gap-2">
                 {isLoading ? (
-                  <p className="py-3 text-center text-xs text-slate-400">Loading…</p>
+                  <p className="py-3 text-center text-xs text-slate-500">Loading…</p>
                 ) : anniversaries.length > 0 ? (
                   anniversaries.map((anniv, i) => (
                     <div key={i} className="flex items-center justify-between rounded-lg border border-rose-100 bg-rose-50 px-3 py-2">
@@ -469,7 +469,7 @@ export function ClassicDashboard({ session }: { session: any }) {
                     </div>
                   ))
                 ) : (
-                  <p className="py-3 text-center text-xs text-slate-400">No anniversaries today</p>
+                  <p className="py-3 text-center text-xs text-slate-500">No anniversaries today</p>
                 )}
               </div>
             )}
@@ -480,12 +480,12 @@ export function ClassicDashboard({ session }: { session: any }) {
         {isTeacher && (
           <Panel className="lg:col-span-6" title="Today's Classes" aside={<Link href="/dashboard/timetable" className="text-[10.5px] font-semibold text-[var(--fg-orange-deep)] hover:underline">Full timetable</Link>}>
             {todaysClasses.length === 0 ? (
-              <p className="py-8 text-center text-[12.5px] text-slate-400">{myPeriods === null ? "Loading…" : "No classes in your timetable today."}</p>
+              <p className="py-8 text-center text-[12.5px] text-slate-500">{myPeriods === null ? "Loading…" : "No classes in your timetable today."}</p>
             ) : (
               <ul className="divide-y divide-[var(--fg-line)]">
                 {todaysClasses.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 py-2.5">
-                    <span className="w-24 shrink-0 text-[11.5px] font-semibold tabular-nums text-slate-500">{p.time || `Period ${p.period}`}</span>
+                    <span className="w-24 shrink-0 text-[11.5px] font-semibold tabular-nums text-slate-600">{p.time || `Period ${p.period}`}</span>
                     <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--fg-ink)]">{p.subject}</span>
                     <span className="rounded-md bg-[var(--fg-orange-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg-orange-deep)]">{p.class}-{p.section}</span>
                   </li>
@@ -496,7 +496,7 @@ export function ClassicDashboard({ session }: { session: any }) {
         )}
 
         {/* System Modules */}
-        <Panel className={isTeacher ? "hidden" : "lg:col-span-4"} title="System Modules" aside={<span className="text-[10.5px] text-slate-500">{modules.length} active</span>}>
+        <Panel className={isTeacher ? "hidden" : "lg:col-span-4"} title="System Modules" aside={<span className="text-[10.5px] text-slate-600">{modules.length} active</span>}>
           <div className="grid grid-cols-3 gap-2">
             {modules.map((mod) => {
               const Icon = mod.icon;
@@ -518,13 +518,13 @@ export function ClassicDashboard({ session }: { session: any }) {
           title={isTeacher ? "My Students" : "Student Roster"}
           aside={
             <label className="flex h-7 items-center gap-1.5 rounded-md bg-slate-100 px-2">
-              <MagnifyingGlass size={12} className="text-slate-400" />
+              <MagnifyingGlass size={12} className="text-slate-500" />
               <input
                 type="text"
                 placeholder="Search roster…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-28 bg-transparent text-[11px] outline-none placeholder:text-slate-400"
+                className="w-28 bg-transparent text-[11px] outline-none placeholder:text-slate-500"
               />
             </label>
           }
@@ -532,7 +532,7 @@ export function ClassicDashboard({ session }: { session: any }) {
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-[var(--fg-line)] text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                <tr className="border-b border-[var(--fg-line)] text-[9.5px] font-semibold uppercase tracking-[0.08em] text-slate-600">
                   <th className="pb-2 pr-2">Student Name</th>
                   <th className="pb-2 pr-2">Email</th>
                   <th className="pb-2 pr-2">Class</th>
@@ -543,11 +543,11 @@ export function ClassicDashboard({ session }: { session: any }) {
               <tbody className="text-[12px]">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-400">Loading records from database…</td>
+                    <td colSpan={5} className="py-8 text-center text-slate-500">Loading records from database…</td>
                   </tr>
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-400">
+                    <td colSpan={5} className="py-8 text-center text-slate-500">
                       {searchQuery ? "No students match your search." : isTeacher ? "No classes are assigned to you in the timetable yet." : 'No students found. Use "Admission" to add one.'}
                     </td>
                   </tr>
@@ -555,20 +555,20 @@ export function ClassicDashboard({ session }: { session: any }) {
                   filteredUsers.map((student, i) => (
                     <tr key={i} className="group border-b border-[var(--fg-line)] last:border-0 transition-colors hover:bg-slate-50">
                       <td className="py-2.5 pr-2 font-bold">{student.name}</td>
-                      <td className="py-2.5 pr-2 text-slate-500">{student.email}</td>
+                      <td className="py-2.5 pr-2 text-slate-600">{student.email}</td>
                       <td className="py-2.5 pr-2 text-slate-600">{classLabel(student)}</td>
                       <td className="py-2.5 pr-2">
                         <span
                           className={`rounded-md px-2 py-0.5 text-[10.5px] font-semibold ${
                             student.status?.toLowerCase() === "active"
                               ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange)]"
-                              : "bg-slate-100 text-slate-500"
+                              : "bg-slate-100 text-slate-600"
                           }`}
                         >
                           {student.status}
                         </span>
                       </td>
-                      <td className="py-2.5 text-right text-slate-400 transition-colors group-hover:text-[var(--fg-orange)]">
+                      <td className="py-2.5 text-right text-slate-500 transition-colors group-hover:text-[var(--fg-orange)]">
                         <DotsThree size={18} weight="bold" className="inline-block" />
                       </td>
                     </tr>
@@ -611,7 +611,7 @@ function Panel({
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="whitespace-nowrap text-[13.5px] font-bold leading-tight">{title}</h3>
-          {sub && <p className="mt-0.5 text-[10.5px] text-slate-500">{sub}</p>}
+          {sub && <p className="mt-0.5 text-[10.5px] text-slate-600">{sub}</p>}
         </div>
         {aside && <div className="shrink-0">{aside}</div>}
       </div>
@@ -631,10 +631,10 @@ function RegistrationItem({ name, type, date }: { name: string; type: string; da
         </div>
         <div className="min-w-0">
           <p className="truncate text-[12px] font-bold leading-tight">{name}</p>
-          <p className="text-[10.5px] text-slate-500">{type}</p>
+          <p className="text-[10.5px] text-slate-600">{type}</p>
         </div>
       </div>
-      <span className="shrink-0 text-right text-[10px] text-slate-500">{date}</span>
+      <span className="shrink-0 text-right text-[10px] text-slate-600">{date}</span>
     </div>
   );
 }
@@ -645,7 +645,7 @@ function PendingItem({ label, type, href }: { label: string; type: string; href:
       <div className="flex items-center justify-between">
         <div>
           <p className="text-[12.5px] font-bold leading-tight">{label}</p>
-          <p className="text-[10.5px] text-slate-500">{type}</p>
+          <p className="text-[10.5px] text-slate-600">{type}</p>
         </div>
         <span className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--fg-orange)]">Review</span>
       </div>

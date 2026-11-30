@@ -70,14 +70,14 @@ export function DailySummaryPanel() {
     }
   };
 
-  const th = "px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500";
+  const th = "px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Daily Summary Report</h3>
-          <p className="mt-0.5 text-[11.5px] text-slate-500">
+          <p className="mt-0.5 text-[11.5px] text-slate-600">
             Class-by-class attendance for the day, in the school&apos;s report format.
           </p>
         </div>
@@ -124,7 +124,7 @@ export function DailySummaryPanel() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-10 text-center text-slate-500">Loading...</td>
+                <td colSpan={8} className="px-4 py-10 text-center text-slate-600">Loading...</td>
               </tr>
             ) : (
               summary?.rows.map((r) => (
@@ -133,7 +133,7 @@ export function DailySummaryPanel() {
                   <td className="px-3 py-2 text-center">{r.present}</td>
                   <td className="px-3 py-2 text-center">{r.absent}</td>
                   <td className="px-3 py-2 text-slate-600">
-                    {r.marked ? r.absentees.join(", ") : <span className="text-slate-400">Attendance Not Marked</span>}
+                    {r.marked ? r.absentees.join(", ") : <span className="text-slate-500">Attendance Not Marked</span>}
                   </td>
                   <td className="px-3 py-2 text-center">{r.leave}</td>
                   <td className="px-3 py-2 text-center">{r.holiday}</td>

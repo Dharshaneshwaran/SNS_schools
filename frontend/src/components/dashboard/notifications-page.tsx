@@ -121,7 +121,7 @@ export function NotificationsPage() {
   };
 
   const fieldCls =
-    "w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-orange)] placeholder:text-slate-400";
+    "w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-ink)] placeholder:text-slate-500";
   const stepTitleCls = "mb-4 text-[15px] font-bold text-[var(--fg-ink)]";
   const labelCls = "mb-1 block text-xs font-medium text-slate-600";
 
@@ -137,7 +137,7 @@ export function NotificationsPage() {
         <div className="flex flex-col items-center justify-between rounded-xl border border-[var(--fg-line)] bg-white px-4 py-3 md:flex-row">
            <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-[var(--fg-ink)]">
-                 <Bell size={16} weight="duotone" className="text-[var(--fg-orange)]" />
+                 <Bell size={16} weight="duotone" className="text-[var(--fg-ink)]" />
                  <p className="text-xs font-semibold">{history.length} Broadcasts</p>
               </div>
            </div>
@@ -158,7 +158,7 @@ export function NotificationsPage() {
                     <div 
                       key={s}
                       className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold z-10 transition-colors ${
-                        step >= s ? "bg-[var(--fg-ink)] text-white" : "bg-white border border-dashed border-slate-300 text-slate-400"
+                        step >= s ? "bg-[var(--fg-ink)] text-white" : "bg-white border border-dashed border-slate-300 text-slate-500"
                       }`}
                     >
                       {step > s ? <Check size={14} weight="bold" /> : s}
@@ -176,31 +176,31 @@ export function NotificationsPage() {
                       <button 
                         onClick={() => { setAudience("both"); setStep(2); }}
                         className={`p-4 rounded-xl border transition-colors text-left group ${
-                          audience === "both" ? 'border-orange-200 bg-[var(--fg-orange-soft)]' : 'border-[var(--fg-line)] bg-white hover:bg-slate-50'
+                          audience === "both" ? 'border-slate-200 bg-[var(--fg-soft)]' : 'border-[var(--fg-line)] bg-white hover:bg-slate-50'
                         }`}
                       >
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${
-                          audience === "both" ? 'bg-[var(--fg-ink)] text-white' : 'bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]'
+                          audience === "both" ? 'bg-[var(--fg-ink)] text-white' : 'bg-[var(--fg-soft)] text-[var(--fg-ink)]'
                         }`}>
                           <Bell size={16} weight="duotone" />
                         </div>
                         <h4 className="text-[13px] font-semibold text-[var(--fg-ink)] mb-0.5">General Alert</h4>
-                        <p className="text-[11.5px] text-slate-500 leading-tight">Broadcast to everyone.</p>
+                        <p className="text-[11.5px] text-slate-600 leading-tight">Broadcast to everyone.</p>
                       </button>
 
                       <button 
                         onClick={() => { setAudience("parents"); setStep(2); }}
                         className={`p-4 rounded-xl border transition-colors text-left group ${
-                          audience === "parents" ? 'border-orange-200 bg-[var(--fg-orange-soft)]' : 'border-[var(--fg-line)] bg-white hover:bg-slate-50'
+                          audience === "parents" ? 'border-slate-200 bg-[var(--fg-soft)]' : 'border-[var(--fg-line)] bg-white hover:bg-slate-50'
                         }`}
                       >
                         <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-3 ${
-                          audience === "parents" ? 'bg-[var(--fg-ink)] text-white' : 'bg-[#F6F7F9] text-slate-500'
+                          audience === "parents" ? 'bg-[var(--fg-ink)] text-white' : 'bg-[#F6F7F9] text-slate-600'
                         }`}>
                           <Users size={16} weight="duotone" />
                         </div>
                         <h4 className="text-[13px] font-semibold text-[var(--fg-ink)] mb-0.5">Class-wise</h4>
-                        <p className="text-[11.5px] text-slate-500 leading-tight">Target specific grades.</p>
+                        <p className="text-[11.5px] text-slate-600 leading-tight">Target specific grades.</p>
                       </button>
                     </div>
                   </motion.div>
@@ -212,7 +212,7 @@ export function NotificationsPage() {
                     <div className="space-y-3">
                        <div>
                          <label className={labelCls}>Message Headline</label>
-                         <input 
+                         <input aria-label="Message Headline" 
                            type="text"
                            value={title}
                            onChange={(e) => setTitle(e.target.value)}
@@ -222,7 +222,7 @@ export function NotificationsPage() {
                        </div>
                        <div>
                           <label className={labelCls}>Content</label>
-                          <textarea 
+                          <textarea aria-label="Content" 
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             placeholder="What would you like to say to the community?"
@@ -265,7 +265,7 @@ export function NotificationsPage() {
                                    }}
                                    className={`h-8 px-3 rounded-lg text-xs font-medium border transition-colors ${
                                      isSelected 
-                                       ? 'border-orange-200 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] font-semibold' 
+                                       ? 'border-slate-200 bg-[var(--fg-soft)] text-[var(--fg-ink)] font-semibold' 
                                        : 'border-dashed border-slate-300 text-slate-600 hover:bg-slate-50'
                                    }`}
                                  >
@@ -273,7 +273,7 @@ export function NotificationsPage() {
                                  </button>
                                );
                              }) : (
-                               <p className="col-span-full text-center py-4 text-xs text-slate-400">No classes found in database</p>
+                               <p className="col-span-full text-center py-4 text-xs text-slate-500">No classes found in database</p>
                              )}
                            </div>
                          </div>
@@ -282,11 +282,11 @@ export function NotificationsPage() {
                        {audience === "notice" && (
                          <div>
                            <label className={labelCls}>Attach Media (Images/Videos)</label>
-                           <div className="w-full p-6 border border-dashed border-slate-300 rounded-xl bg-[#F6F7F9] flex flex-col items-center justify-center gap-2 group hover:border-[var(--fg-orange)] transition-colors cursor-pointer">
-                             <div className="w-9 h-9 rounded-full bg-white border border-[var(--fg-line)] flex items-center justify-center text-slate-400 group-hover:text-[var(--fg-orange)] transition-colors">
+                           <div className="w-full p-6 border border-dashed border-slate-300 rounded-xl bg-[#F6F7F9] flex flex-col items-center justify-center gap-2 group hover:border-[var(--fg-ink)] transition-colors cursor-pointer">
+                             <div className="w-9 h-9 rounded-full bg-white border border-[var(--fg-line)] flex items-center justify-center text-slate-500 group-hover:text-[var(--fg-ink)] transition-colors">
                                <Plus size={18} weight="bold" />
                              </div>
-                             <p className="text-xs text-slate-500">Click to upload or drag & drop</p>
+                             <p className="text-xs text-slate-600">Click to upload or drag & drop</p>
                            </div>
                          </div>
                        )}
@@ -300,20 +300,20 @@ export function NotificationsPage() {
                     <div className="bg-[#F6F7F9] rounded-xl p-5 border border-[var(--fg-line)]">
                        <div className="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-[var(--fg-line)]">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-white border border-[var(--fg-line)] flex items-center justify-center text-[var(--fg-orange)]"><Megaphone size={20} weight="duotone" /></div>
+                            <div className="w-10 h-10 rounded-full bg-white border border-[var(--fg-line)] flex items-center justify-center text-[var(--fg-ink)]"><Megaphone size={20} weight="duotone" /></div>
                             <div>
-                               <p className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.08em]">Broadcast Preview</p>
+                               <p className="text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.08em]">Broadcast Preview</p>
                                <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">{title || "Untitled Message"}</h4>
                             </div>
                           </div>
-                          <div className="px-2.5 py-0.5 bg-[var(--fg-orange-soft)] rounded-full text-xs font-semibold text-[var(--fg-orange-deep)] border border-orange-200">
+                          <div className="px-2.5 py-0.5 bg-[var(--fg-soft)] rounded-full text-xs font-semibold text-[var(--fg-ink)] border border-slate-200">
                             To: {audience} {targetClasses.length > 0 && `(${targetClasses.length === dbClasses.length ? 'All Classes' : targetClasses.join(", ")})`}
                           </div>
                        </div>
                        <p className="text-slate-600 leading-relaxed text-[13px]">&quot;{message || "No content provided..."}&quot;</p>
                        
                        <div className="mt-6 flex items-center gap-2.5 p-3 bg-white rounded-lg border border-dashed border-slate-300">
-                          <CheckCircle size={16} className="text-[var(--fg-orange)]" />
+                          <CheckCircle size={16} className="text-[var(--fg-ink)]" />
                           <p className="text-xs font-medium text-slate-600">Ready for immediate delivery via Push Notification & Web Hub.</p>
                        </div>
                     </div>
@@ -322,11 +322,11 @@ export function NotificationsPage() {
 
                 {step === 4 && (
                   <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center text-center py-8">
-                    <div className="w-14 h-14 rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] border border-orange-200 flex items-center justify-center mb-4">
+                    <div className="w-14 h-14 rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)] border border-slate-200 flex items-center justify-center mb-4">
                        <PaperPlaneTilt size={26} weight="fill" />
                     </div>
                     <h3 className="text-[22px] font-bold text-[var(--fg-ink)] mb-2">Broadcast Launched!</h3>
-                    <p className="text-[12.5px] text-slate-500 max-w-sm mb-6 leading-relaxed">Your message has been delivered to all registered devices in the {audience} {targetClasses.length > 0 && `(${targetClasses.length === dbClasses.length ? 'All Classes' : targetClasses.length + ' Classes'})`} group.</p>
+                    <p className="text-[12.5px] text-slate-600 max-w-sm mb-6 leading-relaxed">Your message has been delivered to all registered devices in the {audience} {targetClasses.length > 0 && `(${targetClasses.length === dbClasses.length ? 'All Classes' : targetClasses.length + ' Classes'})`} group.</p>
                     <button 
                       onClick={() => { setStep(1); setTitle(""); setMessage(""); setAudience(""); setTargetClasses([]); }}
                       className="h-9 px-5 bg-[var(--fg-ink)] text-white rounded-lg text-[13px] font-semibold hover:bg-slate-800 transition-colors"
@@ -362,11 +362,11 @@ export function NotificationsPage() {
             </div>
             ) : (
               <div className="bg-white border border-[var(--fg-line)] rounded-2xl p-8 text-center">
-                <Megaphone size={28} className="mx-auto text-[var(--fg-orange)]" weight="duotone" />
+                <Megaphone size={28} className="mx-auto text-[var(--fg-ink)]" weight="duotone" />
                 <h3 className="mt-3 text-[15px] font-bold text-[var(--fg-ink)]">
                   Broadcasts are sent by the office
                 </h3>
-                <p className="mt-1.5 text-[12.5px] text-slate-500 max-w-md mx-auto">
+                <p className="mt-1.5 text-[12.5px] text-slate-600 max-w-md mx-auto">
                   Only admins and leaders can push notifications to the school community.
                   Every broadcast still appears in the history on the right.
                 </p>
@@ -378,7 +378,7 @@ export function NotificationsPage() {
           <div className="lg:col-span-4">
             <div className="bg-white border border-[var(--fg-line)] rounded-2xl p-5">
               <div className="flex items-center gap-2.5 mb-4">
-                <div className="w-8 h-8 rounded-lg bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-[var(--fg-soft)] text-[var(--fg-ink)] flex items-center justify-center">
                    <Clock size={16} weight="duotone" />
                 </div>
                 <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Recent History</h3>
@@ -386,21 +386,21 @@ export function NotificationsPage() {
 
               <div className="space-y-2">
                 {history.length > 0 ? history.map((item) => (
-                  <div key={item.id} className="px-3.5 py-3 rounded-xl bg-[#F6F7F9] border border-[var(--fg-line)] hover:border-orange-200 transition-colors group">
+                  <div key={item.id} className="px-3.5 py-3 rounded-xl bg-[#F6F7F9] border border-[var(--fg-line)] hover:border-slate-200 transition-colors group">
                     <div className="flex items-center justify-between mb-1.5">
-                       <span className="text-[10.5px] font-semibold text-[var(--fg-orange-deep)] uppercase tracking-[0.08em]">
+                       <span className="text-[10.5px] font-semibold text-[var(--fg-ink)] uppercase tracking-[0.08em]">
                          TO: {item.audience}
                        </span>
-                       <span className="text-[11px] text-slate-400">
+                       <span className="text-[11px] text-slate-600">
                          {new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                        </span>
                     </div>
                     <h4 className="text-[13px] font-semibold text-[var(--fg-ink)] mb-0.5 truncate">{item.title}</h4>
-                    <p className="text-[11.5px] text-slate-500 line-clamp-1 leading-relaxed">{item.message}</p>
+                    <p className="text-[11.5px] text-slate-600 line-clamp-1 leading-relaxed">{item.message}</p>
                   </div>
                 )) : (
                   <div className="py-6 text-center">
-                    <p className="text-xs text-slate-400">No Recent History</p>
+                    <p className="text-xs text-slate-500">No Recent History</p>
                   </div>
                 )}
               </div>

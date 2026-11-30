@@ -135,11 +135,11 @@ export function SubstitutionsPage() {
   );
 
   const fieldCls =
-    "w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-9 pr-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-400 outline-none transition-colors focus:border-[var(--fg-orange)] focus:bg-white";
-  const labelCls = "flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.1em]";
+    "w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] pl-9 pr-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-500 outline-none transition-colors focus:border-[var(--fg-ink)] focus:bg-white";
+  const labelCls = "flex items-center gap-1.5 text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.1em]";
 
   const statCells = [
-    { label: "Pending Requests", value: summary.pendingApproval, dot: "bg-[var(--fg-orange)]", warm: true, tag: undefined as string | undefined },
+    { label: "Pending Requests", value: summary.pendingApproval, dot: "bg-[var(--fg-ink)]", warm: true, tag: undefined as string | undefined },
     { label: "Emergency Replacements", value: summary.emergencyReplacements, dot: "bg-[var(--fg-ink)]", warm: false, tag: undefined as string | undefined },
     { label: "Auto Assignments", value: summary.autoAssigned, dot: "bg-slate-400", warm: false, tag: undefined as string | undefined },
   ];
@@ -161,15 +161,15 @@ export function SubstitutionsPage() {
           {statCells.map((stat) => (
             <div key={stat.label} className="px-4 py-3">
               <div className="flex items-start justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">
                   <span className={`h-1.5 w-1.5 rounded-full ${stat.dot}`} />
                   {stat.label}
                 </p>
                 {stat.tag ? (<span
                   className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                     stat.warm
-                      ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
-                      : "border border-dashed border-slate-300 text-slate-500"
+                      ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
+                      : "border border-dashed border-slate-300 text-slate-600"
                   }`}
                 >
                   {stat.tag}
@@ -180,7 +180,7 @@ export function SubstitutionsPage() {
           ))}
         </div>
         <div className="flex h-[3px] w-full bg-slate-200">
-          <div className="bg-[var(--fg-orange)]" style={{ width: `${statPct(summary.pendingApproval)}%` }} />
+          <div className="bg-[var(--fg-ink)]" style={{ width: `${statPct(summary.pendingApproval)}%` }} />
           <div className="bg-[var(--fg-ink)]" style={{ width: `${statPct(summary.emergencyReplacements)}%` }} />
           <div className="bg-slate-400" style={{ width: `${statPct(summary.autoAssigned)}%` }} />
         </div>
@@ -194,12 +194,12 @@ export function SubstitutionsPage() {
               <div className="p-5">
                 <div className="flex items-center justify-between border-b border-[var(--fg-line)] pb-2.5 mb-4">
                   <h3 className="text-[15px] font-bold text-[var(--fg-ink)] flex items-center gap-1.5">
-                    <Selection size={16} className="text-[var(--fg-orange)]" weight="fill" />
+                    <Selection size={16} className="text-[var(--fg-ink)]" weight="fill" />
                     New Assignment Wizard
                   </h3>
                   <div className="flex items-center gap-1">
                     {[1, 2, 3].map((s) => (
-                      <div key={s} className={`h-[3px] w-8 rounded-full transition-all duration-500 ${step >= s ? "bg-[var(--fg-orange)]" : "bg-slate-200"}`} />
+                      <div key={s} className={`h-[3px] w-8 rounded-full transition-all duration-500 ${step >= s ? "bg-[var(--fg-ink)]" : "bg-slate-200"}`} />
                     ))}
                   </div>
                 </div>
@@ -219,9 +219,9 @@ export function SubstitutionsPage() {
                             <div className="space-y-1.5">
                               <label className={labelCls}>Assignment Date</label>
                               <div className="relative">
-                                <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                                 <input 
-                                  type="date" 
+                                  type="date" aria-label="Date" 
                                   value={selectedDate}
                                   onChange={(e) => setSelectedDate(e.target.value)}
                                   className={fieldCls}
@@ -231,7 +231,7 @@ export function SubstitutionsPage() {
                             <div className="space-y-1.5">
                               <label className={labelCls}>Search Teacher</label>
                               <div className="relative">
-                                <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                                 <input 
                                   type="text" 
                                   placeholder="Search by name or dept..." 
@@ -249,15 +249,15 @@ export function SubstitutionsPage() {
                                 key={t.id}
                                 onClick={() => { setSelectedTeacher(t); setStep(2); }}
                                 className={`p-3 rounded-xl border text-left transition-colors flex items-center gap-3 ${
-                                  selectedTeacher?.id === t.id ? "border-orange-200 bg-[var(--fg-orange-soft)]/50" : "border-[var(--fg-line)] bg-white hover:bg-slate-50"
+                                  selectedTeacher?.id === t.id ? "border-slate-200 bg-[var(--fg-soft)]/50" : "border-[var(--fg-line)] bg-white hover:bg-slate-50"
                                 }`}
                               >
-                                <div className="w-8 h-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-400">
+                                <div className="w-8 h-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-500">
                                   <UserCircle size={20} weight="duotone" />
                                 </div>
                                 <div className="min-w-0">
                                   <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{t.name}</div>
-                                  <div className="text-[11px] text-slate-500">{t.department} • {t.teacherProfile?.specialization || 'General'}</div>
+                                  <div className="text-[11px] text-slate-600">{t.department} • {t.teacherProfile?.specialization || 'General'}</div>
                                 </div>
                               </button>
                             ))}
@@ -267,15 +267,15 @@ export function SubstitutionsPage() {
 
                       {step === 2 && (
                         <div className="space-y-4">
-                          <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--fg-orange-soft)]/50 border border-orange-200">
-                            <div className="w-9 h-9 rounded-lg bg-[var(--fg-orange)] text-white flex items-center justify-center">
+                          <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--fg-soft)]/50 border border-slate-200">
+                            <div className="w-9 h-9 rounded-lg bg-[var(--fg-ink)] text-white flex items-center justify-center">
                               <UserFocus size={20} weight="fill" />
                             </div>
                             <div>
-                              <div className="text-[10.5px] font-semibold text-slate-500 uppercase tracking-[0.1em]">Absent Teacher</div>
+                              <div className="text-[10.5px] font-semibold text-slate-600 uppercase tracking-[0.1em]">Absent Teacher</div>
                               <div className="text-[15px] font-bold text-[var(--fg-ink)]">{selectedTeacher?.name}</div>
                             </div>
-                            <button onClick={() => setStep(1)} className="ml-auto p-1.5 text-slate-500 hover:text-slate-900 transition-colors">
+                            <button onClick={() => setStep(1)} className="ml-auto p-1.5 text-slate-600 hover:text-slate-900 transition-colors">
                               <Faders size={16} />
                             </button>
                           </div>
@@ -329,10 +329,10 @@ export function SubstitutionsPage() {
                         <div className="space-y-4">
                           <div className="flex items-center justify-between">
                              <div className="flex items-center gap-1.5">
-                               <Sparkle size={14} weight="fill" className="text-[var(--fg-orange)]" />
+                               <Sparkle size={14} weight="fill" className="text-[var(--fg-ink)]" />
                                <span className={labelCls}>Available Substitutes</span>
                              </div>
-                             <button onClick={() => setStep(2)} className="text-xs font-semibold text-[var(--fg-orange-deep)] hover:underline">Back to Periods</button>
+                             <button onClick={() => setStep(2)} className="text-xs font-semibold text-[var(--fg-ink)] hover:underline">Back to Periods</button>
                           </div>
 
                           <div className="space-y-2">
@@ -351,20 +351,20 @@ export function SubstitutionsPage() {
                                   className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white border border-[var(--fg-line)] transition-colors hover:bg-slate-50"
                                 >
                                   <div className="flex items-center gap-3 min-w-0">
-                                    <div className="w-8 h-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-400">
+                                    <div className="w-8 h-8 shrink-0 rounded-full bg-[#F6F7F9] flex items-center justify-center text-slate-500">
                                       <UserCircle size={20} weight="duotone" />
                                     </div>
                                     <div className="min-w-0">
                                       <div className="text-[13px] font-semibold text-[var(--fg-ink)] flex items-center gap-2">
                                         {sub.name}
                                         {sub.score > 0 && (
-                                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-ink)]">
                                             <CheckCircle size={11} weight="fill" />
                                             Best Match
                                           </span>
                                         )}
                                       </div>
-                                      <div className="text-[11px] text-slate-500">{sub.dept} • {sub.specialization || 'General'}</div>
+                                      <div className="text-[11px] text-slate-600">{sub.dept} • {sub.specialization || 'General'}</div>
                                     </div>
                                   </div>
                                   <button
@@ -387,11 +387,11 @@ export function SubstitutionsPage() {
                       animate={{ opacity: 1, scale: 1 }}
                       className="py-8 text-center"
                     >
-                      <div className="w-14 h-14 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] rounded-full flex items-center justify-center mx-auto mb-4">
+                      <div className="w-14 h-14 bg-[var(--fg-soft)] text-[var(--fg-ink)] rounded-full flex items-center justify-center mx-auto mb-4">
                         <CheckCircle size={32} weight="fill" />
                       </div>
                       <h4 className="text-[15px] font-bold text-[var(--fg-ink)] mb-1">Assignment Complete!</h4>
-                      <p className="text-[12.5px] text-slate-500 max-w-xs mx-auto mb-5">
+                      <p className="text-[12.5px] text-slate-600 max-w-xs mx-auto mb-5">
                         The substitution for {selectedTeacher?.name} has been successfully recorded and the substitute has been notified.
                       </p>
                       <button
@@ -410,7 +410,7 @@ export function SubstitutionsPage() {
                 <div className="px-5 py-3 border-t border-[var(--fg-line)] flex items-center justify-between">
                    <div className="flex flex-wrap items-center gap-2">
                       {selectedTeacher && (
-                        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--fg-orange-soft)] text-xs font-semibold text-[var(--fg-orange-deep)]">
+                        <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--fg-soft)] text-xs font-semibold text-[var(--fg-ink)]">
                           <UserFocus size={12} />
                           {selectedTeacher.name}
                         </div>
@@ -439,32 +439,32 @@ export function SubstitutionsPage() {
         <div className="lg:col-span-4 space-y-4">
            <div className="bg-white rounded-2xl border border-[var(--fg-line)] p-4">
               <h3 className="text-[15px] font-bold text-[var(--fg-ink)] border-b border-[var(--fg-line)] pb-2.5 mb-3 flex items-center gap-1.5">
-                 <ArrowsLeftRight size={16} className="text-[var(--fg-orange)]" weight="duotone" />
+                 <ArrowsLeftRight size={16} className="text-[var(--fg-ink)]" weight="duotone" />
                  Recent Assignments
               </h3>
               <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1 custom-scrollbar">
                 {history.length === 0 ? (
                   <div className="text-center py-10">
                     <Clock size={24} className="mx-auto text-slate-300 mb-2" />
-                    <p className="text-xs text-slate-500">No recent history</p>
+                    <p className="text-xs text-slate-600">No recent history</p>
                   </div>
                 ) : (
                   history.map((log) => (
                     <div key={log.id} className="p-3 rounded-xl border border-[var(--fg-line)] bg-white">
                        <div className="flex justify-between items-start mb-2">
-                          <div className="text-[11px] text-slate-500">{log.date}</div>
+                          <div className="text-[11px] text-slate-600">{log.date}</div>
                           <div className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                            log.status === 'completed' ? 'bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]' : 'border border-dashed border-slate-300 text-slate-600'
+                            log.status === 'completed' ? 'bg-[var(--fg-soft)] text-[var(--fg-ink)]' : 'border border-dashed border-slate-300 text-slate-600'
                           }`}>
                             {log.status}
                           </div>
                        </div>
                        <div className="flex items-center gap-2 mb-1.5">
                           <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{log.absentTeacher}</div>
-                          <ArrowRight size={12} className="text-slate-400" />
+                          <ArrowRight size={12} className="text-slate-500" />
                           <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{log.suggestedTeacher}</div>
                        </div>
-                       <div className="text-[11.5px] text-slate-500 flex items-center gap-1.5">
+                       <div className="text-[11.5px] text-slate-600 flex items-center gap-1.5">
                           <Clock size={12} />
                           Period {log.period} • {log.mode}
                        </div>

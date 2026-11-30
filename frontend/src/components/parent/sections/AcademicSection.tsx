@@ -423,12 +423,12 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                         style={{
                           display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
                           padding: isMobile ? "9px 13px" : "11px 16px",
-                          background: theme.isDark ? "rgba(232,131,42,0.10)" : "rgba(232,131,42,0.07)",
+                          background: theme.isDark ? "rgba(17,19,24,0.10)" : "rgba(17,19,24,0.07)",
                           borderBottom: `1px solid ${theme.border}`,
                         }}
                       >
                         <span style={{ fontSize: isMobile ? 14 : 15, fontWeight: 700, color: theme.text, letterSpacing: "-0.01em" }}>{row.day}</span>
-                        <span style={{ fontSize: 9.5, fontWeight: 700, color: "#E8832A", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                        <span style={{ fontSize: 9.5, fontWeight: 700, color: "#111318", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                           {row.periods.filter((p) => p && p !== "LUNCH" && p !== "-").length} Periods
                         </span>
                       </div>
@@ -462,7 +462,7 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                                 <span
                                   style={{
                                     fontSize: 13, fontWeight: 700,
-                                    color: isEmpty ? theme.textMuted : (isSpecial ? (theme.isDark ? "#94a3b8" : "#475569") : theme.text),
+                                    color: isEmpty ? theme.textMuted : (isSpecial ? (theme.isDark ? "#5b6779" : "#475569") : theme.text),
                                     letterSpacing: isSpecial ? "0.1em" : "normal",
                                     opacity: isEmpty ? 0.45 : 1,
                                     overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%",
@@ -503,7 +503,7 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                                 textAlign: "center", 
                                 fontSize: 13, 
                                 fontWeight: isLunch || isSpecial ? 800 : 700,
-                                color: isEmpty ? theme.textMuted : (isLunch ? theme.textMuted : (isSpecial ? (theme.isDark ? "#94a3b8" : "#475569") : theme.text)),
+                                color: isEmpty ? theme.textMuted : (isLunch ? theme.textMuted : (isSpecial ? (theme.isDark ? "#5b6779" : "#475569") : theme.text)),
                                 background: isLunch ? (theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC") : "transparent",
                                 letterSpacing: isSpecial ? "0.15em" : "normal",
                                 opacity: isLunch ? 0.75 : (isEmpty ? 0.45 : 1)
@@ -537,7 +537,7 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                       <p style={{ fontSize: isMobile ? 11 : 13, fontWeight: 700, color: theme.primary, textTransform: "uppercase", letterSpacing: "0.1em" }}>{displayResults.term}</p>
                     </div>
                   </div>
-                  <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} style={{ padding: isMobile ? "11px 16px" : "12px 20px", borderRadius: 12, background: theme.primary, color: "white", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, fontWeight: 700, fontSize: isMobile ? 13 : 14, marginLeft: "auto" }}>
+                  <motion.button style={{ padding: isMobile ? "11px 16px" : "12px 20px", borderRadius: 12, background: theme.primary, color: "white", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, fontWeight: 700, fontSize: isMobile ? 13 : 14, marginLeft: "auto" }}>
                     <DownloadSimple size={isMobile ? 17 : 20} weight="bold" /> Download PDF
                   </motion.button>
                 </div>
@@ -702,22 +702,22 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                   <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: isMobile ? 14 : 20 }}>
                     <div className="form-group">
                       <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: theme.textMuted, marginBottom: 8, textTransform: "uppercase" }}>Start Date</label>
-                      <input type="date" required value={leaveForm.startDate} onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC", outline: "none", fontSize: 13, fontWeight: 600, color: theme.text }} />
+                      <input aria-label="Start Date" type="date" required value={leaveForm.startDate} onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC", outline: "none", fontSize: 13, fontWeight: 600, color: theme.text }} />
                     </div>
                     <div className="form-group">
                       <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: theme.textMuted, marginBottom: 8, textTransform: "uppercase" }}>End Date</label>
-                      <input type="date" required value={leaveForm.endDate} onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC", outline: "none", fontSize: 13, fontWeight: 600, color: theme.text }} />
+                      <input aria-label="End Date" type="date" required value={leaveForm.endDate} onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC", outline: "none", fontSize: 13, fontWeight: 600, color: theme.text }} />
                     </div>
                   </div>
 
                   <div className="form-group">
                     <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: theme.textMuted, marginBottom: 8, textTransform: "uppercase" }}>Reason for Leave</label>
-                    <textarea rows={3} required placeholder="Please provide a valid reason..." value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC", outline: "none", fontSize: 13, fontWeight: 600, resize: "none", color: theme.text }} />
+                    <textarea aria-label="Reason for Leave" rows={3} required placeholder="Please provide a valid reason..." value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} style={{ width: "100%", padding: "12px 14px", borderRadius: 12, border: `1px solid ${theme.border}`, background: theme.isDark ? "rgba(255,255,255,0.03)" : "#F8FAFC", outline: "none", fontSize: 13, fontWeight: 600, resize: "none", color: theme.text }} />
                   </div>
 
                   <div className="form-group">
                     <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: theme.textMuted, marginBottom: 8, textTransform: "uppercase" }}>Supporting Documents (Optional)</label>
-                    <input type="file" ref={fileInputRef} onChange={(e) => setAttachedFile(e.target.files?.[0] || null)} style={{ display: "none" }} />
+                    <input aria-label="Supporting Documents (Optional)" type="file" ref={fileInputRef} onChange={(e) => setAttachedFile(e.target.files?.[0] || null)} style={{ display: "none" }} />
                     <div 
                       onClick={() => fileInputRef.current?.click()}
                       style={{ 
@@ -854,7 +854,7 @@ function attendanceChip(status: string, dark: boolean): { label: string; fg: str
   if (s === "P" || s === "PRESENT") return { label: "PRESENT", fg: dark ? "#34D399" : "#059669", bg: dark ? "rgba(16,185,129,0.18)" : "rgba(16,185,129,0.14)" };
   if (s === "A" || s === "ABSENT") return { label: "ABSENT", fg: dark ? "#F87171" : "#DC2626", bg: dark ? "rgba(239,68,68,0.18)" : "rgba(239,68,68,0.14)" };
   if (s === "L" || s === "LEAVE") return { label: "LEAVE", fg: dark ? "#60A5FA" : "#2563EB", bg: dark ? "rgba(59,130,246,0.20)" : "rgba(59,130,246,0.14)" };
-  if (s === "H" || s === "HOLIDAY") return { label: "HOLIDAY", fg: dark ? "#94A3B8" : "#475569", bg: dark ? "rgba(148,163,184,0.18)" : "rgba(100,116,139,0.14)" };
+  if (s === "H" || s === "HOLIDAY") return { label: "HOLIDAY", fg: dark ? "#5b6779" : "#475569", bg: dark ? "rgba(148,163,184,0.18)" : "rgba(100,116,139,0.14)" };
   return null;
 }
 
@@ -901,7 +901,7 @@ function CalendarGrid({ theme, date, onPrev, onNext, data, announcements, type, 
         <div style={{ display: "flex", alignItems: "flex-start", gap: isMobile ? 10 : 16, minWidth: 0 }}>
           <div style={{ 
             width: isMobile ? 38 : 48, height: isMobile ? 38 : 48, flexShrink: 0, borderRadius: isMobile ? 10 : 12, 
-            background: "rgba(232,131,42,0.1)", color: "#E8832A",
+            background: "rgba(17,19,24,0.1)", color: "#111318",
             display: "flex", alignItems: "center", justifyContent: "center"
           }}>
             <CalendarBlank size={isMobile ? 19 : 24} weight="bold" />
@@ -1022,7 +1022,7 @@ function CalendarGrid({ theme, date, onPrev, onNext, data, announcements, type, 
       <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: isMobile ? 14 : 32, marginTop: isMobile ? 18 : 40 }}>
         {/* Next Events Card */}
         <div style={{ 
-          background: "linear-gradient(135deg, #E8832A 0%, #FF6347 100%)", 
+          background: "#111318", 
           borderRadius: isMobile ? 20 : 32, 
           padding: isMobile ? 18 : 32,
           color: "white",

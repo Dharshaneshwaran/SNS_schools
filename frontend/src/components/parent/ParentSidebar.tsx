@@ -62,8 +62,8 @@ export default function ParentSidebar({
     },
   ];
 
-  const soft = theme.isDark ? "rgba(232,131,42,0.16)" : "#FDEBD3";
-  const softText = theme.isDark ? "#F4A860" : "#B8621A";
+  const soft = theme.isDark ? "rgba(17,19,24,0.16)" : "#EBEEF2";
+  const softText = theme.isDark ? "#F1F3F6" : "#111318";
 
   return (
     <aside
@@ -84,7 +84,7 @@ export default function ParentSidebar({
       <div style={{ padding: "14px 14px 10px", display: "flex", alignItems: "center", gap: 10 }}>
         <div
           style={{
-            width: 32, height: 32, borderRadius: 8, background: "#E8832A", color: "#fff",
+            width: 32, height: 32, borderRadius: 8, background: "#111318", color: "#fff",
             display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, flexShrink: 0,
           }}
         >

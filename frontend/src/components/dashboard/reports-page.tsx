@@ -100,11 +100,11 @@ export function ReportsPage() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {REPORTS.map((report) => (
           <div key={report.id} className="flex flex-col rounded-2xl border border-[var(--fg-line)] bg-white p-4">
-            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--fg-soft)] text-[var(--fg-ink)]">
               {report.icon}
             </div>
             <h4 className="mb-1 text-[15px] font-bold text-[var(--fg-ink)]">{report.title}</h4>
-            <p className="mb-4 flex-1 text-[13px] leading-relaxed text-slate-500">{report.desc}</p>
+            <p className="mb-4 flex-1 text-[13px] leading-relaxed text-slate-600">{report.desc}</p>
             {report.href ? (
               <Link
                 href={report.href}

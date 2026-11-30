@@ -512,21 +512,21 @@ export function ResultsPage() {
                 >
                   <div className="max-w-md py-1">
                     <h4 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Select Class</h4>
-                    <p className="text-[13px] text-slate-500">Choose the class to begin mark entry for the current term.</p>
+                    <p className="text-[13px] text-slate-600">Choose the class to begin mark entry for the current term.</p>
                   </div>
 
                   {isOffice && pending.length > 0 && (
-                    <div className="border border-orange-200 bg-[var(--fg-orange-soft)] px-4 py-3">
+                    <div className="border border-slate-200 bg-[var(--fg-soft)] px-4 py-3">
                       <p className="text-[13px] font-bold text-[var(--fg-ink)]">Waiting for your review ({pending.length})</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {pending.map((p) => (
                           <button
                             key={`${p.class}-${p.section}-${p.term}-${p.subject}`}
                             onClick={() => openPending(p)}
-                            className="rounded-lg border border-orange-200 bg-white px-3 py-1.5 text-left text-[12.5px] hover:border-[var(--fg-orange)]"
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left text-[12.5px] hover:border-[var(--fg-ink)]"
                           >
                             <span className="font-semibold text-[var(--fg-ink)]">{p.class}-{p.section} · {p.subject}</span>
-                            <span className="block text-[11px] text-slate-500">{p.term} · {p.enteredBy ?? "Office"} · {p.pupils} pupils</span>
+                            <span className="block text-[11px] text-slate-600">{p.term} · {p.enteredBy ?? "Office"} · {p.pupils} pupils</span>
                           </button>
                         ))}
                       </div>
@@ -535,10 +535,10 @@ export function ResultsPage() {
 
                   {isLoadingClasses ? (
                     <div className="flex items-center justify-center py-12">
-                      <SpinnerGap size={28} className="animate-spin text-[var(--fg-orange)]" />
+                      <SpinnerGap size={28} className="animate-spin text-[var(--fg-ink)]" />
                     </div>
                   ) : classes.length === 0 ? (
-                    <p className="text-center text-[13px] text-slate-400 py-12">No classes found. Add students via Admission first.</p>
+                    <p className="text-center text-[13px] text-slate-500 py-12">No classes found. Add students via Admission first.</p>
                   ) : (
                     <div className="space-y-5">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -547,19 +547,19 @@ export function ResultsPage() {
                           key={c.label}
                           onClick={() => handleSelectClass(c)}
                           className={`p-4 rounded-xl border text-left transition-all group ${
-                            selectedClass === c.label ? "border-[var(--fg-orange)] bg-[var(--fg-orange-soft)]" : "border-[var(--fg-line)] bg-white hover:border-slate-300"
+                            selectedClass === c.label ? "border-[var(--fg-ink)] bg-[var(--fg-soft)]" : "border-[var(--fg-line)] bg-white hover:border-slate-300"
                           }`}
                         >
-                          <Table size={22} className={`mb-2 transition-colors ${selectedClass === c.label ? "text-[var(--fg-orange-deep)]" : "text-slate-300 group-hover:text-slate-400"}`} />
+                          <Table size={22} className={`mb-2 transition-colors ${selectedClass === c.label ? "text-[var(--fg-ink)]" : "text-slate-300 group-hover:text-slate-500"}`} />
                           <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{c.label}</div>
-                          <div className="text-[10.5px] font-medium text-slate-500 uppercase mt-0.5">{c.count} {c.count === 1 ? "Student" : "Students"}</div>
+                          <div className="text-[10.5px] font-medium text-slate-600 uppercase mt-0.5">{c.count} {c.count === 1 ? "Student" : "Students"}</div>
                         </button>
                       ))}
                     </div>
                     {classes.some((c) => c.count === 0) && (
                       <div>
-                        <p className="text-[12px] font-semibold text-slate-500">No students enrolled yet</p>
-                        <p className="mt-1 text-[12px] leading-relaxed text-slate-400">
+                        <p className="text-[12px] font-semibold text-slate-600">No students enrolled yet</p>
+                        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
                           {classes.filter((c) => c.count === 0).map((c) => c.label).join(" · ")}
                         </p>
                       </div>
@@ -588,7 +588,7 @@ export function ResultsPage() {
                       </button>
                       <div>
                         <h4 className="text-[15px] font-bold leading-tight text-[var(--fg-ink)]">Class {selectedClass.replace(/^Class\s+/, "")}</h4>
-                        <p className="text-[11.5px] text-slate-500">
+                        <p className="text-[11.5px] text-slate-600">
                           {marks.length} student{marks.length === 1 ? "" : "s"} · {subjectNames.length} subject{subjectNames.length === 1 ? "" : "s"} · {enteredCount} mark{enteredCount === 1 ? "" : "s"} entered
                         </p>
                       </div>
@@ -599,7 +599,7 @@ export function ResultsPage() {
                         onChange={(e) => changeTerm(e.target.value)}
                         title="Terms marked ✓ already have marks recorded"
                         aria-label="Term"
-                        className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-orange)]"
+                        className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-3 text-[13px] text-slate-700 outline-none focus:border-[var(--fg-ink)]"
                       >
                         {(examTypes.length ? examTypes : [term]).map((t) => (
                           <option key={t} value={t}>{t}{recordedTerms.includes(t) ? " ✓" : ""}</option>
@@ -644,7 +644,7 @@ export function ResultsPage() {
                     </div>
                   </div>
 
-                  {publishError && <p role="alert" className="rounded-lg border border-orange-200 bg-[var(--fg-orange-soft)] px-3 py-2 text-[13px] font-semibold text-[var(--fg-ink)]">{publishError}</p>}
+                  {publishError && <p role="alert" className="rounded-lg border border-slate-200 bg-[var(--fg-soft)] px-3 py-2 text-[13px] font-semibold text-[var(--fg-ink)]">{publishError}</p>}
                   {exportError && <p role="alert" className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-600">{exportError}</p>}
                   {notice && <p role="status" className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-700">{notice}</p>}
 
@@ -684,7 +684,7 @@ export function ResultsPage() {
                   )}
 
                   {subjectsLoading ? (
-                    <p className="border border-dashed border-slate-300 px-4 py-10 text-center text-[13px] text-slate-500">Loading subjects…</p>
+                    <p className="border border-dashed border-slate-300 px-4 py-10 text-center text-[13px] text-slate-600">Loading subjects…</p>
                   ) : (
                     /* The sheet: grid lines, sticky headers, sticky name column, one cell per mark */
                     <div className="max-h-[calc(100vh-290px)] overflow-auto border border-slate-300 bg-white">
@@ -704,13 +704,13 @@ export function ResultsPage() {
                             ))}
                             <th rowSpan={2} className="min-w-[72px] border border-slate-300 px-3 py-1 text-center">Total</th>
                           </tr>
-                          <tr className="text-[10px] normal-case tracking-normal text-slate-500">
+                          <tr className="text-[10px] normal-case tracking-normal text-slate-600">
                             {subjectNames.map((s) => {
                               const lim = limitsFor(s);
                               return (
                                 <React.Fragment key={s}>
-                                  <th className="border border-slate-300 px-1 py-1 text-center font-medium leading-tight">Theory<span className="block text-slate-400">/{lim.theoryMax}</span></th>
-                                  <th className="border border-slate-300 px-1 py-1 text-center font-medium leading-tight">Internal<span className="block text-slate-400">/{lim.internalMax}</span></th>
+                                  <th className="border border-slate-300 px-1 py-1 text-center font-medium leading-tight">Theory<span className="block text-slate-500">/{lim.theoryMax}</span></th>
+                                  <th className="border border-slate-300 px-1 py-1 text-center font-medium leading-tight">Internal<span className="block text-slate-500">/{lim.internalMax}</span></th>
                                 </React.Fragment>
                               );
                             })}
@@ -719,7 +719,7 @@ export function ResultsPage() {
                         <tbody>
                           {marks.map((student, i) => (
                             <tr key={student.studentProfileId ?? i} className="group">
-                              <td className="sticky left-0 z-10 border border-slate-300 bg-[#F8F9FB] px-2 text-center text-[11px] tabular-nums text-slate-500">{i + 1}</td>
+                              <td className="sticky left-0 z-10 border border-slate-300 bg-[#F8F9FB] px-2 text-center text-[11px] tabular-nums text-slate-600">{i + 1}</td>
                               <td className="sticky left-10 z-10 whitespace-nowrap border border-slate-300 bg-white px-3 font-semibold text-[var(--fg-ink)] group-hover:bg-slate-50">{student.name}</td>
                               {subjectNames.map((s, si) => {
                                 const cell = student.subjects[s] ?? { theory: "", internal: "" };
@@ -730,7 +730,7 @@ export function ResultsPage() {
                                   return !Number.isFinite(n) || n < 0 || n > max;
                                 };
                                 const cellCls = (invalid: boolean) =>
-                                  `block h-9 w-full min-w-[56px] bg-transparent px-1 text-center text-[13px] tabular-nums text-[var(--fg-ink)] outline-none focus:bg-[var(--fg-orange-soft)] focus:ring-2 focus:ring-inset focus:ring-[var(--fg-orange)] ${
+                                  `block h-9 w-full min-w-[56px] bg-transparent px-1 text-center text-[13px] tabular-nums text-[var(--fg-ink)] outline-none focus:bg-[var(--fg-soft)] focus:ring-2 focus:ring-inset focus:ring-[var(--fg-ink)] ${
                                     invalid ? "bg-rose-50 text-rose-600" : ""
                                   }`;
                                 // Enter / arrow keys move through the sheet like a spreadsheet.
@@ -753,7 +753,7 @@ export function ResultsPage() {
                                         onFocus={(e) => e.currentTarget.select()}
                                         aria-label={`${student.name} ${s} theory`}
                                         readOnly={!canEdit(s)}
-                                        className={`${cellCls(bad(cell.theory, lim.theoryMax, true))} ${canEdit(s) ? "" : "cursor-not-allowed bg-slate-100/70 text-slate-500"}`}
+                                        className={`${cellCls(bad(cell.theory, lim.theoryMax, true))} ${canEdit(s) ? "" : "cursor-not-allowed bg-slate-100/70 text-slate-600"}`}
                                       />
                                     </td>
                                     <td className="border border-slate-300 p-0 group-hover:bg-slate-50/60">
@@ -767,13 +767,13 @@ export function ResultsPage() {
                                         onFocus={(e) => e.currentTarget.select()}
                                         aria-label={`${student.name} ${s} internal`}
                                         readOnly={!canEdit(s)}
-                                        className={`${cellCls(bad(cell.internal, lim.internalMax, false))} ${canEdit(s) ? "" : "cursor-not-allowed bg-slate-100/70 text-slate-500"}`}
+                                        className={`${cellCls(bad(cell.internal, lim.internalMax, false))} ${canEdit(s) ? "" : "cursor-not-allowed bg-slate-100/70 text-slate-600"}`}
                                       />
                                     </td>
                                   </React.Fragment>
                                 );
                               })}
-                              <td className="border border-slate-300 bg-[#F8F9FB] px-3 text-center font-bold tabular-nums text-[var(--fg-orange-deep)]">
+                              <td className="border border-slate-300 bg-[#F8F9FB] px-3 text-center font-bold tabular-nums text-[var(--fg-ink)]">
                                 {safeTotal(student)}
                               </td>
                             </tr>
@@ -783,8 +783,8 @@ export function ResultsPage() {
                     </div>
                   )}
 
-                  <p className="flex items-center gap-1.5 text-[12px] text-slate-500">
-                    <Warning size={14} className="shrink-0 text-[var(--fg-orange-deep)]" />
+                  <p className="flex items-center gap-1.5 text-[12px] text-slate-600">
+                    <Warning size={14} className="shrink-0 text-[var(--fg-ink)]" />
                     {isOffice ? "Cross-check each subject against the answer scripts, then publish. Return a subject to its teacher if something is wrong." : "Marks stay private until the office publishes them. Submit a subject only when every pupil has a mark."} Type AB for absent. Enter or the arrow keys move between cells.
                   </p>
                 </motion.div>
@@ -797,11 +797,11 @@ export function ResultsPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-8"
                 >
-                  <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] mb-4">
+                  <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)] mb-4">
                     <CheckCircle size={32} weight="fill" />
                   </div>
                   <h3 className="text-lg font-bold text-[var(--fg-ink)] mb-1.5">{doneKind === "submitted" ? "Sent to the office" : "Results Published"}</h3>
-                  <p className="text-[13px] text-slate-500 max-w-sm mx-auto mb-6">
+                  <p className="text-[13px] text-slate-600 max-w-sm mx-auto mb-6">
                     <span className="font-semibold text-[var(--fg-ink)]">{term}</span> results for <span className="font-semibold text-[var(--fg-ink)]">{selectedClass}</span> {doneKind === "submitted" ? "are with the office for checking. You will be told if anything is sent back." : "are now visible to parents and pupils."}
                   </p>
                   
@@ -851,7 +851,7 @@ export function ResultsPage() {
             </div>
 
             {cardsError && (
-              <p className="text-[13px] font-semibold text-[var(--fg-ink)] bg-[var(--fg-orange-soft)] border border-orange-200 px-3 py-2 rounded-lg mb-4">
+              <p className="text-[13px] font-semibold text-[var(--fg-ink)] bg-[var(--fg-soft)] border border-slate-200 px-3 py-2 rounded-lg mb-4">
                 {cardsError}
               </p>
             )}
@@ -860,24 +860,24 @@ export function ResultsPage() {
               <>
                 <div className="no-print text-center mb-5">
                   <h3 className="text-lg font-bold text-[var(--fg-ink)]">{cards.school.name}</h3>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     {cards.school.address ? `${cards.school.address} · ` : ""}
                     {cards.school.board} · {cards.school.mediumOfInstruction} medium
                   </p>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 mt-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 mt-1">
                     Academic Year {cards.academicYear} · Class {cards.class}-{cards.section} · {cards.term}
                   </p>
                 </div>
 
                 {cards.summary.withResults === 0 ? (
-                  <p className="text-center text-sm text-slate-400 py-10">
+                  <p className="text-center text-sm text-slate-500 py-10">
                     No marks have been recorded for {cards.term} in Class {cards.class}-{cards.section} yet.
                   </p>
                 ) : (
                   <div className="space-y-6">
                     <div className="no-print flex flex-wrap gap-2 text-xs font-semibold">
                       <span className="text-slate-600 border border-dashed border-slate-300 px-2.5 py-0.5 rounded-full">{cards.summary.withResults} report card{cards.summary.withResults === 1 ? "" : "s"}</span>
-                      <span className="text-[var(--fg-orange-deep)] bg-[var(--fg-orange-soft)] px-2.5 py-0.5 rounded-full">{cards.summary.passed} passed</span>
+                      <span className="text-[var(--fg-ink)] bg-[var(--fg-soft)] px-2.5 py-0.5 rounded-full">{cards.summary.passed} passed</span>
                       <span className="text-white bg-[var(--fg-ink)] px-2.5 py-0.5 rounded-full">{cards.summary.failed} failed</span>
                       {cards.gradingScale && (
                         <span className="text-slate-600 border border-dashed border-slate-300 px-2.5 py-0.5 rounded-full">
@@ -911,7 +911,7 @@ export function ResultsPage() {
           onChange={(e) => setReturnNote(e.target.value)}
           rows={3}
           placeholder="For example: Sneha's theory mark looks too high. Please check the script."
-          className="w-full rounded-lg border border-slate-200 p-2 text-[13px] text-[var(--fg-ink)] outline-none focus:border-[var(--fg-orange)]"
+          className="w-full rounded-lg border border-slate-200 p-2 text-[13px] text-[var(--fg-ink)] outline-none focus:border-[var(--fg-ink)]"
         />
       </ConfirmDialog>
     </PageSection>
@@ -919,7 +919,7 @@ export function ResultsPage() {
 }
 
 const STATUS_STYLE: Record<SubjectStatus, string> = {
-  empty: "bg-slate-100 text-slate-500",
+  empty: "bg-slate-100 text-slate-600",
   draft: "bg-amber-50 text-amber-700",
   submitted: "bg-sky-50 text-sky-700",
   published: "bg-emerald-50 text-emerald-700",
@@ -959,8 +959,8 @@ function ReportCardView({ card }: { card: ReportCardsResponse["students"][number
     <div className="overflow-hidden rounded-2xl border border-[var(--fg-line)] bg-white print:break-after-page print:rounded-none print:border-0">
       <div className="border-b border-[var(--fg-line)] px-5 py-4 text-center">
         <p className="text-[17px] font-bold uppercase tracking-wide text-[var(--fg-ink)]">{school.name}</p>
-        <p className="mt-0.5 text-[11px] text-slate-500">{school.address}</p>
-        <p className="mt-0.5 text-[11px] text-slate-500">
+        <p className="mt-0.5 text-[11px] text-slate-600">{school.address}</p>
+        <p className="mt-0.5 text-[11px] text-slate-600">
           {[
             school.board ?? "",
             school.affiliationNo ? `Affiliation No. ${school.affiliationNo}` : "",
@@ -976,21 +976,21 @@ function ReportCardView({ card }: { card: ReportCardsResponse["students"][number
       </div>
 
       <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 border-b border-[var(--fg-line)] px-5 py-3 text-[12.5px] sm:grid-cols-2">
-        <p><span className="text-slate-500">Student&apos;s Name: </span><span className="font-semibold text-[var(--fg-ink)]">{student.name}</span></p>
-        <p><span className="text-slate-500">Class / Section: </span><span className="font-semibold text-[var(--fg-ink)]">{student.className} ({student.section})</span></p>
-        <p><span className="text-slate-500">Roll No.: </span><span className="font-semibold text-[var(--fg-ink)]">{student.classRoll ?? "—"}</span></p>
-        <p><span className="text-slate-500">Adm No.: </span><span className="font-semibold text-[var(--fg-ink)]">{student.admissionNo || student.rollNo}</span></p>
-        <p><span className="text-slate-500">Date of Birth: </span><span className="font-semibold text-[var(--fg-ink)]">{formatDob(student.dob)}</span></p>
-        <p><span className="text-slate-500">Mother&apos;s Name: </span><span className="font-semibold text-[var(--fg-ink)]">{student.motherName || "—"}</span></p>
-        <p className="sm:col-start-2"><span className="text-slate-500">Father&apos;s Name: </span><span className="font-semibold text-[var(--fg-ink)]">{student.fatherName || "—"}</span></p>
+        <p><span className="text-slate-600">Student&apos;s Name: </span><span className="font-semibold text-[var(--fg-ink)]">{student.name}</span></p>
+        <p><span className="text-slate-600">Class / Section: </span><span className="font-semibold text-[var(--fg-ink)]">{student.className} ({student.section})</span></p>
+        <p><span className="text-slate-600">Roll No.: </span><span className="font-semibold text-[var(--fg-ink)]">{student.classRoll ?? "—"}</span></p>
+        <p><span className="text-slate-600">Adm No.: </span><span className="font-semibold text-[var(--fg-ink)]">{student.admissionNo || student.rollNo}</span></p>
+        <p><span className="text-slate-600">Date of Birth: </span><span className="font-semibold text-[var(--fg-ink)]">{formatDob(student.dob)}</span></p>
+        <p><span className="text-slate-600">Mother&apos;s Name: </span><span className="font-semibold text-[var(--fg-ink)]">{student.motherName || "—"}</span></p>
+        <p className="sm:col-start-2"><span className="text-slate-600">Father&apos;s Name: </span><span className="font-semibold text-[var(--fg-ink)]">{student.fatherName || "—"}</span></p>
       </div>
 
       {subjects.length === 0 ? (
-        <p className="px-5 py-4 text-xs text-slate-500">No marks recorded for this term.</p>
+        <p className="px-5 py-4 text-xs text-slate-600">No marks recorded for this term.</p>
       ) : (
         <div className="px-5 py-3">
           <p className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--fg-ink)]">Scholastic</p>
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">{termLabel}</p>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-600">{termLabel}</p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[12.5px]">
               <thead>
@@ -1008,17 +1008,17 @@ function ReportCardView({ card }: { card: ReportCardsResponse["students"][number
                     <td className="border border-[var(--fg-line)] px-3 py-2 font-semibold text-[var(--fg-ink)]">{s.subject}</td>
                     <td className="border border-[var(--fg-line)] px-3 py-2 text-center">
                       {s.absent ? "AB" : s.exam}
-                      {s.theoryMax !== theoryMax ? <span className="text-slate-400"> /{s.theoryMax}</span> : null}
+                      {s.theoryMax !== theoryMax ? <span className="text-slate-500"> /{s.theoryMax}</span> : null}
                     </td>
                     <td className="border border-[var(--fg-line)] px-3 py-2 text-center">
                       {s.internal}
-                      {s.internalMax !== internalMax ? <span className="text-slate-400"> /{s.internalMax}</span> : null}
+                      {s.internalMax !== internalMax ? <span className="text-slate-500"> /{s.internalMax}</span> : null}
                     </td>
                     <td className="border border-[var(--fg-line)] px-3 py-2 text-center font-bold text-[var(--fg-ink)]">
                       {s.total}
-                      {s.maxMark !== fullMax ? <span className="font-normal text-slate-400"> /{s.maxMark}</span> : null}
+                      {s.maxMark !== fullMax ? <span className="font-normal text-slate-500"> /{s.maxMark}</span> : null}
                     </td>
-                    <td className="border border-[var(--fg-line)] px-3 py-2 text-center font-bold text-[var(--fg-orange-deep)]">{s.grade}</td>
+                    <td className="border border-[var(--fg-line)] px-3 py-2 text-center font-bold text-[var(--fg-ink)]">{s.grade}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1032,7 +1032,7 @@ function ReportCardView({ card }: { card: ReportCardsResponse["students"][number
             <span className="mx-3 text-slate-300">|</span>
             Overall Grade: {summary.overallGrade}
             {summary.subjectsFailed.length > 0 && (
-              <span className="ml-3 font-normal text-slate-500">Needs support in: {summary.subjectsFailed.join(", ")}</span>
+              <span className="ml-3 font-normal text-slate-600">Needs support in: {summary.subjectsFailed.join(", ")}</span>
             )}
           </p>
         </div>
@@ -1040,7 +1040,7 @@ function ReportCardView({ card }: { card: ReportCardsResponse["students"][number
 
       {bands.length > 0 && (
         <div className="px-5 pb-3">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">Grading Scale · Scholastic Areas</p>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-600">Grading Scale · Scholastic Areas</p>
           <table className="w-full border-collapse text-center text-[11px]">
             <tbody>
               <tr>

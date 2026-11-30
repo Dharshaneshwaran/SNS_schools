@@ -249,7 +249,7 @@ export function TimetablePage() {
           slot.unassigned ? (
             <span className="mt-0.5 text-[10.5px] font-medium text-rose-500">No teacher yet</span>
           ) : slot.teacher ? (
-            <span className="mt-0.5 text-[10.5px] font-normal text-slate-500">{slot.teacher}</span>
+            <span className="mt-0.5 text-[10.5px] font-normal text-slate-600">{slot.teacher}</span>
           ) : null
         ) : null}
         {isEditing && slot ? (
@@ -258,7 +258,7 @@ export function TimetablePage() {
               type="button"
               onClick={() => openEditModal(day, slot)}
               aria-label={`Edit ${slot.subject}`}
-              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
               <PencilSimple size={10} weight="bold" />
             </button>
@@ -266,7 +266,7 @@ export function TimetablePage() {
               type="button"
               onClick={() => handleRemoveEntry(day, slot)}
               aria-label={`Remove ${slot.subject}`}
-              className="rounded-md p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
+              className="rounded-md p-1 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500"
             >
               <X size={10} weight="bold" />
             </button>
@@ -340,13 +340,13 @@ export function TimetablePage() {
                   <CaretLeft size={14} weight="bold" />
                 </button>
               ) : (
-                <div className="h-8 w-8 rounded-lg bg-[var(--fg-orange-soft)] flex items-center justify-center text-[var(--fg-orange-deep)]">
+                <div className="h-8 w-8 rounded-lg bg-[var(--fg-soft)] flex items-center justify-center text-[var(--fg-ink)]">
                    <Calendar size={16} weight="duotone" />
                 </div>
               )}
               <div>
                  <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">{selectedClass ? `Class ${selectedClass}` : "Weekly View"}</h4>
-                 <p className="text-[11.5px] text-slate-500">{data?.weekLabel || "May 2024 • Term 1 Schedule"}</p>
+                 <p className="text-[11.5px] text-slate-600">{data?.weekLabel || "May 2024 • Term 1 Schedule"}</p>
               </div>
            </div>
            {!selectedClass ? (
@@ -368,14 +368,14 @@ export function TimetablePage() {
                   key={cls}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setSelectedClass(cls)}
-                  className="group flex flex-col items-center justify-center p-4 bg-white border border-[var(--fg-line)] rounded-xl hover:border-orange-200 hover:bg-[var(--fg-orange-soft)]/40 transition-colors gap-2.5"
+                  className="group flex flex-col items-center justify-center p-4 bg-white border border-[var(--fg-line)] rounded-xl hover:border-slate-200 hover:bg-[var(--fg-soft)]/40 transition-colors gap-2.5"
                 >
-                  <div className="h-10 w-10 rounded-lg bg-[#F6F7F9] flex items-center justify-center text-slate-400 group-hover:bg-[var(--fg-orange)] group-hover:text-white transition-colors">
+                  <div className="h-10 w-10 rounded-lg bg-[#F6F7F9] flex items-center justify-center text-slate-500 group-hover:bg-slate-800 group-hover:text-white transition-colors">
                     <GraduationCap size={22} weight="duotone" />
                   </div>
                   <div className="text-center">
                     <span className="text-[15px] font-bold text-[var(--fg-ink)]">{cls}</span>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{/^\d+$/.test(cls.split('-')[0]) ? `Grade ${cls.split('-')[0]}` : cls.split('-')[0]}</p>
+                    <p className="text-[11px] text-slate-600 mt-0.5">{/^\d+$/.test(cls.split('-')[0]) ? `Grade ${cls.split('-')[0]}` : cls.split('-')[0]}</p>
                   </div>
                 </motion.button>
               ))}
@@ -383,12 +383,12 @@ export function TimetablePage() {
               <motion.div
                 className="flex flex-col items-center justify-center p-4 bg-[#F9FAFB] border border-dashed border-slate-300 rounded-xl gap-2.5"
               >
-                <div className="h-10 w-10 rounded-lg bg-white flex items-center justify-center text-slate-400 border border-[var(--fg-line)]">
+                <div className="h-10 w-10 rounded-lg bg-white flex items-center justify-center text-slate-500 border border-[var(--fg-line)]">
                   <Plus size={18} weight="bold" />
                 </div>
                 <div className="text-center">
                   <span className="text-[13px] font-semibold text-slate-600">New classes</span>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Add them in Academic Structure</p>
+                  <p className="text-[11px] text-slate-600 mt-0.5">Add them in Academic Structure</p>
                 </div>
               </motion.div>
             </div>
@@ -398,20 +398,20 @@ export function TimetablePage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[980px]">
                   <thead>
-                    <tr className="text-[11px] uppercase tracking-[0.08em] text-slate-500 font-semibold border-b border-[var(--fg-line)]">
+                    <tr className="text-[11px] uppercase tracking-[0.08em] text-slate-600 font-semibold border-b border-[var(--fg-line)]">
                       <th className="px-3 py-3 border-r border-[var(--fg-line)] w-28 text-center">DAY / PERIOD</th>
                       {periodMeta.flatMap((m) => {
                         const cells = [
                           <th key={`h-${m.period}`} className="px-2 py-2.5 text-center">
                             <div>{ROMAN[m.period - 1]}</div>
                             {m.time ? (
-                              <div className="mt-0.5 text-[10px] font-normal normal-case tracking-normal text-slate-400">{m.time}</div>
+                              <div className="mt-0.5 text-[10px] font-normal normal-case tracking-normal text-slate-500">{m.time}</div>
                             ) : null}
                           </th>,
                         ];
                         if (m.period === lunchAfter) {
                           cells.push(
-                            <th key="h-lunch" className="px-2 py-3 text-center text-slate-400 bg-[#F9FAFB]">LUNCH</th>,
+                            <th key="h-lunch" className="px-2 py-3 text-center text-slate-500 bg-[#F9FAFB]">LUNCH</th>,
                           );
                         }
                         return cells;
@@ -435,7 +435,7 @@ export function TimetablePage() {
                             const cells = [renderSlotCell(day, p, slotByPeriod.get(p), "text-slate-700")];
                             if (p === lunchAfter) {
                               cells.push(
-                                <td key={`${day}-lunch`} className="px-2 py-3 text-center text-slate-400 bg-[#F9FAFB] text-[10.5px] font-semibold uppercase tracking-[0.08em]">
+                                <td key={`${day}-lunch`} className="px-2 py-3 text-center text-slate-500 bg-[#F9FAFB] text-[10.5px] font-semibold uppercase tracking-[0.08em]">
                                   LUNCH
                                 </td>,
                               );

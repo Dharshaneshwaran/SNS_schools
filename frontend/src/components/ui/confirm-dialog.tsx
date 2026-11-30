@@ -88,7 +88,7 @@ export function ConfirmDialog({
               <h3 id={titleId} className="text-[16px] font-bold text-[var(--fg-ink)]">
                 {title}
               </h3>
-              <div className="mt-2 text-[13px] leading-relaxed text-slate-500">{children}</div>
+              <div className="mt-2 text-[13px] leading-relaxed text-slate-600">{children}</div>
               {error ? (
                 <p role="alert" className="mt-3 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600">
                   {error}

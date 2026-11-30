@@ -101,11 +101,11 @@ export function StaffPage() {
           <div className="flex items-center justify-between border-b border-[var(--fg-line)] px-5 py-3.5">
             <div>
               <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Faculty Registration</h3>
-              <p className="text-[11.5px] text-slate-500">Configure roles and permissions</p>
+              <p className="text-[11.5px] text-slate-600">Configure roles and permissions</p>
             </div>
             <div className="flex gap-1.5">
               {[1, 2, 3].map((s) => (
-                <div key={s} className={`h-[3px] w-10 rounded-full transition-all duration-500 ${step >= s ? "bg-[var(--fg-orange)]" : "bg-slate-200"}`} />
+                <div key={s} className={`h-[3px] w-10 rounded-full transition-all duration-500 ${step >= s ? "bg-[var(--fg-ink)]" : "bg-slate-200"}`} />
               ))}
             </div>
           </div>
@@ -121,7 +121,7 @@ export function StaffPage() {
                   className="space-y-4"
                 >
                   <div className="flex items-center gap-2 text-[var(--fg-ink)]">
-                    <IdentificationCard size={18} weight="duotone" className="text-[var(--fg-orange)]" />
+                    <IdentificationCard size={18} weight="duotone" className="text-[var(--fg-ink)]" />
                     <h4 className="text-[15px] font-bold">Employee Details</h4>
                   </div>
 
@@ -147,7 +147,7 @@ export function StaffPage() {
                       />
                       <button
                         onClick={() => setFormData({...formData, employeeId: `TCH-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`})}
-                        className="absolute right-1.5 top-[22px] p-1.5 text-slate-400 transition-colors hover:text-[var(--fg-orange)]"
+                        className="absolute right-1.5 top-[22px] p-1.5 text-slate-500 transition-colors hover:text-[var(--fg-ink)]"
                         title="Auto-generate ID"
                       >
                         <MagicWand size={16} weight="duotone" />
@@ -168,7 +168,7 @@ export function StaffPage() {
                           for(let i=0; i<10; i++) pass += chars[Math.floor(Math.random() * chars.length)];
                           setFormData({...formData, password: pass});
                         }}
-                        className="absolute right-1.5 top-[22px] p-1.5 text-slate-400 transition-colors hover:text-[var(--fg-orange)]"
+                        className="absolute right-1.5 top-[22px] p-1.5 text-slate-500 transition-colors hover:text-[var(--fg-ink)]"
                         title="Generate Secure Password"
                       >
                         <MagicWand size={16} weight="duotone" />
@@ -196,7 +196,7 @@ export function StaffPage() {
                     />
                     <div>
                       <label className="mb-1 block text-xs font-medium text-slate-600">Department</label>
-                      <select
+                      <select aria-label="Department"
                         className={fieldCls}
                         value={formData.department}
                         onChange={(e) => setFormData({...formData, department: e.target.value})}
@@ -212,7 +212,7 @@ export function StaffPage() {
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">Designation</label>
-                    <select
+                    <select aria-label="Designation"
                       className={fieldCls}
                       value={formData.designation}
                       onChange={(e) => setFormData({...formData, designation: e.target.value})}
@@ -247,7 +247,7 @@ export function StaffPage() {
                   className="space-y-4"
                 >
                   <div className="flex items-center gap-2 text-[var(--fg-ink)]">
-                    <ShieldCheck size={18} weight="duotone" className="text-[var(--fg-orange)]" />
+                    <ShieldCheck size={18} weight="duotone" className="text-[var(--fg-ink)]" />
                     <h4 className="text-[15px] font-bold">Role & Access Control</h4>
                   </div>
 
@@ -276,7 +276,7 @@ export function StaffPage() {
                             <option value="head">Department Head Group</option>
                             <option value="junior">Junior Teacher Template</option>
                           </select>
-                          <div className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-slate-400">
+                          <div className="pointer-events-none absolute right-8 top-1/2 -translate-y-1/2 text-slate-500">
                             <Plus size={12} weight="bold" />
                           </div>
                         </div>
@@ -293,14 +293,14 @@ export function StaffPage() {
                             <button
                               key={r.id}
                               onClick={() => setFormData({...formData, role: r.id})}
-                              className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${formData.role === r.id ? "border-[var(--fg-orange)] bg-[var(--fg-orange-soft)]" : "border-dashed border-slate-300 hover:bg-slate-50"}`}
+                              className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${formData.role === r.id ? "border-[var(--fg-ink)] bg-[var(--fg-soft)]" : "border-dashed border-slate-300 hover:bg-slate-50"}`}
                             >
-                              <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${formData.role === r.id ? "bg-[var(--fg-ink)] text-white" : "bg-slate-100 text-slate-400"}`}>
+                              <div className={`flex h-8 w-8 items-center justify-center rounded-lg ${formData.role === r.id ? "bg-[var(--fg-ink)] text-white" : "bg-slate-100 text-slate-500"}`}>
                                 <UserGear size={18} />
                               </div>
                               <div>
                                 <div className="text-[13px] font-semibold text-[var(--fg-ink)]">{r.label}</div>
-                                <p className="text-[11.5px] text-slate-500">{r.desc}</p>
+                                <p className="text-[11.5px] text-slate-600">{r.desc}</p>
                               </div>
                             </button>
                           ))}
@@ -311,16 +311,16 @@ export function StaffPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <label className="block text-xs font-medium text-slate-600">Advanced Feature Access</label>
-                          <p className="mt-0.5 text-[11.5px] text-slate-500">Assign module-level permissions for this faculty member.</p>
+                          <p className="mt-0.5 text-[11.5px] text-slate-600">Assign module-level permissions for this faculty member.</p>
                         </div>
                         <div className="flex shrink-0 gap-2">
                           <button onClick={() => setFormData({...formData, permissions: [
                             "view_attendance", "view_reports", "manage_students", "admission_access",
                             "staff_management", "timetable_edit", "finance_access", "broadcast_access",
                             "exam_control", "transport_view"
-                          ]})} className="text-[11.5px] font-semibold text-[var(--fg-orange-deep)] hover:underline">Select All</button>
+                          ]})} className="text-[11.5px] font-semibold text-[var(--fg-ink)] hover:underline">Select All</button>
                           <span className="text-slate-300">|</span>
-                          <button onClick={() => setFormData({...formData, permissions: []})} className="text-[11.5px] font-semibold text-slate-500 hover:underline">Clear All</button>
+                          <button onClick={() => setFormData({...formData, permissions: []})} className="text-[11.5px] font-semibold text-slate-600 hover:underline">Clear All</button>
                         </div>
                       </div>
 
@@ -344,16 +344,16 @@ export function StaffPage() {
                               onClick={() => togglePermission(p.id)}
                               className={`group relative flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition-colors ${
                                 isActive
-                                  ? "border-orange-200 bg-[var(--fg-orange-soft)]"
+                                  ? "border-slate-200 bg-[var(--fg-soft)]"
                                   : "border-dashed border-slate-300 bg-white hover:bg-slate-50"
                               }`}
                             >
-                              <div className={`transition-colors ${isActive ? "text-[var(--fg-orange-deep)]" : "text-slate-400 group-hover:text-slate-600"}`}>
+                              <div className={`transition-colors ${isActive ? "text-[var(--fg-ink)]" : "text-slate-500 group-hover:text-slate-600"}`}>
                                 {p.icon}
                               </div>
                               <div>
                                 <div className={`text-xs font-semibold transition-colors ${isActive ? "text-[var(--fg-ink)]" : "text-slate-600"}`}>{p.label}</div>
-                                <div className="mt-0.5 text-[10.5px] text-slate-500">{p.desc}</div>
+                                <div className="mt-0.5 text-[10.5px] text-slate-600">{p.desc}</div>
                               </div>
 
                               {/* Minimal Toggle Switch at bottom */}
@@ -396,11 +396,11 @@ export function StaffPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="py-8 text-center"
                 >
-                  <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange)]">
+                  <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fg-soft)] text-[var(--fg-ink)]">
                     <CheckCircle size={36} weight="fill" />
                   </div>
                   <h3 className="mb-2 text-[18px] font-bold text-[var(--fg-ink)]">Onboarding Complete</h3>
-                  <p className="mx-auto mb-6 max-w-sm text-[13px] leading-relaxed text-slate-500">
+                  <p className="mx-auto mb-6 max-w-sm text-[13px] leading-relaxed text-slate-600">
                     Account for <span className="font-semibold text-[var(--fg-ink)]">{formData.fullName}</span> has been created. Credentials have been sent to their email.
                   </p>
 
@@ -426,13 +426,13 @@ export function StaffPage() {
 }
 
 const fieldCls =
-  "h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-400 outline-none transition-colors focus:border-[var(--fg-orange)] focus:bg-white";
+  "h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] placeholder:text-slate-500 outline-none transition-colors focus:border-[var(--fg-ink)] focus:bg-white";
 
 function InputField({ label, placeholder, value, onChange, type = "text" }: { label: string, placeholder: string, value: string, onChange: (v: string) => void, type?: string }) {
   return (
     <div>
       <label className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
-      <input
+      <input aria-label={label}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}

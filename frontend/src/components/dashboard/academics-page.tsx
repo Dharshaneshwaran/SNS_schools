@@ -174,7 +174,7 @@ export function AcademicsPage() {
           onClick={() => { setTab(t.key); setBanner(null); }}
           className={`flex h-8 items-center gap-1.5 rounded-full px-4 text-[12.5px] transition-colors ${
             tab === t.key
-              ? "border border-orange-200 bg-[var(--fg-orange-soft)] font-semibold text-[var(--fg-orange-deep)]"
+              ? "border border-slate-200 bg-[var(--fg-soft)] font-semibold text-[var(--fg-ink)]"
               : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
           }`}
         >
@@ -184,7 +184,7 @@ export function AcademicsPage() {
       ))}
     >
       <div className="flex flex-col gap-4">
-        <p className="text-[12.5px] text-slate-500">
+        <p className="text-[12.5px] text-slate-600">
           {data
             ? `${data.wings.length} wings · ${data.classes.length} classes · ${data.subjects.length} subjects`
             : "Loading structure"}
@@ -387,27 +387,27 @@ function WingsTab({ data, submit, isSaving }: TabProps) {
             className="bg-white rounded-xl p-4 border border-[var(--fg-line)]"
           >
             <div className="flex justify-between items-start mb-3">
-              <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+              <span className="rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-ink)]">
                 Wing {wing.sortOrder}
               </span>
               <button
                 onClick={() => { setDeleteError(null); setDeleteTarget(wing); }}
                 aria-label={`Delete ${wing.name}`}
-                className="p-1.5 text-slate-500 hover:text-rose-500 transition-colors"
+                className="p-1.5 text-slate-600 hover:text-rose-500 transition-colors"
               >
                 <Trash size={16} weight="bold" />
               </button>
             </div>
             <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">{wing.name}</h3>
-            <p className="text-[12.5px] text-slate-500 mt-1">{wing.gradeRange || "No grade range set"}</p>
-            <div className="mt-3 pt-2.5 border-t border-[var(--fg-line)] flex items-center justify-between text-[12.5px] text-slate-500">
+            <p className="text-[12.5px] text-slate-600 mt-1">{wing.gradeRange || "No grade range set"}</p>
+            <div className="mt-3 pt-2.5 border-t border-[var(--fg-line)] flex items-center justify-between text-[12.5px] text-slate-600">
               <span>{wing.coordinatorName || "No coordinator"}</span>
               <span>{wing._count?.classes ?? 0} classes</span>
             </div>
           </motion.div>
         ))}
         {data.wings.length === 0 && (
-          <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-500">
+          <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-600">
             No wings yet. Use &quot;Add Wing&quot; to create one.
           </p>
         )}
@@ -662,14 +662,14 @@ function ClassesTab({ data, run, submit, isSaving }: TabProps) {
               <button
                 onClick={() => { setDeleteError(null); setDeleteTarget(cls); }}
                 aria-label={`Delete ${cls.name}`}
-                className="p-1.5 text-slate-500 hover:text-rose-500 transition-colors"
+                className="p-1.5 text-slate-600 hover:text-rose-500 transition-colors"
               >
                 <Trash size={16} weight="bold" />
               </button>
             </div>
 
             <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">{cls.name}</h3>
-            <p className="text-[11.5px] text-slate-500 mt-0.5">{wingName(cls.wingId)}</p>
+            <p className="text-[11.5px] text-slate-600 mt-0.5">{wingName(cls.wingId)}</p>
 
             <div className="mt-3 flex flex-wrap gap-1.5">
               {cls.sections.map((s) => (
@@ -687,7 +687,7 @@ function ClassesTab({ data, run, submit, isSaving }: TabProps) {
 
             {cls.sections.length > 0 && (
               <div className="mt-3 space-y-1.5 rounded-lg bg-[#F6F7F9] p-2.5">
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Class teacher</p>
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">Class teacher</p>
                 {cls.sections.map((s) => (
                   <label key={s.id} className="flex items-center gap-2 text-xs text-slate-600">
                     <span className="w-6 shrink-0 font-semibold text-[var(--fg-ink)]">{s.name}</span>
@@ -696,7 +696,7 @@ function ClassesTab({ data, run, submit, isSaving }: TabProps) {
                       disabled={isSaving}
                       onChange={(e) => void setClassTeacher(cls, s, e.target.value)}
                       aria-label={`Class teacher of ${cls.name} ${s.name}`}
-                      className="h-7 min-w-0 flex-1 rounded-md border border-[var(--fg-line)] bg-white px-2 text-xs text-[var(--fg-ink)] outline-none focus:border-[var(--fg-orange)] disabled:opacity-60"
+                      className="h-7 min-w-0 flex-1 rounded-md border border-[var(--fg-line)] bg-white px-2 text-xs text-[var(--fg-ink)] outline-none focus:border-[var(--fg-ink)] disabled:opacity-60"
                     >
                       <option value="">Not assigned</option>
                       {s.classTeacherId && !teachers.some((t) => t.id === s.classTeacherId) ? (
@@ -718,7 +718,7 @@ function ClassesTab({ data, run, submit, isSaving }: TabProps) {
                 onKeyDown={(e) => e.key === "Enter" && addSection(cls)}
                 placeholder="Add section"
                 maxLength={4}
-                className="flex-1 min-w-0 h-8 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-xs uppercase text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+                className="flex-1 min-w-0 h-8 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-xs uppercase text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)]"
               />
               <button
                 onClick={() => addSection(cls)}
@@ -730,13 +730,13 @@ function ClassesTab({ data, run, submit, isSaving }: TabProps) {
               </button>
             </div>
 
-            <div className="mt-3 pt-2.5 border-t border-[var(--fg-line)] text-[12.5px] text-slate-500">
+            <div className="mt-3 pt-2.5 border-t border-[var(--fg-line)] text-[12.5px] text-slate-600">
               {cls.subjects.length} subjects
             </div>
           </motion.div>
         ))}
         {data.classes.length === 0 && (
-          <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-500">
+          <p className="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F9FAFB] py-10 text-center text-[13px] text-slate-600">
             No classes yet. Use &quot;Add Class&quot; to create one.
           </p>
         )}
@@ -820,20 +820,20 @@ function SubjectsTab({ data, run, submit, isSaving }: TabProps) {
       <div className="bg-white rounded-xl border border-[var(--fg-line)] p-4 flex flex-col md:flex-row gap-3 md:items-end">
         <div className="flex-1 space-y-2">
           <label className="block text-xs font-medium text-slate-600">New subject</label>
-          <input
+          <input aria-label="New subject"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && create()}
             placeholder="e.g. French"
-            className="w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+            className="w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)]"
           />
         </div>
         <div className="space-y-1">
           <label className="block text-xs font-medium text-slate-600">Type</label>
-          <select
+          <select aria-label="Type"
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+            className="h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)]"
           >
             {SUBJECT_TYPES.map((t) => (
               <option key={t} value={t}>{t}</option>
@@ -873,12 +873,12 @@ function SubjectsTab({ data, run, submit, isSaving }: TabProps) {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
             <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">Subjects per class</h4>
-            <p className="text-xs text-slate-500">Pick a class, then toggle which subjects it offers.</p>
+            <p className="text-xs text-slate-600">Pick a class, then toggle which subjects it offers.</p>
           </div>
           <select
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
-            className="h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+            className="h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)]"
           >
             <option value="">Select a class...</option>
             {data.classes.map((c) => (
@@ -909,7 +909,7 @@ function SubjectsTab({ data, run, submit, isSaving }: TabProps) {
             })}
           </div>
         ) : (
-          <p className="text-[12.5px] text-slate-500">Select a class to edit its subjects.</p>
+          <p className="text-[12.5px] text-slate-600">Select a class to edit its subjects.</p>
         )}
       </div>
 
@@ -918,10 +918,10 @@ function SubjectsTab({ data, run, submit, isSaving }: TabProps) {
         {grouped.map((group) => (
           <div key={group.type} className="bg-white rounded-xl border border-[var(--fg-line)] p-4">
             <div className="flex items-center justify-between mb-4">
-              <span className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+              <span className="rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-ink)]">
                 {group.type}
               </span>
-              <span className="text-xs font-semibold text-slate-500">{group.items.length}</span>
+              <span className="text-xs font-semibold text-slate-600">{group.items.length}</span>
             </div>
             <div className="flex flex-col gap-1.5">
               {group.items.map((subject) => (
@@ -933,7 +933,7 @@ function SubjectsTab({ data, run, submit, isSaving }: TabProps) {
                   <button
                     onClick={() => { setDeleteError(null); setDeleteTarget(subject); }}
                     aria-label={`Delete ${subject.name}`}
-                    className="p-1 text-slate-400 hover:text-rose-500 transition-colors opacity-0 group-hover:opacity-100"
+                    className="p-1 text-slate-500 hover:text-rose-500 transition-colors opacity-0 group-hover:opacity-100"
                   >
                     <Trash size={14} weight="bold" />
                   </button>
@@ -1011,7 +1011,7 @@ function GradingTab({ data, run, isSaving }: TabProps) {
               onChange={(e) => setMarks(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && lookUp()}
               placeholder="e.g. 85"
-              className="w-32 h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+              className="w-32 h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)]"
             />
             <button
               onClick={lookUp}
@@ -1027,15 +1027,15 @@ function GradingTab({ data, run, isSaving }: TabProps) {
         {result && (
           <div className="flex items-center gap-4 rounded-xl border border-[var(--fg-line)] px-4 py-3">
             <div className="text-center">
-              <p className="text-[26px] leading-none font-bold text-[var(--fg-orange-deep)]">{result.grade}</p>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">Grade</p>
+              <p className="text-[26px] leading-none font-bold text-[var(--fg-ink)]">{result.grade}</p>
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">Grade</p>
             </div>
             <div className="w-px h-9 bg-[var(--fg-line)]" />
             <div className="text-center">
-              <p className={`text-lg font-bold ${result.passed ? "text-[var(--fg-orange-deep)]" : "text-[var(--fg-ink)]"}`}>
+              <p className={`text-lg font-bold ${result.passed ? "text-[var(--fg-ink)]" : "text-[var(--fg-ink)]"}`}>
                 {result.passed ? "PASS" : "FAIL"}
               </p>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">
                 Pass {result.passMark}
               </p>
             </div>
@@ -1048,12 +1048,12 @@ function GradingTab({ data, run, isSaving }: TabProps) {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
             <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">{scale.name}</h4>
-            <p className="text-xs text-slate-500">{bands.length} bands</p>
+            <p className="text-xs text-slate-600">{bands.length} bands</p>
           </div>
           <div className="flex flex-col gap-1 md:items-end">
             <div className="flex items-center gap-2">
               <label className="text-xs font-medium text-slate-600">Pass mark</label>
-              <input
+              <input aria-label="Pass mark"
                 type="number"
                 min={0}
                 max={100}
@@ -1063,7 +1063,7 @@ function GradingTab({ data, run, isSaving }: TabProps) {
                   const next = Number(e.target.value);
                   if (next !== scale.passMark) void updatePassMark(next);
                 }}
-                className="w-20 h-8 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-center text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+                className="w-20 h-8 rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-center text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)]"
               />
             </div>
             {passMarkError ? (
@@ -1075,7 +1075,7 @@ function GradingTab({ data, run, isSaving }: TabProps) {
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 border-b border-[var(--fg-line)]">
+              <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 border-b border-[var(--fg-line)]">
                 <th className="pb-3 pr-4">Marks</th>
                 <th className="pb-3 pr-4">Grade</th>
                 <th className="pb-3">Status</th>
@@ -1093,7 +1093,7 @@ function GradingTab({ data, run, isSaving }: TabProps) {
                     <td className="py-2.5">
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          pass ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]" : "bg-[var(--fg-ink)] text-white"
+                          pass ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]" : "bg-[var(--fg-ink)] text-white"
                         }`}
                       >
                         {pass ? "Pass" : "Fail"}
@@ -1105,7 +1105,7 @@ function GradingTab({ data, run, isSaving }: TabProps) {
             </tbody>
           </table>
         </div>
-        <p className="text-[11.5px] text-slate-500 mt-3">
+        <p className="text-[11.5px] text-slate-600 mt-3">
           To edit the bands themselves, change them in the database — the API replaces bands only when the
           whole set is sent, which protects this scale from partial writes.
         </p>
@@ -1226,7 +1226,7 @@ function ExamsTab({ data, submit, isSaving }: TabProps) {
                 type="checkbox"
                 checked={form.isTerm}
                 onChange={(e) => setForm({ ...form, isTerm: e.target.checked })}
-                className="h-4 w-4 accent-[var(--fg-orange)]"
+                className="h-4 w-4 accent-[var(--fg-ink)]"
               />
               Counts as a term
             </label>
@@ -1252,7 +1252,7 @@ function ExamsTab({ data, submit, isSaving }: TabProps) {
       <div className="bg-white rounded-xl border border-[var(--fg-line)] overflow-hidden">
         <table className="w-full text-[13px]">
           <thead>
-            <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 border-b border-[var(--fg-line)]">
+            <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 border-b border-[var(--fg-line)]">
               <th className="px-4 py-2.5">#</th>
               <th className="px-4 py-2.5">Exam</th>
               <th className="px-4 py-2.5">Applies to</th>
@@ -1263,23 +1263,23 @@ function ExamsTab({ data, submit, isSaving }: TabProps) {
           <tbody>
             {data.examTypes.map((exam, index) => (
               <tr key={exam.id} className="border-b border-[var(--fg-line)] last:border-b-0 hover:bg-slate-50/60 transition-colors">
-                <td className="px-4 py-2.5 text-slate-500">{index + 1}</td>
+                <td className="px-4 py-2.5 text-slate-600">{index + 1}</td>
                 <td className="px-4 py-2.5 font-semibold text-[var(--fg-ink)]">{exam.name}</td>
-                <td className="px-4 py-2.5 text-slate-500">{exam.appliesTo}</td>
+                <td className="px-4 py-2.5 text-slate-600">{exam.appliesTo}</td>
                 <td className="px-4 py-2.5">
                   {exam.isTerm ? (
-                    <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]">
+                    <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[var(--fg-soft)] text-[var(--fg-ink)]">
                       Term
                     </span>
                   ) : (
-                    <span className="text-slate-400">—</span>
+                    <span className="text-slate-500">—</span>
                   )}
                 </td>
                 <td className="px-4 py-2.5 text-right">
                   <button
                     onClick={() => { setDeleteError(null); setDeleteTarget(exam); }}
                     aria-label={`Delete ${exam.name}`}
-                    className="p-1.5 text-slate-500 hover:text-rose-500 transition-colors"
+                    className="p-1.5 text-slate-600 hover:text-rose-500 transition-colors"
                   >
                     <Trash size={15} weight="bold" />
                   </button>
@@ -1288,7 +1288,7 @@ function ExamsTab({ data, submit, isSaving }: TabProps) {
             ))}
             {data.examTypes.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-[13px] text-slate-500">
+                <td colSpan={5} className="px-4 py-10 text-center text-[13px] text-slate-600">
                   No exam types defined yet.
                 </td>
               </tr>
@@ -1320,7 +1320,7 @@ function MediumTab({ data, run, isSaving }: TabProps) {
   return (
     <div className="bg-white rounded-xl border border-[var(--fg-line)] p-5 max-w-2xl">
       <h4 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Medium of instruction</h4>
-      <p className="text-[12.5px] text-slate-500 mb-4">
+      <p className="text-[12.5px] text-slate-600 mb-4">
         Applies school-wide and appears on report cards and schedules.
       </p>
 
@@ -1357,12 +1357,12 @@ function Field({
   return (
     <div className="space-y-1">
       <label className="block text-xs font-medium text-slate-600">{label}</label>
-      <input
+      <input aria-label={label}
         type="text"
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-orange)]"
+        className="w-full h-[34px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-[var(--fg-ink)] outline-none transition-colors focus:border-[var(--fg-ink)]"
       />
     </div>
   );

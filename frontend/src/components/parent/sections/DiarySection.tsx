@@ -80,7 +80,7 @@ export default function DiarySection({ student, theme }: { student: Student; the
                   padding: "10px 20px", borderRadius: 12, border: "none",
                   cursor: "pointer", fontSize: 14, fontWeight: 700,
                   background: isActive ? (theme.isDark ? "rgba(255,255,255,0.1)" : "#FFFFFF") : "transparent",
-                  color: isActive ? "#E8832A" : theme.textMuted,
+                  color: isActive ? "#111318" : theme.textMuted,
                   boxShadow: isActive ? "0 4px 12px rgba(0,0,0,0.05)" : "none",
                   transition: "all 0.2s",
                   fontFamily: "var(--font-inter,'Inter',sans-serif)",
@@ -158,8 +158,8 @@ export default function DiarySection({ student, theme }: { student: Student; the
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <div style={{ width: 44, height: 44, borderRadius: 14, background: "rgba(232,131,42,0.08)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <CalendarBlank size={24} color="#E8832A" weight="bold" />
+                  <div style={{ width: 44, height: 44, borderRadius: 14, background: "rgba(17,19,24,0.08)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <CalendarBlank size={24} color="#111318" weight="bold" />
                   </div>
                   <div>
                     <p style={{ fontWeight: 700, fontSize: 16, color: theme.text }}>{ev.title}</p>
@@ -169,7 +169,7 @@ export default function DiarySection({ student, theme }: { student: Student; the
                 <span style={{ 
                   padding: "8px 16px", borderRadius: 12, fontSize: 13, fontWeight: 700, 
                   background: theme.isDark ? "rgba(255,255,255,0.05)" : "#F1F5F9",
-                  color: "#E8832A",
+                  color: "#111318",
                 }}>{ev.target === 'all' ? 'Announcement' : ev.target.toUpperCase()}</span>
               </motion.div>
             ))}
@@ -183,7 +183,7 @@ export default function DiarySection({ student, theme }: { student: Student; the
   );
 }
 
-const SENDER_COLOURS = ["#B8621A", "#2563EB", "#047857", "#7C3AED", "#BE185D", "#0E7490"];
+const SENDER_COLOURS = ["#334155", "#2563EB", "#047857", "#7C3AED", "#BE185D", "#0E7490"];
 const colourOf = (name: string) => {
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

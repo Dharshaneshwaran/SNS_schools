@@ -220,7 +220,7 @@ export function AttendancePage() {
       onClick={() => { setView(t.id); setSelectedClass(null); }}
       className={`h-8 rounded-full px-4 text-[12.5px] font-medium transition-colors ${
         view === t.id
-          ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] font-semibold border border-orange-200"
+          ? "bg-[var(--fg-soft)] text-[var(--fg-ink)] font-semibold border border-slate-200"
           : "border border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
       }`}
     >
@@ -291,7 +291,7 @@ export function AttendancePage() {
             key={m}
             onClick={() => setMode(m)}
             className={`flex h-7 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
-              mode === m ? "bg-white text-[var(--fg-orange-deep)] shadow-sm" : "text-slate-600"
+              mode === m ? "bg-white text-[var(--fg-ink)] shadow-sm" : "text-slate-600"
             }`}
           >
             {m === "Present" ? <Check size={12} weight="bold" /> : <X size={12} weight="bold" />}
@@ -346,19 +346,19 @@ export function AttendancePage() {
               <StatStrip
                 cells={[
                   { label: "Total Faculty", value: String(teacherCounts.total), dot: "bg-[var(--fg-ink)]" },
-                  { label: "Present", value: String(teacherCounts.present), tag: `${pctOf(teacherCounts.present, teacherCounts.total)}%`, dot: "bg-[var(--fg-orange)]", warm: true },
+                  { label: "Present", value: String(teacherCounts.present), tag: `${pctOf(teacherCounts.present, teacherCounts.total)}%`, dot: "bg-[var(--fg-ink)]", warm: true },
                   { label: "Absent", value: String(teacherCounts.absent), tag: `${pctOf(teacherCounts.absent, teacherCounts.total)}%`, dot: "bg-[var(--fg-ink)]" },
                   { label: "Not Marked", value: String(teacherCounts.notMarked), tag: `${pctOf(teacherCounts.notMarked, teacherCounts.total)}%`, dot: "bg-slate-400" },
                 ]}
                 bar={[
-                  { pct: pctOf(teacherCounts.present, teacherCounts.total), cls: "bg-[var(--fg-orange)]" },
+                  { pct: pctOf(teacherCounts.present, teacherCounts.total), cls: "bg-[var(--fg-ink)]" },
                   { pct: pctOf(teacherCounts.absent, teacherCounts.total), cls: "bg-[var(--fg-ink)]" },
                 ]}
               />
 
               <div>
                 <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Faculty Attendance</h3>
-                <p className="mt-0.5 text-[11.5px] text-slate-500">
+                <p className="mt-0.5 text-[11.5px] text-slate-600">
                   {canMarkAllTeachers
                     ? `Mode: Click any tick box to mark ${mode} (unmarked stay as-is) · ${today}`
                     : `Mark your own attendance · ${today}`}
@@ -376,7 +376,7 @@ export function AttendancePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <SearchBox value={teacherSearch} onChange={setTeacherSearch} placeholder="Search teacher or Emp ID..." />
                   <select
-                    value={deptFilter}
+                    value={deptFilter} aria-label="Filter by department"
                     onChange={(e) => setDeptFilter(e.target.value)}
                     className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-2.5 text-xs text-slate-600 outline-none"
                   >
@@ -406,7 +406,7 @@ export function AttendancePage() {
                         <span key="e" className="text-xs font-bold text-slate-600">{teacher.empId.length > 14 ? `#${teacher.empId.slice(0, 8)}` : teacher.empId}</span>,
                         <div key="n">
                           <div className="font-bold text-[var(--fg-ink)]">{teacher.name}</div>
-                          <div className="text-[11px] text-slate-500">{teacher.designation}</div>
+                          <div className="text-[11px] text-slate-600">{teacher.designation}</div>
                         </div>,
                         <span key="d" className="text-slate-600">{teacher.department || "N/A"}</span>,
                         <StatusPill key="s" status={st} />,
@@ -421,10 +421,10 @@ export function AttendancePage() {
               ) : (
                 <div className="py-16 text-center">
                   <Users size={40} weight="duotone" className="mx-auto mb-3 text-slate-300" />
-                  <p className="text-sm font-semibold text-slate-500">
+                  <p className="text-sm font-semibold text-slate-600">
                     {canMarkAllTeachers ? "No teachers found in the database." : "Your attendance record was not found."}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-slate-500">
                     {canMarkAllTeachers ? "Add teacher accounts to see them here." : "Ask the admin to add your faculty profile."}
                   </p>
                 </div>
@@ -439,12 +439,12 @@ export function AttendancePage() {
             <div className="space-y-4">
               <StatStrip
                 cells={[
-                  { label: "Total Present", value: String(data.summary.present), tag: `${pctOf(data.summary.present, marked)}%`, dot: "bg-[var(--fg-orange)]", warm: true },
+                  { label: "Total Present", value: String(data.summary.present), tag: `${pctOf(data.summary.present, marked)}%`, dot: "bg-[var(--fg-ink)]", warm: true },
                   { label: "Absent", value: String(data.summary.onLeave), tag: `${pctOf(data.summary.onLeave, marked)}%`, dot: "bg-[var(--fg-ink)]" },
                   { label: "Late Arrivals", value: String(data.summary.lateArrivals), tag: `${pctOf(data.summary.lateArrivals, marked)}%`, dot: "bg-slate-400" },
                 ]}
                 bar={[
-                  { pct: pctOf(data.summary.present, marked), cls: "bg-[var(--fg-orange)]" },
+                  { pct: pctOf(data.summary.present, marked), cls: "bg-[var(--fg-ink)]" },
                   { pct: pctOf(data.summary.onLeave, marked), cls: "bg-[var(--fg-ink)]" },
                 ]}
               />
@@ -452,12 +452,12 @@ export function AttendancePage() {
               <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fg-line)] pb-3">
                 <div>
                   <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Class-wise Report</h3>
-                  <p className="mt-0.5 text-[11.5px] text-slate-500">Click any class to mark or view student attendance</p>
+                  <p className="mt-0.5 text-[11.5px] text-slate-600">Click any class to mark or view student attendance</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <SearchBox value={classSearch} onChange={setClassSearch} placeholder="Search class..." />
                   <select
-                    value={pctFilter}
+                    value={pctFilter} aria-label="Filter by attendance"
                     onChange={(e) => setPctFilter(e.target.value)}
                     className="h-8 rounded-lg border border-[var(--fg-line)] bg-white px-2.5 text-xs text-slate-600 outline-none"
                   >
@@ -483,14 +483,14 @@ export function AttendancePage() {
                     <button
                       key="c"
                       onClick={() => { setSelectedClass(entry.class); setView("student"); }}
-                      className="flex items-center gap-1 font-bold text-[var(--fg-ink)] hover:text-[var(--fg-orange)] transition-colors"
+                      className="flex items-center gap-1 font-bold text-[var(--fg-ink)] hover:text-[var(--fg-ink)] transition-colors"
                     >
                       {entry.class} <CaretRight size={11} weight="bold" />
                     </button>,
                     <span key="t" className="text-slate-600">{entry.total}</span>,
                     <span key="p" className="text-slate-600">{entry.present}</span>,
                     <span key="a" className="text-slate-600">{entry.absent}</span>,
-                    <span key="pc" className="rounded-full bg-[var(--fg-orange-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-orange-deep)]">
+                    <span key="pc" className="rounded-full bg-[var(--fg-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--fg-ink)]">
                       {entry.percentage}
                     </span>,
                   ],
@@ -509,19 +509,19 @@ export function AttendancePage() {
                 <StatStrip
                   cells={[
                     { label: "Total Students", value: totalStudents.toLocaleString(), tag: `${CLASSES.length} Classes`, dot: "bg-[var(--fg-ink)]" },
-                    { label: "Present", value: String(data.summary.present), tag: `${pctOf(data.summary.present, marked)}%`, dot: "bg-[var(--fg-orange)]", warm: true },
+                    { label: "Present", value: String(data.summary.present), tag: `${pctOf(data.summary.present, marked)}%`, dot: "bg-[var(--fg-ink)]", warm: true },
                     { label: "Absent", value: String(data.summary.onLeave), tag: `${pctOf(data.summary.onLeave, marked)}%`, dot: "bg-[var(--fg-ink)]" },
                     { label: "Late Arrivals", value: String(data.summary.lateArrivals), tag: `${pctOf(data.summary.lateArrivals, marked)}%`, dot: "bg-slate-400" },
                   ]}
                   bar={[
-                    { pct: pctOf(data.summary.present, marked), cls: "bg-[var(--fg-orange)]" },
+                    { pct: pctOf(data.summary.present, marked), cls: "bg-[var(--fg-ink)]" },
                     { pct: pctOf(data.summary.onLeave, marked), cls: "bg-[var(--fg-ink)]" },
                   ]}
                 />
                 <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--fg-line)] pb-3">
                   <div>
                     <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Select Class &amp; Section</h3>
-                    <p className="mt-0.5 text-[11.5px] text-slate-500">{CLASSES.length} active sections</p>
+                    <p className="mt-0.5 text-[11.5px] text-slate-600">{CLASSES.length} active sections</p>
                   </div>
                   <SearchBox value={classSearch} onChange={setClassSearch} placeholder="Search class..." />
                 </div>
@@ -530,16 +530,16 @@ export function AttendancePage() {
                     <button
                       key={cls}
                       onClick={() => setSelectedClass(cls)}
-                      className="rounded-xl border border-[var(--fg-line)] bg-white p-3 text-left transition-colors hover:border-[var(--fg-orange)]"
+                      className="rounded-xl border border-[var(--fg-line)] bg-white p-3 text-left transition-colors hover:border-[var(--fg-ink)]"
                     >
                       <span className="block text-[14px] font-bold text-[var(--fg-ink)]">{cls}</span>
-                      <span className="mt-0.5 block text-[11.5px] text-slate-500">
+                      <span className="mt-0.5 block text-[11.5px] text-slate-600">
                         {data.studentsAttendance[cls]?.length || 0} students
                       </span>
                     </button>
                   ))}
                   {visibleClassCards.length === 0 && (
-                    <p className="col-span-full py-8 text-center text-sm text-slate-400">No classes found.</p>
+                    <p className="col-span-full py-8 text-center text-sm text-slate-500">No classes found.</p>
                   )}
                 </div>
               </div>
@@ -554,7 +554,7 @@ export function AttendancePage() {
                   </button>
                   <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">Student Attendance</h3>
                 </div>
-                <p className="-mt-2 text-[11.5px] text-slate-500">Currently viewing records for Class {selectedClass}</p>
+                <p className="-mt-2 text-[11.5px] text-slate-600">Currently viewing records for Class {selectedClass}</p>
 
                 {markControls(getStudentCount(), markAllStudentsPresent, markAllStudentsAbsent, handleSaveStudentAttendance)}
 
@@ -607,7 +607,7 @@ export function AttendancePage() {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-50">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900 tracking-tight">Attendance Rules</h3>
-                    <p className="text-xs text-slate-500 font-medium mt-1">
+                    <p className="text-xs text-slate-600 font-medium mt-1">
                       These drive the late mark, the low-attendance list and the absence alerts.
                     </p>
                   </div>
@@ -618,7 +618,7 @@ export function AttendancePage() {
                       <button
                         onClick={handleSaveRules}
                         disabled={savingRules || !rulesDraft}
-                        className="flex items-center gap-2 px-5 py-2.5 bg-[#E8832A] text-white rounded-2xl font-bold text-sm shadow-lg hover:bg-[#e66a3e] transition-all disabled:opacity-60"
+                        className="flex items-center gap-2 px-5 py-2.5 bg-[#111318] text-white rounded-2xl font-bold text-sm shadow-lg hover:bg-[#e66a3e] transition-all disabled:opacity-60"
                       >
                         {savingRules ? <SpinnerGap size={16} className="animate-spin" /> : <FloppyDisk size={16} weight="bold" />}
                         {savingRules ? "Saving..." : "Save Rules"}
@@ -628,7 +628,7 @@ export function AttendancePage() {
                 </div>
 
                 {!canEditRules && (
-                  <p className="mb-5 text-[11px] font-bold text-slate-400 bg-slate-50 px-4 py-2.5 rounded-xl">
+                  <p className="mb-5 text-[11px] font-bold text-slate-500 bg-slate-50 px-4 py-2.5 rounded-xl">
                     Only an admin can change these.
                   </p>
                 )}
@@ -636,7 +636,7 @@ export function AttendancePage() {
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {RULE_FIELDS.map((field) => (
                     <div key={field.key} className="space-y-2">
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                         {field.label}
                       </label>
                       <div className="relative">
@@ -650,13 +650,13 @@ export function AttendancePage() {
                             const next = Number(e.target.value);
                             setRulesDraft((prev) => ({ ...(prev ?? {}), [field.key]: next }));
                           }}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 pr-24 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#E8832A]/10 disabled:cursor-not-allowed disabled:text-slate-500"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 pr-24 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-[#111318]/10 disabled:cursor-not-allowed disabled:text-slate-600"
                         />
-                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                           {field.suffix}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400 font-medium leading-snug">{field.hint}</p>
+                      <p className="text-[11px] text-slate-600 font-medium leading-snug">{field.hint}</p>
                     </div>
                   ))}
                 </div>
@@ -665,7 +665,7 @@ export function AttendancePage() {
               {/* ── Needs attention ───────────────────────────────── */}
               <div>
                 <h3 className="text-lg font-bold text-slate-900 tracking-tight mb-1">Needs attention</h3>
-                <p className="text-xs text-slate-500 font-medium mb-5">
+                <p className="text-xs text-slate-600 font-medium mb-5">
                   Computed live from today&apos;s marks and the rules above.
                 </p>
 
@@ -752,10 +752,10 @@ function AttentionRow({ primary, secondary, trailing }: { primary: string; secon
     <div className="flex items-center justify-between gap-3 py-2.5 border-b border-slate-50 last:border-0">
       <div className="min-w-0">
         <p className="text-sm font-bold text-slate-900 truncate">{primary}</p>
-        <p className="text-[11px] text-slate-400 font-medium truncate">{secondary}</p>
+        <p className="text-[11px] text-slate-600 font-medium truncate">{secondary}</p>
       </div>
       {trailing && (
-        <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg">
+        <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg">
           {trailing}
         </span>
       )}
@@ -802,7 +802,7 @@ function AttentionCard({
 
       <div className="flex-1">
         {count === 0 ? (
-          <p className="text-xs text-slate-400 font-medium py-4">{empty}</p>
+          <p className="text-xs text-slate-500 font-medium py-4">{empty}</p>
         ) : (
           children
         )}
@@ -826,15 +826,15 @@ function StatStrip({
         {cells.map((c) => (
           <div key={c.label} className="px-4 py-3">
             <div className="flex items-start justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-600">
                 <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
                 {c.label}
               </p>
               {c.tag ? (<span
                 className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                   c.warm
-                    ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
-                    : "border border-dashed border-slate-300 text-slate-500"
+                    ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
+                    : "border border-dashed border-slate-300 text-slate-600"
                 }`}
               >
                 {c.tag}
@@ -856,12 +856,12 @@ function StatStrip({
 function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <label className="flex h-8 items-center gap-2 rounded-lg border border-[var(--fg-line)] bg-white px-2.5">
-      <MagnifyingGlass size={13} className="text-slate-400" />
+      <MagnifyingGlass size={13} className="text-slate-500" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-52 bg-transparent text-xs outline-none placeholder:text-slate-400"
+        className="w-52 bg-transparent text-xs outline-none placeholder:text-slate-500"
       />
     </label>
   );
@@ -906,10 +906,10 @@ function StatusPill({ status }: { status: string }) {
   const label = status === "P" ? "Present" : status === "A" ? "Absent" : status === "L" ? "Leave" : status;
   const cls =
     label === "Present"
-      ? "bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+      ? "bg-[var(--fg-soft)] text-[var(--fg-ink)]"
       : label === "Absent"
       ? "bg-[var(--fg-ink)] text-white"
-      : "border border-dashed border-slate-300 text-slate-500";
+      : "border border-dashed border-slate-300 text-slate-600";
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>{label}</span>;
 }
 
@@ -922,7 +922,7 @@ function TickBox({ status, onClick }: { status: string; onClick: () => void }) {
       onClick={onClick}
       className={`flex h-6 w-6 items-center justify-center rounded-md transition-colors ${
         isPresent
-          ? "border border-orange-300 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)]"
+          ? "border border-slate-200 bg-[var(--fg-soft)] text-[var(--fg-ink)]"
           : isAbsent
           ? "bg-[var(--fg-ink)] text-white"
           : "border border-dashed border-slate-300 text-transparent hover:border-slate-400"
@@ -949,7 +949,7 @@ function AttTable({
         <thead>
           <tr className="border-b border-[var(--fg-line)]">
             {columns.map((c) => (
-              <th key={c.label} className={`px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 ${c.cls ?? ""}`}>
+              <th key={c.label} className={`px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 ${c.cls ?? ""}`}>
                 {c.label}
               </th>
             ))}
@@ -965,7 +965,7 @@ function AttTable({
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={columns.length} className="py-10 text-center text-sm text-slate-400">{empty}</td>
+              <td colSpan={columns.length} className="py-10 text-center text-sm text-slate-500">{empty}</td>
             </tr>
           )}
         </tbody>

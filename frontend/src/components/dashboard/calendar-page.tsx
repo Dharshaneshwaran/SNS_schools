@@ -231,27 +231,27 @@ export function CalendarPage() {
           {/* Unified Top Header: Title + Month Controls */}
           <div className="px-5 pt-4 pb-3.5 border-b border-[var(--fg-line)] flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
             <div className="flex flex-col">
-              <p className="flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-orange)]" />
+              <p className="flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--fg-ink)]" />
                 Schedule &amp; Events
               </p>
               <div className="mt-1 flex items-center gap-2">
-                <CalendarIcon size={22} weight="duotone" className="text-[var(--fg-orange)]" />
+                <CalendarIcon size={22} weight="duotone" className="text-[var(--fg-ink)]" />
                 <h1 className="font-display text-[28px] leading-8 font-bold tracking-tight text-[var(--fg-ink)]">School Schedule</h1>
               </div>
-              <p className="mt-0.5 text-[12.5px] text-slate-500">Academic events, exams and holidays for the current year.</p>
+              <p className="mt-0.5 text-[12.5px] text-slate-600">Academic events, exams and holidays for the current year.</p>
             </div>
 
             <div className="flex items-center gap-4">
               <h2 className="text-[15px] font-bold text-[var(--fg-ink)] leading-none">
-                {monthName} <span className="text-slate-400 font-medium ml-1">{year}</span>
+                {monthName} <span className="text-slate-500 font-medium ml-1">{year}</span>
               </h2>
               <div className="flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden">
-                <button onClick={handlePrevMonth} className="h-8 w-8 flex items-center justify-center hover:bg-slate-50 text-slate-500 transition-colors">
+                <button onClick={handlePrevMonth} aria-label="Previous month" className="h-8 w-8 flex items-center justify-center hover:bg-slate-50 text-slate-600 transition-colors">
                   <CaretLeft size={14} weight="bold" />
                 </button>
                 <div className="w-px h-5 bg-[var(--fg-line)]"></div>
-                <button onClick={handleNextMonth} className="h-8 w-8 flex items-center justify-center hover:bg-slate-50 text-slate-500 transition-colors">
+                <button onClick={handleNextMonth} aria-label="Next month" className="h-8 w-8 flex items-center justify-center hover:bg-slate-50 text-slate-600 transition-colors">
                   <CaretRight size={14} weight="bold" />
                 </button>
               </div>
@@ -271,7 +271,7 @@ export function CalendarPage() {
             {/* Grid Headers - Compact */}
             <div className="grid grid-cols-7 border-b border-[var(--fg-line)] bg-[#F6F7F9] shrink-0">
               {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(d => (
-                <div key={d} className="py-2 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                <div key={d} className="py-2 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600">
                   <span className="hidden md:inline">{d}</span>
                   <span className="md:hidden">{d.substring(0, 3)}</span>
                 </div>
@@ -292,10 +292,10 @@ export function CalendarPage() {
 
             {!isLoading && loadError && (
               <div className="flex-1 flex flex-col items-center justify-center gap-3 py-16">
-                <p className="text-[13px] text-slate-500">{loadError}</p>
+                <p className="text-[13px] text-slate-600">{loadError}</p>
                 <button
                   onClick={() => void loadEvents(monthKey)}
-                  className="text-[var(--fg-orange-deep)] text-[13px] font-semibold hover:underline"
+                  className="text-[var(--fg-ink)] text-[13px] font-semibold hover:underline"
                 >
                   Retry
                 </button>
@@ -316,7 +316,7 @@ export function CalendarPage() {
                     {day && (
                       <>
                         <div className="flex justify-between items-start mb-1">
-                          <span className={`text-[11px] font-semibold w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-[var(--fg-ink)] text-white' : 'text-slate-500'}`}>
+                          <span className={`text-[11px] font-semibold w-5 h-5 flex items-center justify-center rounded-full ${isToday ? 'bg-[var(--fg-ink)] text-white' : 'text-slate-600'}`}>
                             {day}
                           </span>
                         </div>
@@ -352,7 +352,7 @@ export function CalendarPage() {
           {/* Bottom Section - Condensed */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 shrink-0">
             {/* Upcoming Schedule - Slimmed */}
-            <div className="bg-[var(--fg-orange-soft)] rounded-2xl border border-orange-200 p-5 relative overflow-hidden">
+            <div className="bg-[var(--fg-soft)] rounded-2xl border border-slate-200 p-5 relative overflow-hidden">
               <div className="relative z-10 flex flex-col md:flex-row gap-5">
                 <div className="shrink-0">
                   <h3 className="text-[15px] font-bold mb-2 text-[var(--fg-ink)]">Next Events</h3>
@@ -360,19 +360,19 @@ export function CalendarPage() {
                 
                 <div className="grid grid-cols-2 gap-x-5 gap-y-3 flex-1">
                   {upcoming.length === 0 && (
-                    <p className="col-span-2 text-[12.5px] text-slate-500 self-center">
+                    <p className="col-span-2 text-[12.5px] text-slate-600 self-center">
                       Nothing scheduled ahead.
                     </p>
                   )}
                   {upcoming.map(event => (
                     <div key={event.id} className="flex gap-2.5 group/item cursor-pointer">
-                      <div className="w-10 h-10 rounded-lg bg-white text-[var(--fg-orange-deep)] flex flex-col items-center justify-center shrink-0 border border-orange-200 group-hover/item:bg-[var(--fg-ink)] group-hover/item:text-white group-hover/item:border-[var(--fg-ink)] transition-colors">
+                      <div className="w-10 h-10 rounded-lg bg-white text-[var(--fg-ink)] flex flex-col items-center justify-center shrink-0 border border-slate-200 group-hover/item:bg-[var(--fg-ink)] group-hover/item:text-white group-hover/item:border-[var(--fg-ink)] transition-colors">
                         <span className="text-[9px] font-semibold uppercase">{new Date(event.date).toLocaleString('default', { month: 'short' })}</span>
                         <span className="text-sm font-bold leading-none">{new Date(event.date).getDate()}</span>
                       </div>
                       <div className="min-w-0 flex flex-col justify-center">
                         <p className="font-semibold text-[13px] truncate text-[var(--fg-ink)]">{event.title}</p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{event.time || "All day"}</p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">{event.time || "All day"}</p>
                       </div>
                     </div>
                   ))}
@@ -395,8 +395,8 @@ export function CalendarPage() {
                   </div>
                 ))}
               </div>
-              <div className="hidden sm:flex shrink-0 ml-4 items-center gap-2 text-slate-400 font-semibold text-[11px] uppercase tracking-[0.08em]">
-                <CalendarIcon size={16} weight="duotone" className="text-[var(--fg-orange)]" />
+              <div className="hidden sm:flex shrink-0 ml-4 items-center gap-2 text-slate-500 font-semibold text-[11px] uppercase tracking-[0.08em]">
+                <CalendarIcon size={16} weight="duotone" className="text-[var(--fg-ink)]" />
                 SNS Academy
               </div>
             </div>
@@ -512,7 +512,7 @@ export function CalendarPage() {
               </PanelField>
               <PanelField label="Location" className="sm:col-span-2">
                 <div className="relative">
-                  <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
                     type="text"
                     value={formData.location}
