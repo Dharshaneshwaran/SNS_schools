@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import type { Prisma } from '@prisma/client';
+import { schoolNow } from '../common/school-time';
 
 export class CreateEventDto {
   title: string;
@@ -90,7 +91,7 @@ export class CalendarService {
 
   /** Next N events from today - used by dashboard "upcoming" cards. */
   async upcoming(limit = 5) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = schoolNow().date;
     return this.prisma.academicEvent.findMany({
       where: { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] },
       orderBy: { date: 'asc' },

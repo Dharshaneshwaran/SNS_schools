@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { PrismaService } from '../prisma.service';
 import { studentKeys } from '../common/utils/student-keys';
+import { schoolNow } from '../common/school-time';
 
 @Injectable()
 export class DashboardService {
@@ -215,9 +216,9 @@ export class DashboardService {
   }
 
   async getParentOverview(studentId: string) {
-    const now = new Date();
-    const currentMonth = now.getMonth() + 1;
-    const currentYear = now.getFullYear();
+    const nowIst = schoolNow();
+    const currentMonth = Number(nowIst.month);
+    const currentYear = Number(nowIst.date.slice(0, 4));
     const monthStr = `${currentYear}-${currentMonth.toString().padStart(2, '0')}`;
 
     // Get attendance records for current month. The caller may pass the profile
@@ -250,7 +251,7 @@ export class DashboardService {
     return {
       attendance: {
         value: `${attendancePercentage}%`,
-        sub: `Month of ${now.toLocaleString('default', { month: 'long' })}`,
+        sub: `Month of ${new Date(currentYear, currentMonth - 1, 1).toLocaleString('en-GB', { month: 'long' })}`,
       },
       exam: {
         value: examGrade,
@@ -260,12 +261,7 @@ export class DashboardService {
   }
 
   async getTeacherOverview(teacherId: string) {
-    const today = new Date();
-    const dateString = today.toISOString().split('T')[0];
-    const month = (today.getMonth() + 1).toString().padStart(2, '0');
-    const day = today.getDate().toString().padStart(2, '0');
-    const dayName = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][today.getDay()];
-    const currentTime = today.toTimeString().slice(0, 5); // HH:MM
+    const { date: dateString, month, day, dayName, time: currentTime } = schoolNow();
 
     // The database is remote, so the independent queries run together instead of one after another.
     const [todayAttendance, taught, classTeacherOf, studentProfiles, teacherProfiles, upcomingClass, latestAnnouncement] = await Promise.all([

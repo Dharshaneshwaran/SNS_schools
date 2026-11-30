@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { buildDailySummary } from './daily-summary';
 import { studentKeys } from '../common/utils/student-keys';
 import { classKeyMap, loadClasses, toClassCode } from '../common/utils/class-keys';
+import { schoolNow } from '../common/school-time';
 
 @Injectable()
 export class AttendanceService {
@@ -100,7 +101,7 @@ export class AttendanceService {
   }
 
   async getAttendance() {
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    const today = schoolNow().date; // YYYY-MM-DD in India time
 
     // The database is remote: every independent query runs at the same time. The streak and
     // low-attendance figures only need recent history, so older rows are not read on every call.
