@@ -144,7 +144,7 @@ main()
   .finally(async () => {
     const del = await prisma.examResult.deleteMany({ where: { term: TERM } });
     const msg = await prisma.message.deleteMany({ where: { text: { startsWith: 'ZZ' } } });
-    await prisma.notification.deleteMany({ where: { OR: [{ message: { contains: TERM } }, { title: { in: ['Marks waiting for review', 'Marks returned', 'Results published'] }, message: { contains: 'ZZ' } }] } });
+    await prisma.notification.deleteMany({ where: { OR: [{ message: { contains: 'ZZ' } }, { title: { contains: 'ZZ' } }] } });
     console.log(`cleanup: ${del.count} result rows, ${msg.count} messages`);
     const failed = results.filter((r) => !r.ok);
     console.log(`\n${results.length - failed.length}/${results.length} checks passed`);

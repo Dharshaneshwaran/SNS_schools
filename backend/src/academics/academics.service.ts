@@ -346,7 +346,7 @@ export class AcademicsService {
         data: this.strip(meta),
         include: { bands: { orderBy: { sortOrder: 'desc' } } },
       });
-    });
+    }, { timeout: 30_000, maxWait: 10_000 });
   }
 
   async deleteGradingScale(id: string) {

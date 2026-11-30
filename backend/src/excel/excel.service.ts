@@ -387,7 +387,7 @@ export class ExcelService {
           include: { studentProfile: true },
         });
         return row;
-      });
+      }, { timeout: 30_000, maxWait: 10_000 });
 
       created.push({
         name: user.name,

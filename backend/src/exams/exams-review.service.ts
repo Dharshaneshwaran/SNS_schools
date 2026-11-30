@@ -76,13 +76,16 @@ export class ExamsReviewService {
   /** Everything the review screen needs: the sheet, who entered what, and the numbers to cross-check. */
   async sheet(q: { class: string; section: string; term: string }, actor: Actor) {
     if (!q.class || !q.section || !q.term) throw new BadRequestException('class, section and term are required.');
-    const students = await this.classStudents(q.class, q.section);
+    const [students, scheme, editable] = await Promise.all([
+      this.classStudents(q.class, q.section),
+      this.exams.schemeFor(q.class, q.term),
+      this.editableSubjects(actor, q.class, q.section),
+    ]);
     const keyToIndex = new Map<string, number>();
     students.forEach((s, i) => [s.profileId, s.studentId, s.userId].forEach((k) => keyToIndex.set(k, i)));
     const rows = keyToIndex.size
       ? await this.prisma.examResult.findMany({ where: { term: q.term, studentId: { in: [...keyToIndex.keys()] } } })
       : [];
-    const scheme = await this.exams.schemeFor(q.class, q.term);
 
     const bySubject = new Map<string, typeof rows>();
     const marks: Record<string, Record<string, unknown>>[] = students.map(() => ({}) as Record<string, Record<string, unknown>>);
@@ -127,7 +130,7 @@ export class ExamsReviewService {
       class: q.class,
       section: q.section,
       term: q.term,
-      editable: await this.editableSubjects(actor, q.class, q.section),
+      editable,
       students: students.map((s, i) => ({ profileId: s.profileId, studentId: s.studentId, name: s.name, marks: marks[i] })),
       subjects,
     };
@@ -225,7 +228,8 @@ export class ExamsReviewService {
     const students = await this.classStudents(body.class, body.section);
     const keys = students.flatMap((s) => [s.profileId, s.studentId]);
     const result = await this.prisma.examResult.updateMany({
-      where: { term: body.term, studentId: { in: keys }, status: 'submitted', ...(body.subjects?.length ? { subject: { in: body.subjects } } : {}) },
+      // Rows the teachers sent in, plus rows the office typed in itself (the office is the reviewer).
+      where: { term: body.term, studentId: { in: keys }, OR: [{ status: 'submitted' }, { status: 'draft', enteredById: actor.sub }], ...(body.subjects?.length ? { subject: { in: body.subjects } } : {}) },
       data: { status: 'published', reviewedById: actor.sub, reviewedAt: new Date(), reviewNote: null },
     });
     if (result.count > 0) {

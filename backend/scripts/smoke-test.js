@@ -353,7 +353,7 @@ const createdStaff = [];
     const officeToClass = await http(admin, 'POST', '/messaging/send', { groupId: classG.id, text: 'ZZ Smoke office to class' });
     check('office can write to a class', officeToClass.status === 201, brief(officeToClass));
     const chatGroups = (await http(chatToken, 'GET', '/messaging/groups')).json;
-    check('pupil sees exactly one conversation: their class, read-only', chatGroups.length === 1 && chatGroups[0].kind === 'class' && chatGroups[0].canPost === false && chatGroups[0].id === classG.id, JSON.stringify(chatGroups.map((g) => `${g.kind}:${g.canPost}`)));
+    check('pupil sees only their class and subject groups, all read-only, class group first', chatGroups.length >= 1 && chatGroups.every((g) => (g.kind === 'class' || g.kind === 'subject') && g.canPost === false) && chatGroups[0].id === classG.id, JSON.stringify(chatGroups.map((g) => `${g.kind}:${g.canPost}`)));
     const chatMsgs = await http(chatToken, 'GET', `/messaging/messages/${classG.id}`);
     check('pupil reads the class messages', chatMsgs.status === 200 && chatMsgs.json.some((m) => m.text === 'ZZ Smoke class teacher to pupils'), brief(chatMsgs));
     const pupilSend = await http(chatToken, 'POST', '/messaging/send', { groupId: classG.id, text: 'ZZ Smoke pupil reply' });

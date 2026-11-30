@@ -102,19 +102,22 @@ export class AttendanceService {
   async getAttendance() {
     const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 
+    // The database is remote: every independent query runs at the same time. The streak and
+    // low-attendance figures only need recent history, so older rows are not read on every call.
+    const since = new Date(Date.now() - 90 * 86_400_000).toISOString().split('T')[0];
+    const [students, todayRecords, structure, teachers, rules, pendingLeaves, allRecords] = await Promise.all([
+      this.prisma.user.findMany({ where: { role: 'parent' }, include: { studentProfile: true }, orderBy: { name: 'asc' } }),
+      this.prisma.attendance.findMany({ where: { date: today } }),
+      loadClasses(this.prisma),
+      this.prisma.user.findMany({ where: { role: { in: ['teacher', 'admin'] }, status: 'active' }, include: { teacherProfile: true }, orderBy: { name: 'asc' } }),
+      this.getRules(),
+      this.prisma.leaveApplication.findMany({ where: { status: 'pending' }, orderBy: { startDate: 'asc' } }),
+      this.prisma.attendance.findMany({ where: { class: { not: 'FACULTY' }, date: { gte: since } }, orderBy: { date: 'asc' } }),
+    ]);
+
     // ─── Student attendance ───────────────────────────────────────
-    const students = await this.prisma.user.findMany({
-      where: { role: 'parent' },
-      include: { studentProfile: true },
-      orderBy: { name: 'asc' },
-    });
 
     const activeStudents = students.filter((student) => student.status === 'active');
-
-    // Fetch today's attendance records in one query
-    const todayRecords = await this.prisma.attendance.findMany({
-      where: { date: today },
-    });
 
     // Index attendance by studentId for fast lookup
     const attendanceMap = new Map<string, string>();
@@ -123,7 +126,6 @@ export class AttendanceService {
     });
 
     // Every class-section in the school appears, in school order, even before it has pupils.
-    const structure = await loadClasses(this.prisma);
     const classKeys = classKeyMap(structure);
     const classGroups: Record<string, typeof activeStudents> = {};
     for (const c of structure) {
@@ -189,12 +191,6 @@ export class AttendanceService {
     );
 
     // ─── Teacher attendance ───────────────────────────────────────
-    const teachers = await this.prisma.user.findMany({
-      where: { role: { in: ['teacher', 'admin'] }, status: 'active' },
-      include: { teacherProfile: true },
-      orderBy: { name: 'asc' },
-    });
-
     // Look up today's teacher attendance (stored with class = 'FACULTY')
     let teacherPresent = 0;
     let teacherAbsent = 0;
@@ -215,7 +211,6 @@ export class AttendanceService {
     });
 
     // ─── Rules, late arrivals, leave requests, low attendance ──────────
-    const rules = await this.getRules();
 
     // Students marked "L"/"Late" today. The schema has no clock-in time,
     // so lateness is whatever the marker chose to record rather than a
@@ -240,10 +235,6 @@ export class AttendanceService {
     }));
 
     // Pending leave applications, instead of the hardcoded empty array.
-    const pendingLeaves = await this.prisma.leaveApplication.findMany({
-      where: { status: 'pending' },
-      orderBy: { startDate: 'asc' },
-    });
     const leaveRequests = pendingLeaves.map((leave) => ({
       id: leave.id,
       studentName: leave.studentName,
@@ -257,10 +248,6 @@ export class AttendanceService {
     }));
 
     // Per-student attendance against the configured floor.
-    const allRecords = await this.prisma.attendance.findMany({
-      where: { class: { not: 'FACULTY' } },
-      orderBy: { date: 'asc' },
-    });
     const perStudent = new Map<
       string,
       { total: number; present: number; streak: number; longestStreak: number }

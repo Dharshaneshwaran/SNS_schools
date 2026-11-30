@@ -379,7 +379,7 @@ export function ResultsPage() {
       // Anything the office typed or corrected is saved before it goes out.
       if (studentsToSave().length) await saveDraft();
       const r = await publishMarks({ class: selectedClassInfo.rawClass, section: selectedClassInfo.rawSection, term });
-      if (!r.published) { setPublishError("No subject is waiting for review. Ask the teachers to submit their marks first."); await loadSheet(selectedClassInfo, term); return; }
+      if (!r.published) { setPublishError("Nothing to publish yet. Ask the teachers to submit their marks, or enter them here first."); await loadSheet(selectedClassInfo, term); return; }
       await getTermsSafe();
       refreshPending();
       setDoneKind("published");
@@ -624,11 +624,11 @@ export function ResultsPage() {
                       {isOffice ? (
                         <button
                           onClick={handlePublish}
-                          disabled={busy !== null || !(sheet?.subjects ?? []).some((s) => s.status === "submitted")}
-                          title="Publishes every subject the teachers have submitted"
+                          disabled={busy !== null || !((sheet?.subjects ?? []).some((s) => s.status === "submitted") || studentsToSave().length > 0)}
+                          title="Publishes the subjects the teachers submitted and any marks you entered yourself"
                           className="flex h-8 items-center gap-2 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
                         >
-                          {busy === "publish" ? "Publishing…" : "Publish submitted"}
+                          {busy === "publish" ? "Publishing…" : "Publish results"}
                           <CloudArrowUp size={15} weight="fill" />
                         </button>
                       ) : (

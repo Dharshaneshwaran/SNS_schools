@@ -258,8 +258,10 @@ export class UsersService implements OnModuleInit {
         await tx.teacherProfile.deleteMany({ where: { userId: id } });
         await tx.studentProfile.deleteMany({ where: { userId: id } });
         await tx.groupMember.deleteMany({ where: { userId: id } });
+        await tx.notification.deleteMany({ where: { userId: id } });
+        await tx.fCMToken.deleteMany({ where: { userId: id } });
         await tx.user.delete({ where: { id } });
-      });
+      }, { timeout: 30_000, maxWait: 10_000 }); // the database is remote, so many statements can exceed the 5 s default
       return true;
     } catch (error) {
       console.error('Delete user error:', error);

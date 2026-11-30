@@ -267,90 +267,59 @@ export class DashboardService {
     const dayName = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][today.getDay()];
     const currentTime = today.toTimeString().slice(0, 5); // HH:MM
 
-    // 1. School Presence: today's pupil attendance (teacher rows are stored under class FACULTY).
-    const todayAttendance = await this.prisma.attendance.findMany({
-      where: { date: dateString, NOT: { class: 'FACULTY' } }
-    });
-    const isPresent = (s: string) => s === 'Present' || s === 'P';
-    const totalPresent = todayAttendance.filter(a => isPresent(a.status)).length;
-    const totalAbsent = todayAttendance.filter(a => !isPresent(a.status)).length;
-
-    // The classes this teacher takes (from the timetable) and the ones she is class teacher of.
-    const [taught, classTeacherOf] = await Promise.all([
+    // The database is remote, so the independent queries run together instead of one after another.
+    const [todayAttendance, taught, classTeacherOf, studentProfiles, teacherProfiles, upcomingClass, latestAnnouncement] = await Promise.all([
+      // 1. School presence: today's pupil attendance (teacher rows are stored under class FACULTY).
+      this.prisma.attendance.findMany({ where: { date: dateString, NOT: { class: 'FACULTY' } } }),
+      // The classes this teacher takes (from the timetable) and the ones she is class teacher of.
       this.prisma.timetableEntry.findMany({ where: { teacherId }, select: { class: true, section: true }, distinct: ['class', 'section'] }),
       this.prisma.classSection.findMany({ where: { classTeacherId: teacherId }, select: { name: true, class: { select: { code: true } } } }),
+      // 2. Celebrations (birthdays)
+      this.prisma.studentProfile.findMany({ where: { dob: { contains: `-${month}-` } }, include: { user: { select: { name: true } } } }),
+      this.prisma.teacherProfile.findMany({ where: { dateOfBirth: { contains: `-${month}-` } }, include: { user: { select: { name: true } } } }),
+      // 3. Upcoming class
+      this.prisma.timetableEntry.findFirst({ where: { teacherId, day: dayName, startTime: { gte: currentTime } }, orderBy: { startTime: 'asc' } }),
+      // 5. Important note from the office
+      this.prisma.announcement.findFirst({ where: { target: { in: ['all', 'staff'] } }, orderBy: { createdAt: 'desc' }, include: { author: { select: { name: true } } } }),
     ]);
+
+    const isPresent = (s: string) => s === 'Present' || s === 'P';
+    const totalPresent = todayAttendance.filter((a) => isPresent(a.status)).length;
+    const totalAbsent = todayAttendance.filter((a) => !isPresent(a.status)).length;
+
     const myClasses = new Map<string, { class: string; section: string; classTeacher: boolean }>();
     for (const t of taught) myClasses.set(`${t.class}|${t.section}`, { class: t.class, section: t.section, classTeacher: false });
     for (const c of classTeacherOf) myClasses.set(`${c.class.code}|${c.name}`, { class: c.class.code, section: c.name, classTeacher: true });
 
-    // 2. Celebrations (Birthdays)
-    const [studentProfiles, teacherProfiles] = await Promise.all([
-      this.prisma.studentProfile.findMany({
-        where: { dob: { contains: `-${month}-` } },
-        include: { user: { select: { name: true } } }
-      }),
-      this.prisma.teacherProfile.findMany({
-        where: { dateOfBirth: { contains: `-${month}-` } },
-        include: { user: { select: { name: true } } }
-      })
-    ]);
-
-    const studentBirthdays = studentProfiles.map(s => ({
+    const studentBirthdays = studentProfiles.map((s) => ({
       name: s.user.name,
       grade: `Grade ${s.class}${s.section}`,
-      date: s.dob?.endsWith(`-${month}-${day}`) ? 'Today' : (s.dob || 'Unknown')
+      date: s.dob?.endsWith(`-${month}-${day}`) ? 'Today' : (s.dob || 'Unknown'),
     })).slice(0, 5);
-
-    const staffBirthdays = teacherProfiles.map(t => ({
+    const staffBirthdays = teacherProfiles.map((t) => ({
       name: t.user.name,
       role: t.designation || 'Staff',
-      date: t.dateOfBirth?.endsWith(`-${month}-${day}`) ? 'Today' : (t.dateOfBirth || 'Unknown')
+      date: t.dateOfBirth?.endsWith(`-${month}-${day}`) ? 'Today' : (t.dateOfBirth || 'Unknown'),
     })).slice(0, 5);
 
-    // 3. Upcoming Class
-    const upcomingClass = await this.prisma.timetableEntry.findFirst({
-      where: {
-        teacherId,
-        day: dayName,
-        startTime: { gte: currentTime }
-      },
-      orderBy: { startTime: 'asc' }
-    });
-
+    // 4. Class attendance for the next (or main) class, only if she has one today.
     let upcomingClassStudentsCount = 0;
-    if (upcomingClass) {
-      upcomingClassStudentsCount = await this.prisma.studentProfile.count({
-        where: { class: upcomingClass.class, section: upcomingClass.section }
-      });
-    }
-
-    // 4. Class Attendance Summary (for the teacher's next or main class, but let's just get today's stats for their upcoming class if exists)
     let classAttendance = { present: 0, absent: 0, percentage: 0, grade: 'N/A' };
     if (upcomingClass) {
-      const classAtt = await this.prisma.attendance.findMany({
-        where: { 
-          date: dateString,
-          class: upcomingClass.class,
-          section: upcomingClass.section
-        }
-      });
-      const pres = classAtt.filter(a => a.status === 'P').length;
-      const abs = classAtt.filter(a => a.status !== 'P').length;
+      const [count, classAtt] = await Promise.all([
+        this.prisma.studentProfile.count({ where: { class: upcomingClass.class, section: upcomingClass.section } }),
+        this.prisma.attendance.findMany({ where: { date: dateString, class: upcomingClass.class, section: upcomingClass.section } }),
+      ]);
+      upcomingClassStudentsCount = count;
+      const pres = classAtt.filter((a) => isPresent(a.status)).length;
+      const abs = classAtt.filter((a) => !isPresent(a.status)).length;
       classAttendance = {
         grade: `Grade ${upcomingClass.class}${upcomingClass.section}`,
         present: pres,
         absent: abs,
-        percentage: upcomingClassStudentsCount > 0 ? Math.round((pres / upcomingClassStudentsCount) * 100) : 0
+        percentage: upcomingClassStudentsCount > 0 ? Math.round((pres / upcomingClassStudentsCount) * 100) : 0,
       };
     }
-
-    // 5. Important Note from Admin
-    const latestAnnouncement = await this.prisma.announcement.findFirst({
-      where: { target: { in: ['all', 'staff'] } },
-      orderBy: { createdAt: 'desc' },
-      include: { author: { select: { name: true } } }
-    });
 
     return {
       myClasses: [...myClasses.values()],
