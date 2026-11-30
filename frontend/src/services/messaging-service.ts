@@ -4,7 +4,7 @@ import { readSession } from "../lib/session-storage";
 /** Largest attachment the school chat accepts, until the S3 bucket is connected. */
 export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
 
-export type GroupKind = "custom" | "staff" | "admin" | "class";
+export type GroupKind = "custom" | "staff" | "admin" | "class" | "subject";
 
 export interface GroupMemberRef {
   role: string;

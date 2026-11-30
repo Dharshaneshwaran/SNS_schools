@@ -56,8 +56,71 @@ export async function bulkSaveResults(data: {
     name: string;
     subjects: { subject: string; internal: number; exam: number; absent?: boolean }[];
   }[];
+  /** Office only: skip the review and publish straight away. */
+  publish?: boolean;
 }): Promise<{ saved: number }> {
   return apiRequest('/exams/results/bulk', { method: 'POST', body: JSON.stringify(data) });
+}
+
+// ─── Marks workflow: teacher submits, the office checks and publishes ───
+
+export type SubjectStatus = 'empty' | 'draft' | 'submitted' | 'published';
+
+export interface SheetSubject {
+  subject: string;
+  status: SubjectStatus;
+  count: number;
+  missing: number;
+  absent: number;
+  average: number | null;
+  highest: number | null;
+  lowest: number | null;
+  enteredBy: string | null;
+  submittedAt: string | null;
+  note: string | null;
+  theoryMax: number;
+  internalMax: number;
+}
+
+export interface SheetResponse {
+  class: string;
+  section: string;
+  term: string;
+  /** Subjects the signed-in person may type marks for, or every subject. */
+  editable: string[] | 'all';
+  students: {
+    profileId: string;
+    studentId: string;
+    name: string;
+    marks: Record<string, { internal: number; exam: number; total: number; absent: boolean; grade: string; status: SubjectStatus }>;
+  }[];
+  subjects: SheetSubject[];
+}
+
+export interface PendingMarks {
+  class: string;
+  section: string;
+  term: string;
+  subject: string;
+  pupils: number;
+  enteredBy: string | null;
+  submittedAt: string | null;
+}
+
+export function getSheet(cls: string, section: string, term: string): Promise<SheetResponse> {
+  return apiRequest(`/exams/sheet?class=${encodeURIComponent(cls)}&section=${encodeURIComponent(section)}&term=${encodeURIComponent(term)}`);
+}
+export function submitMarks(data: { class: string; section: string; term: string; subjects?: string[] }): Promise<{ submitted: number; subjects: string[] }> {
+  return apiRequest('/exams/submit', { method: 'POST', body: JSON.stringify(data) });
+}
+export function getPendingMarks(): Promise<PendingMarks[]> {
+  return apiRequest('/exams/pending');
+}
+export function returnMarks(data: { class: string; section: string; term: string; subject: string; note: string }): Promise<{ returned: number }> {
+  return apiRequest('/exams/return', { method: 'POST', body: JSON.stringify(data) });
+}
+export function publishMarks(data: { class: string; section: string; term: string; subjects?: string[] }): Promise<{ published: number }> {
+  return apiRequest('/exams/publish', { method: 'POST', body: JSON.stringify(data) });
 }
 
 // ─── Report cards ─────────────────────────────────────────────────────

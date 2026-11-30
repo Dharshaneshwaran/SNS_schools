@@ -102,7 +102,7 @@ export class MessagingService implements OnModuleInit {
   }
 
   private async syncAll() {
-    const [office, teachers, sections, profiles, classKey] = await Promise.all([
+    const [office, teachers, sections, profiles, classKey, slots, scholastic] = await Promise.all([
       this.prisma.user.findMany({
         where: { role: { in: [...OFFICE_ROLES] as any }, status: 'active' },
         select: { id: true },
@@ -119,8 +119,14 @@ export class MessagingService implements OnModuleInit {
         select: { userId: true, class: true, section: true },
       }),
       this.classKeyMap(),
+      this.prisma.timetableEntry.findMany({
+        select: { class: true, section: true, subject: true, teacherId: true, teacher: { select: { status: true } } },
+        distinct: ['class', 'section', 'subject', 'teacherId'],
+      }),
+      this.prisma.subject.findMany({ where: { type: 'scholastic' }, select: { name: true } }),
     ]);
     const officeIds = office.map((u) => u.id);
+    const scholasticNames = new Set(scholastic.map((s) => s.name));
 
     // Which groups should exist and who belongs in each.
     const desired = new Map<
@@ -174,6 +180,35 @@ export class MessagingService implements OnModuleInit {
         classCode: s.class.code,
         section: s.name,
         description: `Class messages for ${s.class.name} section ${s.name}.`,
+        members,
+      });
+    }
+
+    // One group per class-section and subject: the subject teacher(s) write, the pupils read.
+    // Parallel electives ("Mathematics / Computer Science") and activities are not subjects of their own.
+    const classNameOf = new Map(sections.map((s) => [s.class.code, s.class.name]));
+    const subjectTeachers = new Map<string, Set<string>>();
+    for (const slot of slots) {
+      if (!scholasticNames.has(slot.subject)) continue;
+      const key = `${slot.class}:${slot.section}:${slot.subject}`;
+      const set = subjectTeachers.get(key) ?? new Set<string>();
+      if (slot.teacherId && slot.teacher?.status === 'active') set.add(slot.teacherId);
+      subjectTeachers.set(key, set);
+    }
+    for (const [key, teacherIds] of subjectTeachers) {
+      const [code, section, ...rest] = key.split(':');
+      const subject = rest.join(':');
+      if (!pupilsBySection.has(`${code}:${section}`) && teacherIds.size === 0) continue;
+      const members = new Map<string, string>();
+      add(members, pupilsBySection.get(`${code}:${section}`) ?? [], 'member');
+      add(members, [...teacherIds], 'admin');
+      add(members, officeIds, 'admin');
+      desired.set(`subject:${key}`, {
+        name: `${classNameOf.get(code) ?? code} - ${section} · ${subject}`,
+        kind: 'subject',
+        classCode: code,
+        section,
+        description: `${subject} for ${classNameOf.get(code) ?? code} section ${section}. The subject teacher posts here.`,
         members,
       });
     }
@@ -260,9 +295,12 @@ export class MessagingService implements OnModuleInit {
     actor: Actor,
     group: { kind: string },
     classTeacherId: string | null,
+    memberRole?: string | null,
   ): boolean {
     if (actor.role === 'parent') return false;
     if (group.kind === 'class') return isOffice(actor.role) || classTeacherId === actor.sub;
+    // Subject groups: the office and the teachers of that subject (they are the group's admins).
+    if (group.kind === 'subject') return isOffice(actor.role) || memberRole === 'admin';
     if (group.kind === 'staff') return isOffice(actor.role) || actor.role === 'teacher';
     return true; // admin line and custom groups: any member
   }
@@ -273,16 +311,16 @@ export class MessagingService implements OnModuleInit {
       select: { id: true, name: true, kind: true, classCode: true, section: true },
     });
     if (!group) throw new NotFoundException('Conversation not found.');
-    if (isOffice(actor.role)) return group;
+    if (isOffice(actor.role)) return { ...group, memberRole: 'admin' as string | null };
     const member = await this.prisma.groupMember.findUnique({
       where: { userId_groupId: { userId: actor.sub, groupId } },
-      select: { id: true },
+      select: { id: true, role: true },
     });
     if (!member) throw new ForbiddenException('You are not part of this conversation.');
-    if (actor.role === 'parent' && group.kind !== 'class') {
-      throw new ForbiddenException('Students can only open their class conversation.');
+    if (actor.role === 'parent' && group.kind !== 'class' && group.kind !== 'subject') {
+      throw new ForbiddenException('Students can only open their class and subject conversations.');
     }
-    return group;
+    return { ...group, memberRole: member.role as string | null };
   }
 
   // ─── Conversations list ───────────────────────────────────────────────
@@ -293,7 +331,7 @@ export class MessagingService implements OnModuleInit {
     const where: Prisma.GroupWhereInput = isOffice(actor.role)
       ? {}
       : { members: { some: { userId: actor.sub } } };
-    if (actor.role === 'parent') where.kind = 'class';
+    if (actor.role === 'parent') where.kind = { in: ['class', 'subject'] };
 
     const [groups, teachers] = await Promise.all([
       this.prisma.group.findMany({
@@ -353,7 +391,7 @@ export class MessagingService implements OnModuleInit {
         classCode: g.classCode,
         section: g.section,
         classTeacherId,
-        canPost: this.canPostIn(actor, g, classTeacherId),
+        canPost: this.canPostIn(actor, g, classTeacherId, g.members.find((m) => m.userId === actor.sub)?.role),
         members: g.members,
         _count: g._count,
         lastMessage: last
@@ -362,12 +400,12 @@ export class MessagingService implements OnModuleInit {
       };
     });
 
-    const rank: Record<string, number> = { staff: 0, admin: 1, class: 2, custom: 3 };
+    const rank: Record<string, number> = { staff: 0, admin: 1, class: 2, subject: 3, custom: 4 };
     return rows.sort((a, b) => {
       const at = a.lastMessage ? new Date(a.lastMessage.at).getTime() : 0;
       const bt = b.lastMessage ? new Date(b.lastMessage.at).getTime() : 0;
       if (at !== bt) return bt - at;
-      if (a.kind === 'class' && b.kind === 'class') {
+      if ((a.kind === 'class' || a.kind === 'subject') && a.kind === b.kind) {
         // School order: PRE KG, LKG, UKG, then Grade 1 to 12, then section.
         const order = (code: string | null) => {
           const c = (code ?? '').toUpperCase();
@@ -376,7 +414,7 @@ export class MessagingService implements OnModuleInit {
           if (c === 'UKG') return 2;
           return Number.isNaN(Number(c)) ? 99 : Number(c) + 2;
         };
-        return order(a.classCode) - order(b.classCode) || (a.section ?? '').localeCompare(b.section ?? '');
+        return order(a.classCode) - order(b.classCode) || (a.section ?? '').localeCompare(b.section ?? '') || a.displayName.localeCompare(b.displayName);
       }
       return (rank[a.kind] ?? 9) - (rank[b.kind] ?? 9) || a.displayName.localeCompare(b.displayName, undefined, { numeric: true });
     });
@@ -408,11 +446,13 @@ export class MessagingService implements OnModuleInit {
   ) {
     const group = await this.assertMember(actor, groupId);
     const classTeacherId = group.kind === 'class' ? await this.classTeacherOf(group.classCode, group.section) : null;
-    if (!this.canPostIn(actor, group, classTeacherId)) {
+    if (!this.canPostIn(actor, group, classTeacherId, group.memberRole)) {
       throw new ForbiddenException(
         group.kind === 'class'
           ? 'Only the class teacher and the school office can write in a class conversation.'
-          : 'You cannot write in this conversation.',
+          : group.kind === 'subject'
+            ? 'Only this subject\'s teacher and the school office can write here.'
+            : 'You cannot write in this conversation.',
       );
     }
 

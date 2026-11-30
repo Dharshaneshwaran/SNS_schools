@@ -405,10 +405,20 @@ model ExamResult {
   grade       String
   remarks     String?
   academicYear String
+  /// draft (teacher is still typing) -> submitted (waiting for the office) -> published (parents can see it).
+  /// Rows from before this workflow stay published.
+  status      String   @default("published")
+  enteredById String?
+  submittedAt DateTime?
+  reviewedById String?
+  reviewedAt  DateTime?
+  /// Why the office sent the marks back to the teacher.
+  reviewNote  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@unique([studentId, term, subject])
+  @@index([term, status])
 }
 
 model ExamSchedule {

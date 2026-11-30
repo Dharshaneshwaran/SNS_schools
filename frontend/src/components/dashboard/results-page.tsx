@@ -16,7 +16,12 @@ import {
 } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
 import { getUsersDirectory } from "../../services/users-service";
-import { bulkSaveResults, getReportCards, getTerms, getExamScheme, type ExamScheme, type ReportCardsResponse } from "../../services/exam-service";
+import {
+  bulkSaveResults, getReportCards, getTerms, getExamScheme, getSheet, submitMarks, getPendingMarks, returnMarks, publishMarks,
+  type ExamScheme, type ReportCardsResponse, type SheetResponse, type PendingMarks, type SubjectStatus,
+} from "../../services/exam-service";
+import { useAuth } from "../../hooks/use-auth";
+import { ConfirmDialog } from "../ui/confirm-dialog";
 import { apiRequest } from "../../services/api-client";
 import { exportMarksExcel } from "../../services/excel-service";
 
@@ -72,7 +77,6 @@ export function ResultsPage() {
   const [selectedClass, setSelectedClass] = useState("");
   const [selectedClassInfo, setSelectedClassInfo] = useState<ClassInfo | null>(null);
   const [term, setTerm] = useState("Term 1");
-  const [isPublishing, setIsPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [isLoadingClasses, setIsLoadingClasses] = useState(true);
@@ -93,6 +97,28 @@ export function ResultsPage() {
 
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+
+  // Marks workflow: the teacher types and submits, the office checks and publishes.
+  const { session } = useAuth();
+  const isOffice = ["admin", "leader", "principal", "coordinator", "superadmin"].includes(session?.user?.role ?? "");
+  const [sheet, setSheet] = useState<SheetResponse | null>(null);
+  const [pending, setPending] = useState<PendingMarks[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [doneKind, setDoneKind] = useState<"published" | "submitted">("published");
+  const [busy, setBusy] = useState<"save" | "submit" | "publish" | null>(null);
+  const [returnFor, setReturnFor] = useState<string | null>(null);
+  const [returnNote, setReturnNote] = useState("");
+  const [returning, setReturning] = useState(false);
+
+  const statusOf = (subject: string): SubjectStatus => sheet?.subjects.find((s) => s.subject === subject)?.status ?? "empty";
+  /** The office edits anything; a teacher edits her own subjects while they are still drafts. */
+  const canEdit = (subject: string) => {
+    if (isOffice) return true;
+    const e = sheet?.editable;
+    const s = subject.toLowerCase();
+    const mine = e === "all" || (Array.isArray(e) && e.some((a) => a.toLowerCase().includes(s) || s.includes(a.toLowerCase())));
+    return Boolean(mine) && (statusOf(subject) === "empty" || statusOf(subject) === "draft");
+  };
 
   /** Terms that already carry marks, so the office can see what exists.
    *  Declared before the mount effect that calls it. */
@@ -160,6 +186,31 @@ export function ResultsPage() {
     getTermsSafe();
   }, []);
 
+  const refreshPending = () => {
+    if (isOffice) getPendingMarks().then(setPending).catch(() => setPending([]));
+  };
+  useEffect(() => { refreshPending(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [isOffice]);
+
+  /** Loads what is already saved for this class and term, with each subject's status. */
+  const loadSheet = async (info: ClassInfo, examName: string) => {
+    try {
+      const s = await getSheet(info.rawClass, info.rawSection, examName);
+      setSheet(s);
+      setMarks(
+        info.students.map((st) => {
+          const row = s.students.find((x) => x.profileId === st.profileId);
+          const subjects: Record<string, MarkCell> = {};
+          for (const [subject, m] of Object.entries(row?.marks ?? {})) {
+            subjects[subject] = { theory: m.absent ? "AB" : String(m.exam), internal: String(m.internal) };
+          }
+          return { name: st.name, studentProfileId: st.profileId, subjects };
+        }),
+      );
+    } catch {
+      setSheet(null);
+    }
+  };
+
   /** Scholastic subjects for the chosen class, in configured order. */
   const loadSubjectsFor = async (classCode: string) => {
     setSubjectsLoading(true);
@@ -183,6 +234,10 @@ export function ResultsPage() {
     void loadSubjectsFor(info.rawClass);
     void loadScheme(info.rawClass, term);
     setMarks(info.students.map((s) => ({ name: s.name, studentProfileId: s.profileId, subjects: {} })));
+    setSheet(null);
+    setNotice(null);
+    setPublishError(null);
+    void loadSheet(info, term);
     setCards(null);
     setShowCards(false);
     setCardsError(null);
@@ -228,7 +283,11 @@ export function ResultsPage() {
 
   const changeTerm = (next: string) => {
     setTerm(next);
-    if (selectedClassInfo) void loadScheme(selectedClassInfo.rawClass, next);
+    if (selectedClassInfo) {
+      void loadScheme(selectedClassInfo.rawClass, next);
+      setNotice(null);
+      void loadSheet(selectedClassInfo, next);
+    }
   };
 
   /** Returns the first mark that breaks its limit, so the office can fix it before publishing. */
@@ -253,51 +312,111 @@ export function ResultsPage() {
     return null;
   };
 
+  /** The cells to send: only subjects this person may change. */
+  const studentsToSave = () =>
+    marks
+      .map((m) => ({
+        studentId: m.studentProfileId,
+        name: m.name,
+        subjects: Object.entries(m.subjects)
+          .filter(([subject, cell]) => canEdit(subject) && (cell.theory.trim() !== "" || cell.internal.trim() !== ""))
+          .map(([subject, cell]) => ({
+            subject,
+            exam: isAbsent(cell.theory) ? 0 : Number(cell.theory) || 0,
+            internal: Number(cell.internal) || 0,
+            absent: isAbsent(cell.theory),
+          })),
+      }))
+      .filter((s) => s.subjects.length > 0);
+
+  const saveDraft = async (): Promise<boolean> => {
+    if (!selectedClassInfo) return false;
+    const problem = findMarkProblem();
+    if (problem) { setPublishError(problem); return false; }
+    const students = studentsToSave();
+    if (!students.length) { setPublishError("Enter at least one mark first."); return false; }
+    const year = new Date().getFullYear();
+    await bulkSaveResults({ class: selectedClassInfo.rawClass, section: selectedClassInfo.rawSection, term, academicYear: `${year}-${year + 1}`, students });
+    return true;
+  };
+
+  const handleSave = async () => {
+    setBusy("save"); setPublishError(null); setNotice(null);
+    try {
+      if (await saveDraft()) {
+        setNotice("Saved. Nothing is visible to parents until the office publishes it.");
+        if (selectedClassInfo) await loadSheet(selectedClassInfo, term);
+        await getTermsSafe();
+      }
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : "Could not save the marks.");
+    } finally { setBusy(null); }
+  };
+
+  /** Teacher: save, then send her subjects to the office. */
+  const handleSubmit = async () => {
+    if (!selectedClassInfo) return;
+    setBusy("submit"); setPublishError(null); setNotice(null);
+    try {
+      if (!(await saveDraft())) return;
+      const subjects = [...new Set(studentsToSave().flatMap((s) => s.subjects.map((x) => x.subject)))];
+      await submitMarks({ class: selectedClassInfo.rawClass, section: selectedClassInfo.rawSection, term, subjects });
+      await getTermsSafe();
+      setDoneKind("submitted");
+      setStep(3);
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : "Could not submit the marks.");
+    } finally { setBusy(null); }
+  };
+
+  /** Office: make every submitted subject visible to parents and pupils. */
   const handlePublish = async () => {
     if (!selectedClassInfo) return;
-    const problem = findMarkProblem();
-    if (problem) {
-      setPublishError(problem);
-      return;
-    }
-    setIsPublishing(true);
-    setPublishError(null);
+    setBusy("publish"); setPublishError(null); setNotice(null);
     try {
-      const students = marks
-        .map((m) => ({
-          studentId: m.studentProfileId,
-          name: m.name,
-          subjects: Object.entries(m.subjects)
-            .filter(([, cell]) => cell.theory.trim() !== "" || cell.internal.trim() !== "")
-            .map(([subject, cell]) => ({
-              subject,
-              exam: isAbsent(cell.theory) ? 0 : Number(cell.theory) || 0,
-              internal: Number(cell.internal) || 0,
-              absent: isAbsent(cell.theory),
-            })),
-        }))
-        .filter((s) => s.subjects.length > 0);
-
-      if (!students.length) {
-        setPublishError("Enter at least one mark before publishing.");
-        return;
-      }
-
-      const year = new Date().getFullYear();
-      await bulkSaveResults({
-        class: selectedClassInfo.rawClass,
-        section: selectedClassInfo.rawSection,
-        term,
-        academicYear: `${year}-${year + 1}`,
-        students,
-      });
+      const problem = findMarkProblem();
+      if (problem) { setPublishError(problem); return; }
+      // Anything the office typed or corrected is saved before it goes out.
+      if (studentsToSave().length) await saveDraft();
+      const r = await publishMarks({ class: selectedClassInfo.rawClass, section: selectedClassInfo.rawSection, term });
+      if (!r.published) { setPublishError("No subject is waiting for review. Ask the teachers to submit their marks first."); await loadSheet(selectedClassInfo, term); return; }
       await getTermsSafe();
+      refreshPending();
+      setDoneKind("published");
       setStep(3);
     } catch (err) {
       setPublishError(err instanceof Error ? err.message : "Failed to publish results.");
-    } finally {
-      setIsPublishing(false);
-    }
+    } finally { setBusy(null); }
+  };
+
+  const handleReturn = async () => {
+    if (!selectedClassInfo || !returnFor) return;
+    setReturning(true);
+    try {
+      await returnMarks({ class: selectedClassInfo.rawClass, section: selectedClassInfo.rawSection, term, subject: returnFor, note: returnNote });
+      setReturnFor(null); setReturnNote("");
+      setNotice("Sent back to the teacher with your note.");
+      await loadSheet(selectedClassInfo, term);
+      refreshPending();
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : "Could not return the marks.");
+      setReturnFor(null);
+    } finally { setReturning(false); }
+  };
+
+  const openPending = (p: PendingMarks) => {
+    const info = classes.find((c) => c.rawClass === p.class && c.rawSection === p.section);
+    if (!info) return;
+    setTerm(p.term);
+    setSelectedClass(info.label);
+    setSelectedClassInfo(info);
+    void loadSubjectsFor(info.rawClass);
+    void loadScheme(info.rawClass, p.term);
+    setMarks(info.students.map((s) => ({ name: s.name, studentProfileId: s.profileId, subjects: {} })));
+    setSheet(null);
+    setNotice(null);
+    void loadSheet(info, p.term);
+    setStep(2);
   };
 
   const handleGenerateCards = async () => {
@@ -396,6 +515,24 @@ export function ResultsPage() {
                     <p className="text-[13px] text-slate-500">Choose the class to begin mark entry for the current term.</p>
                   </div>
 
+                  {isOffice && pending.length > 0 && (
+                    <div className="border border-orange-200 bg-[var(--fg-orange-soft)] px-4 py-3">
+                      <p className="text-[13px] font-bold text-[var(--fg-ink)]">Waiting for your review ({pending.length})</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {pending.map((p) => (
+                          <button
+                            key={`${p.class}-${p.section}-${p.term}-${p.subject}`}
+                            onClick={() => openPending(p)}
+                            className="rounded-lg border border-orange-200 bg-white px-3 py-1.5 text-left text-[12.5px] hover:border-[var(--fg-orange)]"
+                          >
+                            <span className="font-semibold text-[var(--fg-ink)]">{p.class}-{p.section} · {p.subject}</span>
+                            <span className="block text-[11px] text-slate-500">{p.term} · {p.enteredBy ?? "Office"} · {p.pupils} pupils</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {isLoadingClasses ? (
                     <div className="flex items-center justify-center py-12">
                       <SpinnerGap size={28} className="animate-spin text-[var(--fg-orange)]" />
@@ -478,18 +615,73 @@ export function ResultsPage() {
                         Excel
                       </button>
                       <button
-                        onClick={handlePublish}
-                        disabled={isPublishing}
-                        className="flex h-8 items-center gap-2 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                        onClick={handleSave}
+                        disabled={busy !== null}
+                        className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
                       >
-                        {isPublishing ? "Publishing…" : "Publish Results"}
-                        <CloudArrowUp size={15} weight="fill" />
+                        {busy === "save" ? "Saving…" : isOffice ? "Save changes" : "Save draft"}
                       </button>
+                      {isOffice ? (
+                        <button
+                          onClick={handlePublish}
+                          disabled={busy !== null || !(sheet?.subjects ?? []).some((s) => s.status === "submitted")}
+                          title="Publishes every subject the teachers have submitted"
+                          className="flex h-8 items-center gap-2 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
+                        >
+                          {busy === "publish" ? "Publishing…" : "Publish submitted"}
+                          <CloudArrowUp size={15} weight="fill" />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={handleSubmit}
+                          disabled={busy !== null}
+                          className="flex h-8 items-center gap-2 rounded-lg bg-[var(--fg-ink)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                        >
+                          {busy === "submit" ? "Submitting…" : "Submit to office"}
+                          <CloudArrowUp size={15} weight="fill" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
                   {publishError && <p role="alert" className="rounded-lg border border-orange-200 bg-[var(--fg-orange-soft)] px-3 py-2 text-[13px] font-semibold text-[var(--fg-ink)]">{publishError}</p>}
                   {exportError && <p role="alert" className="rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-600">{exportError}</p>}
+                  {notice && <p role="status" className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-[13px] font-semibold text-emerald-700">{notice}</p>}
+
+                  {/* Cross-check panel: who entered what, how complete it is, and the numbers to compare */}
+                  {sheet && sheet.subjects.length > 0 && (
+                    <div className="overflow-x-auto border border-slate-300 bg-white">
+                      <table className="w-full border-collapse text-[12.5px]">
+                        <thead className="bg-[#F1F3F6] text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-600">
+                          <tr>
+                            {["Subject", "Status", "Entered by", "Pupils", "Average", "High", "Low", "Absent", ""].map((h) => (
+                              <th key={h} className="border border-slate-300 px-3 py-1.5 text-left">{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {sheet.subjects.map((s) => (
+                            <tr key={s.subject}>
+                              <td className="border border-slate-300 px-3 py-1.5 font-semibold text-[var(--fg-ink)]">{s.subject}</td>
+                              <td className="border border-slate-300 px-3 py-1.5"><StatusChip status={s.status} /></td>
+                              <td className="border border-slate-300 px-3 py-1.5 text-slate-600">{s.enteredBy ?? "Office"}</td>
+                              <td className="border border-slate-300 px-3 py-1.5 tabular-nums">{s.count}{s.missing > 0 ? <span className="text-rose-600"> ({s.missing} missing)</span> : null}</td>
+                              <td className="border border-slate-300 px-3 py-1.5 tabular-nums">{s.average ?? "—"}</td>
+                              <td className="border border-slate-300 px-3 py-1.5 tabular-nums">{s.highest ?? "—"}</td>
+                              <td className="border border-slate-300 px-3 py-1.5 tabular-nums">{s.lowest ?? "—"}</td>
+                              <td className="border border-slate-300 px-3 py-1.5 tabular-nums">{s.absent}</td>
+                              <td className="border border-slate-300 px-3 py-1.5">
+                                {s.note && s.status === "draft" ? <span className="text-rose-600">Returned: {s.note}</span> : null}
+                                {isOffice && s.status === "submitted" ? (
+                                  <button onClick={() => { setReturnFor(s.subject); setReturnNote(""); }} className="rounded-md border border-slate-200 px-2 py-0.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">Return to teacher</button>
+                                ) : null}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
                   {subjectsLoading ? (
                     <p className="border border-dashed border-slate-300 px-4 py-10 text-center text-[13px] text-slate-500">Loading subjects…</p>
@@ -508,7 +700,7 @@ export function ResultsPage() {
                             <th rowSpan={2} className="sticky left-0 z-30 border border-slate-300 bg-[#F1F3F6] px-2 py-1 text-center">#</th>
                             <th rowSpan={2} className="sticky left-10 z-30 border border-slate-300 bg-[#F1F3F6] px-3 py-1 text-left">Student</th>
                             {subjectNames.map((s) => (
-                              <th key={s} colSpan={2} className="border border-slate-300 px-2 py-1 text-center leading-tight">{s}</th>
+                              <th key={s} colSpan={2} className="border border-slate-300 px-2 py-1 text-center leading-tight">{s}<div className="mt-0.5 flex justify-center"><StatusChip status={statusOf(s)} small /></div></th>
                             ))}
                             <th rowSpan={2} className="min-w-[72px] border border-slate-300 px-3 py-1 text-center">Total</th>
                           </tr>
@@ -560,7 +752,8 @@ export function ResultsPage() {
                                         onKeyDown={(e) => move(e, si * 2)}
                                         onFocus={(e) => e.currentTarget.select()}
                                         aria-label={`${student.name} ${s} theory`}
-                                        className={cellCls(bad(cell.theory, lim.theoryMax, true))}
+                                        readOnly={!canEdit(s)}
+                                        className={`${cellCls(bad(cell.theory, lim.theoryMax, true))} ${canEdit(s) ? "" : "cursor-not-allowed bg-slate-100/70 text-slate-500"}`}
                                       />
                                     </td>
                                     <td className="border border-slate-300 p-0 group-hover:bg-slate-50/60">
@@ -573,7 +766,8 @@ export function ResultsPage() {
                                         onKeyDown={(e) => move(e, si * 2 + 1)}
                                         onFocus={(e) => e.currentTarget.select()}
                                         aria-label={`${student.name} ${s} internal`}
-                                        className={cellCls(bad(cell.internal, lim.internalMax, false))}
+                                        readOnly={!canEdit(s)}
+                                        className={`${cellCls(bad(cell.internal, lim.internalMax, false))} ${canEdit(s) ? "" : "cursor-not-allowed bg-slate-100/70 text-slate-500"}`}
                                       />
                                     </td>
                                   </React.Fragment>
@@ -591,7 +785,7 @@ export function ResultsPage() {
 
                   <p className="flex items-center gap-1.5 text-[12px] text-slate-500">
                     <Warning size={14} className="shrink-0 text-[var(--fg-orange-deep)]" />
-                    Publishing is final. Check every mark against the answer scripts first. Type AB for absent. Enter or the arrow keys move between cells.
+                    {isOffice ? "Cross-check each subject against the answer scripts, then publish. Return a subject to its teacher if something is wrong." : "Marks stay private until the office publishes them. Submit a subject only when every pupil has a mark."} Type AB for absent. Enter or the arrow keys move between cells.
                   </p>
                 </motion.div>
               )}
@@ -606,9 +800,9 @@ export function ResultsPage() {
                   <div className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] mb-4">
                     <CheckCircle size={32} weight="fill" />
                   </div>
-                  <h3 className="text-lg font-bold text-[var(--fg-ink)] mb-1.5">Results Published</h3>
+                  <h3 className="text-lg font-bold text-[var(--fg-ink)] mb-1.5">{doneKind === "submitted" ? "Sent to the office" : "Results Published"}</h3>
                   <p className="text-[13px] text-slate-500 max-w-sm mx-auto mb-6">
-                    <span className="font-semibold text-[var(--fg-ink)]">{term}</span> results for <span className="font-semibold text-[var(--fg-ink)]">{selectedClass}</span> have been recorded.
+                    <span className="font-semibold text-[var(--fg-ink)]">{term}</span> results for <span className="font-semibold text-[var(--fg-ink)]">{selectedClass}</span> {doneKind === "submitted" ? "are with the office for checking. You will be told if anything is sent back." : "are now visible to parents and pupils."}
                   </p>
                   
                   <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -702,7 +896,41 @@ export function ResultsPage() {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={returnFor !== null}
+        title={`Return ${returnFor ?? ""} to the teacher?`}
+        confirmLabel="Return with note"
+        loading={returning}
+        loadingLabel="Returning…"
+        onConfirm={handleReturn}
+        onClose={() => setReturnFor(null)}
+      >
+        <p className="mb-2">The marks go back to draft so the teacher can correct them. Say what to fix.</p>
+        <textarea
+          value={returnNote}
+          onChange={(e) => setReturnNote(e.target.value)}
+          rows={3}
+          placeholder="For example: Sneha's theory mark looks too high. Please check the script."
+          className="w-full rounded-lg border border-slate-200 p-2 text-[13px] text-[var(--fg-ink)] outline-none focus:border-[var(--fg-orange)]"
+        />
+      </ConfirmDialog>
     </PageSection>
+  );
+}
+
+const STATUS_STYLE: Record<SubjectStatus, string> = {
+  empty: "bg-slate-100 text-slate-500",
+  draft: "bg-amber-50 text-amber-700",
+  submitted: "bg-sky-50 text-sky-700",
+  published: "bg-emerald-50 text-emerald-700",
+};
+const STATUS_LABEL: Record<SubjectStatus, string> = { empty: "No marks", draft: "Draft", submitted: "Submitted", published: "Published" };
+
+function StatusChip({ status, small = false }: { status: SubjectStatus; small?: boolean }) {
+  return (
+    <span className={`inline-block rounded-full font-semibold normal-case tracking-normal ${STATUS_STYLE[status]} ${small ? "px-1.5 py-px text-[9.5px]" : "px-2 py-0.5 text-[11px]"}`}>
+      {STATUS_LABEL[status]}
+    </span>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import type { Prisma } from '@prisma/client';
 import { studentKeys } from '../common/utils/student-keys';
@@ -124,7 +124,7 @@ export class ExamsService {
   }
 
   /** Returns a function giving the mark scheme for any subject of this class and exam. */
-  private async schemeFor(classValue: string, examName: string) {
+  async schemeFor(classValue: string, examName: string) {
     const classCode = await this.classCodeOf(classValue);
     const rows = await this.prisma.examScheme.findMany({ where: { classCode, examName } });
     const base = rows.find((r) => r.subject === '');
@@ -178,14 +178,14 @@ export class ExamsService {
 
   async getStudentResults(studentId: string) {
     return this.prisma.examResult.findMany({
-      where: { studentId: { in: await studentKeys(this.prisma, studentId) } },
+      where: { studentId: { in: await studentKeys(this.prisma, studentId) }, status: 'published' },
       orderBy: { createdAt: 'desc' },
     });
   }
 
   async getStudentTermResults(studentId: string, term: string) {
     return this.prisma.examResult.findMany({
-      where: { studentId: { in: await studentKeys(this.prisma, studentId) }, term },
+      where: { studentId: { in: await studentKeys(this.prisma, studentId) }, term, status: 'published' },
     });
   }
 
@@ -205,9 +205,29 @@ export class ExamsService {
         absent?: boolean;
       }[];
     }[];
-  }) {
+    /** Office only: save straight to published, skipping the review step. */
+    publish?: boolean;
+  }, actor?: { sub: string; role: string; allowed?: string[] | 'all' }) {
     if (!Array.isArray(data.students)) {
       throw new BadRequestException('students must be an array.');
+    }
+    const isOfficeUser = !actor || ['admin', 'leader', 'principal', 'coordinator', 'superadmin'].includes(actor.role);
+    if (actor && !isOfficeUser) {
+      // A teacher can only touch her own subjects, and only while they are still drafts.
+      const subjectsInBody = [...new Set(data.students.flatMap((s) => s.subjects.map((x) => x.subject)))];
+      const allowed = actor.allowed ?? [];
+      const covers = (subject: string) =>
+        allowed === 'all' ||
+        allowed.some((a) => a.toLowerCase() === subject.toLowerCase() || a.toLowerCase().includes(subject.toLowerCase()) || subject.toLowerCase().includes(a.toLowerCase()));
+      const denied = subjectsInBody.filter((s) => !covers(s));
+      if (denied.length) throw new ForbiddenException(`You do not teach ${denied.join(', ')} in this class.`);
+      const locked = await this.prisma.examResult.findFirst({
+        where: { term: data.term, studentId: { in: data.students.map((s) => s.studentId) }, subject: { in: subjectsInBody }, status: { in: ['submitted', 'published'] } },
+        select: { subject: true, status: true },
+      });
+      if (locked) {
+        throw new ConflictException(`${locked.subject} is already ${locked.status}. Ask the office to return it if it needs a change.`);
+      }
     }
 
     const scale = await this.loadScale();
@@ -262,6 +282,10 @@ export class ExamsService {
             absent: row.absent,
             grade: row.grade,
             academicYear: data.academicYear,
+            status: isOfficeUser && data.publish ? 'published' : 'draft',
+            enteredById: actor?.sub ?? null,
+            reviewedById: isOfficeUser && data.publish ? actor?.sub ?? null : null,
+            reviewedAt: isOfficeUser && data.publish ? new Date() : null,
           },
           update: {
             internal: row.internal,
@@ -270,6 +294,7 @@ export class ExamsService {
             maxMark: row.maxMark,
             absent: row.absent,
             grade: row.grade,
+            ...(isOfficeUser && data.publish ? { status: 'published', reviewedById: actor?.sub ?? null, reviewedAt: new Date() } : {}),
           },
         }),
       ),

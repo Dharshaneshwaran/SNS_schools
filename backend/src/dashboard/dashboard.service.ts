@@ -228,7 +228,7 @@ export class DashboardService {
         where: { studentId: { in: keys }, date: { startsWith: monthStr.slice(0, 7) } },
       }),
       this.prisma.examResult.findMany({
-        where: { studentId: { in: keys } },
+        where: { studentId: { in: keys }, status: 'published' },
         orderBy: { createdAt: 'desc' },
         take: 1,
       }),

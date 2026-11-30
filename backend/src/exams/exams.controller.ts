@@ -1,4 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { ExamsReviewService } from './exams-review.service';
+import { studentKeys } from '../common/utils/student-keys';
+import { PrismaService } from '../prisma.service';
 import { ExamsService, CreateExamResultDto } from './exams.service';
 import { AuthGuard } from '../common/guards/auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -8,7 +11,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @Controller('exams')
 export class ExamsController {
-  constructor(private readonly examsService: ExamsService) {}
+  constructor(
+    private readonly examsService: ExamsService,
+    private readonly review: ExamsReviewService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   @Post('results')
   @UseGuards(AuthGuard, RolesGuard)
@@ -22,17 +29,66 @@ export class ExamsController {
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('admin', 'teacher')
   @FacultyPermission('enterMarks')
-  async bulkSaveResults(@Body() data: any) {
-    return this.examsService.bulkSaveResults(data);
+  async bulkSaveResults(@Body() data: any, @CurrentUser() user: { sub: string; role: string }) {
+    const allowed = await this.review.editableSubjects(user, String(data?.class ?? ''), String(data?.section ?? ''));
+    return this.examsService.bulkSaveResults(data, { ...user, allowed });
   }
 
+  /** Published marks of one pupil. A parent may only ask about their own child. */
   @Get('results/:studentId')
+  @UseGuards(AuthGuard)
   async getStudentResults(
     @Param('studentId') studentId: string,
+    @CurrentUser() user: { sub: string; role: string },
     @Query('term') term?: string,
   ) {
+    if (user.role === 'parent') {
+      const mine = await studentKeys(this.prisma, user.sub);
+      if (!(await studentKeys(this.prisma, studentId)).some((k) => mine.includes(k))) {
+        throw new ForbiddenException('You can only view your own results.');
+      }
+    }
     if (term) return this.examsService.getStudentTermResults(studentId, term);
     return this.examsService.getStudentResults(studentId);
+  }
+
+  // ─── Marks workflow: teacher enters -> submits -> office checks -> publishes ───
+
+  /** The class sheet with every subject's status and the numbers the office cross-checks. */
+  @Get('sheet')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader', 'teacher')
+  sheet(@Query('class') cls: string, @Query('section') section: string, @Query('term') term: string, @CurrentUser() user: { sub: string; role: string }) {
+    return this.review.sheet({ class: cls, section, term }, user);
+  }
+
+  @Post('submit')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'teacher')
+  submit(@Body() body: any, @CurrentUser() user: { sub: string; role: string }) {
+    return this.review.submit(user, body);
+  }
+
+  /** Everything waiting for the office to check. */
+  @Get('pending')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  pending() {
+    return this.review.pending();
+  }
+
+  @Post('return')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  sendBack(@Body() body: any, @CurrentUser() user: { sub: string; role: string }) {
+    return this.review.sendBack(user, body);
+  }
+
+  @Post('publish')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  publish(@Body() body: any, @CurrentUser() user: { sub: string; role: string }) {
+    return this.review.publish(user, body);
   }
 
   // ─── Report cards ─────────────────────────────────────────────────────
@@ -86,6 +142,7 @@ export class ExamsController {
   }
 
   @Get('schedule')
+  @UseGuards(AuthGuard)
   async getSchedule(
     @Query('class') cls: string,
     @Query('section') section: string,

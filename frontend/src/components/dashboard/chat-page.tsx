@@ -52,6 +52,7 @@ const KIND_LABEL: Record<GroupKind, string> = {
   staff: "Staff",
   admin: "Teacher lines",
   class: "Classes",
+  subject: "Subjects",
   custom: "Groups",
 };
 
@@ -92,7 +93,7 @@ const sizeLabel = (bytes?: number | null) =>
 function KindIcon({ kind, size = 20 }: { kind: GroupKind; size?: number }) {
   if (kind === "staff") return <Megaphone size={size} weight="duotone" />;
   if (kind === "admin") return <Headset size={size} weight="duotone" />;
-  if (kind === "class") return <ChalkboardTeacher size={size} weight="duotone" />;
+  if (kind === "class" || kind === "subject") return <ChalkboardTeacher size={size} weight="duotone" />;
   return <UsersThree size={size} weight="duotone" />;
 }
 
@@ -258,7 +259,7 @@ export function ChatPage() {
 
   // A pupil has exactly one conversation: open it straight away.
   useEffect(() => {
-    if (!selectedId && isPupil && groups.length > 0) setSelectedId(groups[0].id);
+    if (!selectedId && isPupil && groups.length > 0) setSelectedId((groups.find((g) => g.kind === "class") ?? groups[0]).id);
   }, [groups, isPupil, selectedId]);
 
   const scrollToBottom = useCallback(() => {
@@ -766,11 +767,11 @@ export function ChatPage() {
     <div className="h-full max-h-full w-full max-w-full min-w-0 overflow-hidden bg-[var(--fg-app-bg)] p-3 lg:p-5">
       <div
         className={`grid h-full min-h-0 min-w-0 grid-cols-1 gap-4 ${
-          isPupil ? "" : "lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]"
+          isPupil && groups.length <= 1 ? "" : "lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]"
         }`}
       >
-        {!isPupil && listPanel}
-        <div className={`min-h-0 min-w-0 ${!isPupil && !selected ? "hidden lg:block" : ""}`}>
+        {(!isPupil || groups.length > 1) && listPanel}
+        <div className={`min-h-0 min-w-0 ${(!isPupil || groups.length > 1) && !selected ? "hidden lg:block" : ""}`}>
           {isPupil && groupsLoading ? (
             <p className="py-16 text-center text-[13px] text-slate-500">Loading your class conversation...</p>
           ) : isPupil && groups.length === 0 ? (
