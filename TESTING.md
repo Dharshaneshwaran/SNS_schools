@@ -33,3 +33,11 @@ Backend in dev mode on a laptop in India, database on Neon (US). One database ro
 * Backup and recovery: not tested. Turn on Neon point-in-time restore and do one restore drill.
 * Device compatibility: Android app checked on one phone only. Check a small and an older phone.
 * User acceptance: the school's staff should run the marks workflow, homework, attendance and chat with real timetables and sign off.
+
+## Interface checks (run from `_e2e/`, outside the repo)
+
+| Check | What it measures | Result, 2026-11-30 |
+|---|---|---|
+| `axe.js`, `axe2.js`, `axe3.js` | WCAG 2.1 A and AA with axe-core on all admin, teacher and parent screens | No unnamed buttons, selects or inputs. Remaining contrast findings are the sidebar helper text and the "Workspace" eyebrow, both from the Figma design |
+| `ux-check.js` | Horizontal overflow at 390 and 820 px, tap targets, keyboard focus ring | No overflow on any screen. Parent portal has no tap target under 32 px. Admin tables on a phone still have 28 px icon buttons |
+| `web-orange.js` and `meas.ps1` | Share of saturated orange pixels per screen | Web: 0.5 to 0.7% everywhere, 0% in the parent portal. Phone: 24 to 28% on the two home screens, under 1% on every other screen |
