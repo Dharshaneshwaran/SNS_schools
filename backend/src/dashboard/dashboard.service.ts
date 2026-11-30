@@ -281,8 +281,8 @@ export class DashboardService {
       this.prisma.classSection.findMany({ where: { classTeacherId: teacherId }, select: { name: true, class: { select: { code: true } } } }),
     ]);
     const myClasses = new Map<string, { class: string; section: string; classTeacher: boolean }>();
-    for (const t of taught) myClasses.set(`|${t.section}`, { class: t.class, section: t.section, classTeacher: false });
-    for (const c of classTeacherOf) myClasses.set(`|${c.name}`, { class: c.class.code, section: c.name, classTeacher: true });
+    for (const t of taught) myClasses.set(`${t.class}|${t.section}`, { class: t.class, section: t.section, classTeacher: false });
+    for (const c of classTeacherOf) myClasses.set(`${c.class.code}|${c.name}`, { class: c.class.code, section: c.name, classTeacher: true });
 
     // 2. Celebrations (Birthdays)
     const [studentProfiles, teacherProfiles] = await Promise.all([
