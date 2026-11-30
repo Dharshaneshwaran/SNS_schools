@@ -23,7 +23,9 @@ export class HomeworkController {
     return this.homeworkService.create(user.sub, data);
   }
 
+  // Homework lists names of teachers and classes: signed-in users only.
   @Get()
+  @UseGuards(AuthGuard)
   async findAll(@Query('class') cls?: string, @Query('section') section?: string) {
     if (cls && section) {
       return this.homeworkService.findByClass(cls, section);

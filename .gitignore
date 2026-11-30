@@ -134,3 +134,4 @@ changed_files.txt
 .figma/
 backend/uploads/
 __pycache__/
+.next-stale-*/
