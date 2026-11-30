@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfigPanel } from "./settings-config";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -37,8 +38,7 @@ const TABS = [
   { id: "security", label: "Security", icon: ShieldCheck, desc: "Authentication & access" },
   { id: "faculty", label: "Faculty Access", icon: UserGear, desc: "Teacher portal permissions" },
   { id: "notifications", label: "Notifications", icon: BellRing, desc: "Alerts & messaging" },
-  { id: "appearance", label: "Appearance", icon: Palette, desc: "Theme & branding" },
-  { id: "data", label: "Data Management", icon: Database, desc: "Backups & exports" },
+    { id: "data", label: "Data Management", icon: Database, desc: "Backups & exports" },
   { id: "academic", label: "Academic Session", icon: GraduationCapLucide, desc: "Promotion & year-end" }
 ];
 
@@ -88,33 +88,6 @@ export function SettingsPage() {
       })
       .catch(() => setLoadError("Could not load settings from server."));
   }, []);
-
-  const [securityState, setSecurityState] = useState({
-    mfaEnabled: true,
-    passwordExpiry: "90",
-    sessionTimeout: "30",
-    enforceStrongPass: true
-  });
-
-  const [notificationState, setNotificationState] = useState({
-    emailAlerts: true,
-    smsAlerts: true,
-    attendanceNotify: true,
-    feeReminders: true,
-    examResults: false
-  });
-
-  const [facultyState, setFacultyState] = useState({
-    canViewUsers: false,
-    canManageStaff: false,
-    canAccessAdmissions: false,
-    canViewFinance: false,
-    canEditTimetable: true,
-    canBroadcastNotifications: true,
-    canViewReports: true,
-    canManageExams: false,
-    canViewTransport: true,
-  });
 
   // ─── Promotion state ─────────────────────────────────────────
   const [promoPreview, setPromoPreview] = useState<any>(null);
@@ -365,245 +338,9 @@ export function SettingsPage() {
                 </motion.div>
               )}
 
-              {activeTab === "security" && (
-                <motion.div
-                  key="security"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="space-y-5"
-                >
-                  <div className="mb-4 flex items-start justify-between">
-                    <div>
-                      <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Security & Access</h2>
-                      <p className="text-[12.5px] text-slate-500">Configure multi-factor authentication and password policies.</p>
-                    </div>
-                    <div className="p-2 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] rounded-lg">
-                      <ShieldCheck size={20} />
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    {/* Toggle Item */}
-                    <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9] transition-colors">
-                      <div>
-                        <h4 className="text-[13px] font-semibold text-[var(--fg-ink)]">Multi-Factor Authentication (MFA)</h4>
-                        <p className="text-[12.5px] text-slate-500 mt-0.5">Require MFA for all administrative staff accounts.</p>
-                      </div>
-                      <button 
-                        onClick={() => setSecurityState({...securityState, mfaEnabled: !securityState.mfaEnabled})}
-                        className={`w-10 h-6 shrink-0 rounded-full flex items-center p-1 transition-colors ${securityState.mfaEnabled ? "bg-[var(--fg-orange)]" : "bg-slate-300"}`}
-                      >
-                        <div className={`w-4 h-4 rounded-full bg-white transform transition-transform ${securityState.mfaEnabled ? "translate-x-4" : ""}`} />
-                      </button>
-                    </div>
-
-                    <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9] transition-colors">
-                      <div>
-                        <h4 className="text-[13px] font-semibold text-[var(--fg-ink)]">Enforce Strong Passwords</h4>
-                        <p className="text-[12.5px] text-slate-500 mt-0.5">Require 12+ chars, numbers, and special symbols.</p>
-                      </div>
-                      <button 
-                        onClick={() => setSecurityState({...securityState, enforceStrongPass: !securityState.enforceStrongPass})}
-                        className={`w-10 h-6 shrink-0 rounded-full flex items-center p-1 transition-colors ${securityState.enforceStrongPass ? "bg-[var(--fg-orange)]" : "bg-slate-300"}`}
-                      >
-                        <div className={`w-4 h-4 rounded-full bg-white transform transition-transform ${securityState.enforceStrongPass ? "translate-x-4" : ""}`} />
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                      <div className="space-y-1">
-                        <label className="text-xs font-medium text-slate-600">Password Expiry (Days)</label>
-                        <input 
-                          type="number" 
-                          value={securityState.passwordExpiry}
-                          onChange={e => setSecurityState({...securityState, passwordExpiry: e.target.value})}
-                          className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-xs font-medium text-slate-600">Session Timeout (Mins)</label>
-                        <input 
-                          type="number" 
-                          value={securityState.sessionTimeout}
-                          onChange={e => setSecurityState({...securityState, sessionTimeout: e.target.value})}
-                          className="h-[34px] w-full rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-3 text-[13px] text-slate-900 outline-none focus:border-[var(--fg-orange)]"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {activeTab === "faculty" && (
-                <motion.div
-                  key="faculty"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="space-y-5"
-                >
-                  <div className="mb-4 flex items-start justify-between">
-                    <div>
-                      <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Faculty Access Control</h2>
-                      <p className="text-[12.5px] text-slate-500">Define which modules are accessible globally to the Teacher role.</p>
-                    </div>
-                    <div className="p-2 bg-[var(--fg-orange-soft)] text-[var(--fg-orange-deep)] rounded-lg">
-                      <UserGear size={20} />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[
-                      { id: "canViewUsers", title: "Users", icon: <Users size={24} weight="duotone" />, desc: "Directory Search" },
-                      { id: "canManageStaff", title: "Staff", icon: <ChalkboardTeacher size={24} weight="duotone" />, desc: "Colleague Info" },
-                      { id: "canAccessAdmissions", title: "Admission", icon: <UserPlus size={24} weight="duotone" />, desc: "Process Logs" },
-                      { id: "canViewFinance", title: "Finance", icon: <ShieldCheckIcon size={24} weight="duotone" />, desc: "Fee Status" },
-                      { id: "canEditTimetable", title: "Timetable", icon: <Calendar size={24} weight="duotone" />, desc: "Master Schedules" },
-                      { id: "canBroadcastNotifications", title: "Broadcast", icon: <Bell size={24} weight="duotone" />, desc: "Push Alerts" },
-                      { id: "canViewReports", title: "Reports", icon: <FileText size={24} weight="duotone" />, desc: "Academic Data" },
-                      { id: "canManageExams", title: "Exams", icon: <GraduationCap size={24} weight="duotone" />, desc: "Marks & Control" },
-                    ].map((item) => {
-                      const isActive = (facultyState as any)[item.id];
-                      return (
-                        <button 
-                          key={item.id}
-                          onClick={() => setFacultyState({...facultyState, [item.id]: !isActive})}
-                          className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-colors text-center group ${
-                            isActive 
-                              ? "border-orange-200 bg-[var(--fg-orange-soft)]" 
-                              : "border-dashed border-slate-300 hover:bg-slate-50"
-                          }`}
-                        >
-                          <div className={`transition-colors ${isActive ? "text-[var(--fg-orange-deep)]" : "text-slate-500"}`}>
-                            {item.icon}
-                          </div>
-                          <div>
-                            <h4 className={`text-[13px] font-semibold transition-colors ${isActive ? "text-[var(--fg-ink)]" : "text-slate-600"}`}>{item.title}</h4>
-                            <p className="text-[10.5px] text-slate-500 mt-0.5">{item.desc}</p>
-                          </div>
-                          <div className={`mt-2 w-8 h-4 rounded-full transition-colors relative ${isActive ? "bg-[var(--fg-ink)]" : "bg-slate-200"}`}>
-                            <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${isActive ? "left-4.5" : "left-0.5"}`} />
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="px-4 py-3 bg-[var(--fg-orange-soft)] rounded-xl border border-orange-200 flex items-center gap-3 mt-4">
-                    <AlertCircle className="text-[var(--fg-orange-deep)] shrink-0" size={18} />
-                    <p className="text-[12.5px] font-medium text-[var(--fg-orange-deep)] leading-relaxed">
-                      Note: These are global overrides. Individual teacher permissions set in the Staff module will still apply.
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-
-              {activeTab === "notifications" && (
-                <motion.div
-                  key="notifications"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="space-y-5"
-                >
-                  <div className="mb-4">
-                    <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Communication Preferences</h2>
-                    <p className="text-[12.5px] text-slate-500">Control automated messaging and notification channels.</p>
-                  </div>
-
-                  <div className="space-y-3">
-                    {[
-                      { id: "emailAlerts", title: "Global Email Alerts", desc: "Allow system to send automated emails." },
-                      { id: "smsAlerts", title: "Global SMS Alerts", desc: "Enable SMS gateways for critical updates." },
-                      { id: "attendanceNotify", title: "Automated Attendance Alerts", desc: "Notify parents immediately if a student is marked absent." },
-                      { id: "feeReminders", title: "Automated Fee Reminders", desc: "Send invoice reminders 7 days before due dates." },
-                      { id: "examResults", title: "Publish Exam Results", desc: "Automatically notify students when grades are posted." },
-                    ].map((item) => (
-                      <div key={item.id} className="flex items-center justify-between px-4 py-3 rounded-xl border border-[var(--fg-line)] bg-[#F6F7F9]">
-                        <div>
-                          <h4 className="text-[13px] font-semibold text-[var(--fg-ink)]">{item.title}</h4>
-                          <p className="text-[12.5px] text-slate-500 mt-0.5">{item.desc}</p>
-                        </div>
-                        <button 
-                          onClick={() => setNotificationState({...notificationState, [item.id]: !(notificationState as any)[item.id]})}
-                          className={`w-10 h-6 shrink-0 rounded-full flex items-center p-1 transition-colors ${(notificationState as any)[item.id] ? "bg-[var(--fg-orange)]" : "bg-slate-300"}`}
-                        >
-                          <div className={`w-4 h-4 rounded-full bg-white transform transition-transform ${(notificationState as any)[item.id] ? "translate-x-4" : ""}`} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-
-              {activeTab === "appearance" && (
-                <motion.div
-                  key="appearance"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="space-y-5"
-                >
-                  <div className="mb-4">
-                    <h2 className="text-[15px] font-bold text-[var(--fg-ink)] mb-0.5">Interface Customization</h2>
-                    <p className="text-[12.5px] text-slate-500">Choose between our signature dashboard layouts.</p>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {[
-                      { id: "classic", name: "Classic ERP", desc: "The balanced, card-based interface with orange accents.", img: "/images/themes/classic.png" },
-                      { id: "modern", name: "Modern Control", desc: "Minimalist, high-contrast layout with advanced analytics.", img: "/images/themes/modern.png" }
-                    ].map((theme) => {
-                      const isSelected = localStorage.getItem("sns_theme") === theme.id || (!localStorage.getItem("sns_theme") && theme.id === "classic");
-                      return (
-                        <button
-                          key={theme.id}
-                          onClick={() => { localStorage.setItem("sns_theme", theme.id); window.location.reload(); }}
-                          className={`group relative flex flex-col items-start p-4 rounded-2xl border transition-colors text-left ${
-                            isSelected 
-                              ? "border-orange-200 bg-[var(--fg-orange-soft)]" 
-                              : "border-[var(--fg-line)] bg-white hover:bg-slate-50"
-                          }`}
-                        >
-                          <div className="w-full aspect-[16/10] bg-slate-100 rounded-xl mb-3 overflow-hidden border border-[var(--fg-line)]">
-                             {/* Small mock of the theme */}
-                             <div className={`w-full h-full p-4 ${theme.id === 'modern' ? 'bg-[#FAF9F6]' : 'bg-white'}`}>
-                                <div className="w-1/3 h-2 bg-slate-200 rounded-full mb-4" />
-                                <div className="grid grid-cols-3 gap-2 mb-4">
-                                  <div className="h-10 bg-slate-100 rounded-xl" />
-                                  <div className="h-10 bg-slate-100 rounded-xl" />
-                                  <div className="h-10 bg-slate-100 rounded-xl" />
-                                </div>
-                                <div className="w-full h-20 bg-slate-50 rounded-2xl border border-dashed border-slate-200" />
-                             </div>
-                          </div>
-                          
-                          <div className="flex items-center justify-between w-full">
-                            <div>
-                              <h4 className={`text-[13px] font-semibold ${isSelected ? "text-[var(--fg-ink)]" : "text-slate-600"}`}>
-                                {theme.name}
-                              </h4>
-                              <p className="text-[12px] text-slate-500 mt-0.5">{theme.desc}</p>
-                            </div>
-                            <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-                              isSelected ? "border-[var(--fg-ink)] bg-[var(--fg-ink)]" : "border-slate-300"
-                            }`}>
-                              {isSelected && <CheckCircle2 size={14} className="text-white" />}
-                            </div>
-                          </div>
-
-                          {isSelected && (
-                             <div className="absolute -top-2.5 right-3 px-2.5 py-0.5 bg-[var(--fg-ink)] text-white text-[10.5px] font-semibold rounded-full">
-                               Active Theme
-                             </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-              )}
+              {activeTab === "security" && <ConfigPanel key="security" section="security" canEdit={canManageSettings} />}
+              {activeTab === "faculty" && <ConfigPanel key="facultyAccess" section="facultyAccess" canEdit={canManageSettings} />}
+              {activeTab === "notifications" && <ConfigPanel key="notifications" section="notifications" canEdit={canManageSettings} />}
 
               {activeTab === "data" && (
                 <motion.div
@@ -815,7 +552,7 @@ export function SettingsPage() {
               )}
             </AnimatePresence>
 
-            {/* Sticky Action Footer */}
+            {activeTab === "general" && (
             <div className="mt-6 pt-4 border-t border-[var(--fg-line)] flex items-center justify-between">
                {showSuccess ? (
                  <motion.div 
@@ -845,7 +582,8 @@ export function SettingsPage() {
                  )}
                  {isSaving ? "Saving..." : "Save Settings"}
                </button>
-            </div>
+             </div>
+            )}
 
           </div>
         </div>
