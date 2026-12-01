@@ -4,7 +4,7 @@ services:
   - type: web
     name: sns-backend
     runtime: node
-    buildCommand: cd backend && npm ci && npm run build
+    buildCommand: cd backend && npm ci --include=dev && npm run build
     startCommand: cd backend && npm run start
     healthCheckPath: /health
     envVars:
@@ -56,7 +56,7 @@ services:
   - type: web
     name: sns-frontend
     runtime: node
-    buildCommand: cd frontend && npm ci && npm run build
+    buildCommand: cd frontend && npm ci --include=dev && npm run build
     startCommand: cd frontend && npm run start
     envVars:
       - key: NODE_ENV
