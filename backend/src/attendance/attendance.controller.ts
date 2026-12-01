@@ -60,6 +60,7 @@ export class AttendanceController {
       section: string;
       records: { studentId: string; status: string; reason?: string }[];
     },
+    @Req() req: { user: { sub: string; role: string } },
   ) {
     const fullRecords = body.records.map((r) => ({
       ...r,
@@ -67,7 +68,7 @@ export class AttendanceController {
       class: body.class,
       section: body.section,
     }));
-    return this.attendanceService.markAttendance(fullRecords);
+    return this.attendanceService.markAttendance(fullRecords, req.user);
   }
 
   @Post('mark-teacher')

@@ -20,7 +20,7 @@ export class HomeworkController {
   @Roles('admin', 'teacher')
   @FacultyPermission('postHomework')
   async create(@CurrentUser() user: any, @Body() data: CreateHomeworkDto) {
-    return this.homeworkService.create(user.sub, data);
+    return this.homeworkService.create(user.sub, data, user.role);
   }
 
   // Homework lists names of teachers and classes: signed-in users only.

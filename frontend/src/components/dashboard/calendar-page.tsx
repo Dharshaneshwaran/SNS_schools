@@ -56,6 +56,38 @@ export function CalendarPage() {
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CalendarEvent | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // "Add many": one entry per line, for example a whole year of holidays.
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState("");
+  const [bulkType, setBulkType] = useState<CalendarEvent["type"]>("holiday");
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
+
+  /** Accepts 2027-01-15 or 15/01/2027, optionally "to" a second date, then "|" and the title. */
+  const parseBulk = (text: string) => {
+    const toIso = (s: string) => {
+      const v = s.trim();
+      const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v);
+      if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+      return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+    };
+    const events: { title: string; date: string; endDate?: string; type: string }[] = [];
+    const errors: string[] = [];
+    text.split("\n").forEach((line, i) => {
+      if (!line.trim()) return;
+      const [when, ...rest] = line.split("|");
+      const title = rest.join("|").trim();
+      const [a, b] = when.split(/\s+to\s+/i);
+      const date = toIso(a ?? "");
+      const endDate = b ? toIso(b) : null;
+      if (!date || (b && !endDate)) errors.push(`Line ${i + 1}: use a date like 2027-01-15 or 15/01/2027.`);
+      else if (!title) errors.push(`Line ${i + 1}: add the name after a | sign.`);
+      else events.push({ title, date, ...(endDate ? { endDate } : {}), type: bulkType });
+    });
+    return { events, errors };
+  };
   
   // Modal Form State
   const [formData, setFormData] = useState({
@@ -95,6 +127,22 @@ export function CalendarPage() {
     void loadEvents(monthKey);
     // Reloads whenever the user navigates to a different month.
   }, [monthKey]);
+
+  const handleBulkSave = async () => {
+    setBulkError(null); setBulkNote(null);
+    const { events: parsed, errors } = parseBulk(bulkText);
+    if (errors.length) { setBulkError(errors.slice(0, 4).join(" ")); return; }
+    if (!parsed.length) { setBulkError("Type at least one line first."); return; }
+    setBulkBusy(true);
+    try {
+      const r = await apiRequest<{ added: number; skipped: number }>("/calendar/bulk", { method: "POST", body: JSON.stringify({ events: parsed }) });
+      setBulkNote(`${r.added} added${r.skipped ? `, ${r.skipped} already on the calendar` : ""}.`);
+      setBulkText("");
+      void loadEvents(monthKey);
+    } catch (err) {
+      setBulkError(err instanceof Error ? err.message : "Could not add the entries.");
+    } finally { setBulkBusy(false); }
+  };
 
   const handlePrevMonth = () => setCurrentDate(new Date(year, month - 1, 1));
   const handleNextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
@@ -263,6 +311,14 @@ export function CalendarPage() {
                 >
                   <Plus size={14} weight="bold" />
                   <span>Add Event</span>
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  onClick={() => { setBulkError(null); setBulkNote(null); setBulkOpen(true); }}
+                  className="hidden md:flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                  <span>Add many</span>
                 </button>
               )}
             </div>
@@ -526,6 +582,45 @@ export function CalendarPage() {
           </PanelSection>
           <button type="submit" className="hidden" tabIndex={-1} aria-hidden="true" />
         </form>
+      </SidePanel>
+
+      <SidePanel
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        busy={bulkBusy}
+        size="md"
+        title="Add many entries"
+        subtitle="One per line. Anything already on the calendar is skipped."
+        error={bulkError}
+        footer={
+          <>
+            <PanelButton onClick={() => setBulkOpen(false)} disabled={bulkBusy}>Close</PanelButton>
+            <PanelButton variant="primary" onClick={handleBulkSave} loading={bulkBusy} loadingLabel="Adding...">Add to calendar</PanelButton>
+          </>
+        }
+      >
+        <PanelSection title="Entries">
+          <PanelField label="Type of entry">
+            <select aria-label="Type of entry" value={bulkType} onChange={(e) => setBulkType(e.target.value as CalendarEvent["type"])} className={panelInputCls}>
+              <option value="holiday">Holiday</option>
+              <option value="academic">Academic</option>
+              <option value="event">Event</option>
+              <option value="exam">Exam</option>
+            </select>
+          </PanelField>
+          <PanelField label="Dates and names">
+            <textarea
+              aria-label="Dates and names"
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
+              rows={12}
+              placeholder={"2027-01-15 | Pongal\n2027-01-16 | Thiruvalluvar Day\n2027-05-03 to 2027-05-09 | Summer practice week\n14/04/2027 | Tamil New Year"}
+              className={panelTextareaCls + " font-mono text-[12.5px]"}
+            />
+          </PanelField>
+          <p className="text-[12.5px] text-slate-600">Use a date or a range (date to date), then a | sign and the name. Dates can be 2027-01-15 or 15/01/2027.</p>
+          {bulkNote ? <p className="text-[12.5px] font-semibold text-slate-800">{bulkNote}</p> : null}
+        </PanelSection>
       </SidePanel>
 
       <ConfirmDialog

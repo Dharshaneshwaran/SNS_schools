@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { MessagingService } from '../messaging/messaging.service';
 
@@ -222,8 +222,18 @@ export class AcademicsService {
         where: { id: teacherId },
         select: { role: true, status: true },
       });
-      if (!teacher || teacher.role !== 'teacher' || teacher.status !== 'active') {
+      if (!teacher || !['teacher', 'coordinator'].includes(teacher.role) || teacher.status !== 'active') {
         throw new BadRequestException('Choose an active teacher.');
+      }
+      // One teacher is class teacher of one section only.
+      const other = await this.prisma.classSection.findFirst({
+        where: { classTeacherId: teacherId, NOT: { id: sectionId } },
+        select: { name: true, class: { select: { code: true, name: true } } },
+      });
+      if (other) {
+        throw new ConflictException(
+          `This teacher is already the class teacher of ${other.class.name} ${other.name}. Remove her there first, because a teacher can be class teacher of one section only.`,
+        );
       }
     }
     const updated = await this.prisma.classSection.update({

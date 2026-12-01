@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { assertMayTeach, isOfficeRole } from '../common/utils/teaching';
 import { PrismaService } from '../prisma.service';
 import { buildDailySummary } from './daily-summary';
 import { studentKeys } from '../common/utils/student-keys';
@@ -87,7 +88,24 @@ export class AttendanceService {
     return this.prisma.attendance.findMany({ where, orderBy: { date: 'asc' } });
   }
 
-  async markAttendance(records: { studentId: string; date: string; status: string; reason?: string; class: string; section: string }[]) {
+  async markAttendance(
+    records: { studentId: string; date: string; status: string; reason?: string; class: string; section: string }[],
+    actor?: { sub: string; role: string },
+  ) {
+    const today = schoolNow().date;
+    for (const r of records) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date ?? '')) throw new BadRequestException('Attendance needs a date like 2026-12-01.');
+      if (r.date > today) throw new BadRequestException('Attendance cannot be marked for a future date.');
+    }
+    if (actor && !isOfficeRole(actor.role)) {
+      // Teachers mark pupils of the classes they take. Teacher attendance (class FACULTY) is the office's job.
+      const pairs = new Map<string, { cls: string; section: string }>();
+      for (const r of records) pairs.set(`${r.class}|${r.section}`, { cls: r.class, section: r.section });
+      for (const { cls, section } of pairs.values()) {
+        if (cls === 'FACULTY') throw new ForbiddenException('Only the office marks teacher attendance.');
+        await assertMayTeach(this.prisma, actor, cls, section);
+      }
+    }
     const results = await Promise.all(
       records.map((r) =>
         this.prisma.attendance.upsert({

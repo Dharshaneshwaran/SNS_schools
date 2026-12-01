@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Sets the class teacher of each section from the timetable: the teacher who
  * takes the section's "Class Teacher Period". Sections that already have a
  * class teacher are left alone, and sections with no such period (most of
@@ -25,13 +25,18 @@ async function main() {
   }
 
   const sections = await prisma.classSection.findMany({ include: { class: { select: { code: true, name: true } } } });
+  // One teacher is class teacher of one section only: anyone already placed is skipped.
+  const used = new Set(sections.filter((s) => s.classTeacherId).map((s) => s.classTeacherId));
   const set = [];
   const missing = [];
   for (const s of sections) {
     if (s.classTeacherId) continue;
     const counts = tally.get(`${s.class.code}|${s.name}`);
     if (!counts) { missing.push(`${s.class.name}-${s.name}`); continue; }
-    const [teacherId] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const pick = [...counts.entries()].sort((a, b) => b[1] - a[1]).find(([id]) => !used.has(id));
+    if (!pick) { missing.push(`\${s.class.name}-\${s.name} (its teacher is already class teacher elsewhere)`); continue; }
+    const teacherId = pick[0];
+    used.add(teacherId);
     await prisma.classSection.update({ where: { id: s.id }, data: { classTeacherId: teacherId } });
     set.push(`${s.class.name}-${s.name}`);
   }

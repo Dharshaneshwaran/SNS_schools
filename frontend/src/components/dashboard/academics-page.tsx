@@ -430,13 +430,21 @@ function ClassesTab({ data, run, submit, isSaving }: TabProps) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [teachers, setTeachers] = useState<{ id: string; name: string }[]>([]);
 
+  // A teacher can be class teacher of one section only, so those already placed are shown as taken.
+  const takenBy = new Map<string, { sectionId: string; label: string }>();
+  for (const c of data.classes) {
+    for (const s of c.sections) {
+      if (s.classTeacherId) takenBy.set(s.classTeacherId, { sectionId: s.id, label: `${c.name} ${s.name}` });
+    }
+  }
+
   // Class teachers are picked from the active teaching staff.
   useEffect(() => {
     getUsersDirectory()
       .then((users) =>
         setTeachers(
           users
-            .filter((u) => u.role === "teacher" && u.status === "active")
+            .filter((u) => (u.role === "teacher" || u.role === "coordinator") && u.status === "active")
             .map((u) => ({ id: u.id as string, name: u.name as string }))
             .sort((a, b) => a.name.localeCompare(b.name)),
         ),
@@ -702,9 +710,15 @@ function ClassesTab({ data, run, submit, isSaving }: TabProps) {
                       {s.classTeacherId && !teachers.some((t) => t.id === s.classTeacherId) ? (
                         <option value={s.classTeacherId}>{s.classTeacher?.name ?? "Current teacher"}</option>
                       ) : null}
-                      {teachers.map((t) => (
-                        <option key={t.id} value={t.id}>{t.name}</option>
-                      ))}
+                      {teachers.map((t) => {
+                    const taken = takenBy.get(t.id);
+                    const elsewhere = Boolean(taken && taken.sectionId !== s.id);
+                    return (
+                      <option key={t.id} value={t.id} disabled={elsewhere}>
+                        {t.name}{elsewhere && taken ? ` (class teacher of ${taken.label})` : ""}
+                      </option>
+                    );
+                  })}
                     </select>
                   </label>
                 ))}

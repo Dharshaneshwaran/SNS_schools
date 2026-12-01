@@ -123,6 +123,59 @@ export class CalendarService {
     });
   }
 
+  /**
+   * Add many entries at once (for example a whole year of holidays). Every row is checked first, so a typo in
+   * one line never leaves the calendar half-filled. An entry that already exists (same title and date) is skipped.
+   */
+  async createMany(events: CreateEventDto[]) {
+    if (!Array.isArray(events) || events.length === 0) {
+      throw new BadRequestException('Send at least one event.');
+    }
+    if (events.length > 500) throw new BadRequestException('Add at most 500 events at a time.');
+    const problems: string[] = [];
+    events.forEach((e, i) => {
+      try {
+        this.assertTitle(e.title);
+        this.assertDate(e.date, 'date');
+        this.assertDate(e.endDate, 'endDate');
+        this.assertType(e.type);
+        if (!e.date) throw new BadRequestException('date is required.');
+        if (e.endDate && e.endDate < e.date) throw new BadRequestException('endDate cannot be before date.');
+      } catch (err) {
+        problems.push(`Row ${i + 1}: ${err instanceof Error ? err.message : 'invalid'}`);
+      }
+    });
+    if (problems.length) throw new BadRequestException(problems.slice(0, 10).join(' '));
+
+    const dates = events.map((e) => e.date).sort();
+    const existing = await this.prisma.academicEvent.findMany({
+      where: { date: { gte: dates[0], lte: dates[dates.length - 1] } },
+      select: { title: true, date: true },
+    });
+    const seen = new Set(existing.map((e) => `${e.date}|${e.title.trim().toLowerCase()}`));
+    const fresh: CreateEventDto[] = [];
+    for (const e of events) {
+      const key = `${e.date}|${e.title.trim().toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      fresh.push(e);
+    }
+    if (fresh.length) {
+      await this.prisma.academicEvent.createMany({
+        data: fresh.map((e) => ({
+          title: e.title.trim(),
+          date: e.date,
+          endDate: e.endDate || null,
+          time: e.time ?? '',
+          type: e.type || 'holiday',
+          location: e.location ?? '',
+          description: e.description ?? '',
+        })),
+      });
+    }
+    return { added: fresh.length, skipped: events.length - fresh.length };
+  }
+
   async update(id: string, data: UpdateEventDto) {
     const existing = await this.prisma.academicEvent.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Event not found.');

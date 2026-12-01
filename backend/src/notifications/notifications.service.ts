@@ -12,6 +12,14 @@ export class NotificationsService {
     private settings: AppSettingsService,
   ) {}
 
+  /**
+   * Automated test runs create people and messages whose names start with "ZZ". They are saved in the app like any
+   * other notification, but no phone or browser alert is sent for them outside production.
+   */
+  private isTestData(...texts: string[]) {
+    return process.env.NODE_ENV !== 'production' && texts.some((x) => /(^|\s)ZZ[\s_-]/.test(x ?? ''));
+  }
+
   /** Push is skipped when switched off, when the category is off, or during quiet hours. */
   private async pushAllowed(category: 'leave' | 'chat' | 'announcements'): Promise<boolean> {
     const n = (await this.settings.getConfig()).notifications;
@@ -51,7 +59,7 @@ export class NotificationsService {
     });
 
     // Send push notification
-    const tokens = (await this.pushAllowed(type === 'message' ? 'chat' : 'leave'))
+    const tokens = !this.isTestData(title, message) && (await this.pushAllowed(type === 'message' ? 'chat' : 'leave'))
       ? await this.prisma.fCMToken.findMany({
           where: { userId },
           select: { token: true },
@@ -111,7 +119,7 @@ export class NotificationsService {
     });
 
     // Get all tokens for these users
-    const tokens = (await this.pushAllowed('announcements'))
+    const tokens = !this.isTestData(title, message) && (await this.pushAllowed('announcements'))
       ? await this.prisma.fCMToken.findMany({
           where: { userId: { in: userIds } },
           select: { token: true },
@@ -154,7 +162,7 @@ export class NotificationsService {
       data: ids.map((userId) => ({ userId, title, message, type })),
     });
 
-    if (!(await this.pushAllowed(category))) {
+    if (this.isTestData(title, message) || !(await this.pushAllowed(category))) {
       return { recipients: ids.length, devices: 0, pushed: 0, pushSkipped: true };
     }
 

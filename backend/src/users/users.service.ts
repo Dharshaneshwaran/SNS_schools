@@ -269,6 +269,10 @@ export class UsersService implements OnModuleInit {
     }
   }
   async updateRole(id: string, role: string): Promise<boolean> {
+    // Only roles the office may hand out. superadmin is never assigned from the app.
+    if (!['parent', 'teacher', 'coordinator', 'leader', 'principal', 'admin'].includes(String(role).toLowerCase())) {
+      throw new BadRequestException('That role cannot be assigned.');
+    }
     try {
       await this.prisma.user.update({
         where: { id },

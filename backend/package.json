@@ -13,6 +13,7 @@
     "seed:school": "node prisma/seed-school.js",
     "seed:timetable": "node prisma/seed-timetable.js",
     "seed:class-teachers": "node prisma/seed-class-teachers.js",
+    "seed:holidays": "node prisma/seed-tn-holidays.js",
     "prestart": "node -e \"const fs = require('fs'); if (!fs.existsSync('.env')) fs.writeFileSync('.env', '')\"",
     "start": "node --max-old-space-size=1024 dist/main",
     "prestart:dev": "node -e \"const fs = require('fs'); if (!fs.existsSync('.env')) fs.writeFileSync('.env', '')\"",

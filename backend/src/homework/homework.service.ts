@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import type { Homework } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
+import { assertMayTeach } from '../common/utils/teaching';
+import { schoolNow } from '../common/school-time';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MessagingService } from '../messaging/messaging.service';
 
@@ -57,11 +59,18 @@ export class HomeworkService {
     return out;
   }
 
-  async create(teacherId: string, data: CreateHomeworkDto) {
+  async create(teacherId: string, data: CreateHomeworkDto, role = 'admin') {
     const clean = this.clean(data);
     if (!clean.title || !clean.subject || !clean.dueDate || !clean.class || !clean.section) {
       throw new BadRequestException('Title, subject, class, section and due date are required.');
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(clean.dueDate) || Number.isNaN(Date.parse(clean.dueDate))) {
+      throw new BadRequestException('The due date must be a real date such as 2026-12-03.');
+    }
+    if (clean.dueDate < schoolNow().date) {
+      throw new BadRequestException('The due date cannot be in the past.');
+    }
+    await assertMayTeach(this.prisma, { sub: teacherId, role }, clean.class, clean.section, clean.subject);
     const created = await this.prisma.homework.create({
       data: {
         title: clean.title,

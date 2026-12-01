@@ -117,8 +117,16 @@ const createdStaff = [];
 
     let teacherHw = null;
     if (teacherToken) {
-      const t = await http(teacherToken, 'POST', '/homework', { ...hwBody, title: 'ZZ Smoke Science', subject: 'Science', section: 'A' });
-      check('teacher posts homework', t.status === 201, brief(t));
+      // A teacher posts only to a class and subject she takes. Find one from her own timetable.
+      const tt = await http(teacherToken, 'GET', '/timetable/mine');
+      const slot = Array.isArray(tt.json) ? tt.json.find((e) => e.class && e.section && e.subject && !/class teacher|library|games|activity|assembly/i.test(e.subject)) : null;
+      check('teacher has a class in her timetable', Boolean(slot), brief(tt));
+      const notMine = await http(teacherToken, 'POST', '/homework', { ...hwBody, title: 'ZZ Smoke not mine', section: 'Q' });
+      check('teacher cannot post homework to a class she does not take', notMine.status === 403, brief(notMine));
+      const pastDue = await http(admin, 'POST', '/homework', { ...hwBody, title: 'ZZ Smoke past', dueDate: '2020-01-01' });
+      check('homework with a due date in the past is rejected', pastDue.status === 400, brief(pastDue));
+      const t = await http(teacherToken, 'POST', '/homework', { ...hwBody, title: 'ZZ Smoke Science', subject: slot?.subject ?? 'Science', class: slot?.class ?? '10', section: slot?.section ?? 'A' });
+      check('teacher posts homework for her own class and subject', t.status === 201, brief(t));
       teacherHw = t.json;
       if (t.json.id) created.homework.push(t.json.id);
       const other = await http(teacherToken, 'PATCH', `/homework/${hw.json.id}`, { title: 'hijack' });
@@ -177,6 +185,15 @@ const createdStaff = [];
     check('daily summary Excel download', xl.status === 200 && xlBuf.length > 2000 && xlBuf.slice(0, 2).toString() === 'PK', `status ${xl.status} bytes ${xlBuf.length}`);
     const att = await http(studentToken, 'GET', `/attendance/student/${profile.studentId}`);
     check('student attendance history', att.status === 200 && Array.isArray(att.json) && att.json.length >= 1, brief(att));
+    const future = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+    const futureMark = await http(admin, 'POST', '/attendance/mark', { date: future, class: '10', section: 'A', records: [{ studentId: profile.studentId, status: 'P' }] });
+    check('attendance cannot be marked for a future date', futureMark.status === 400, brief(futureMark));
+    if (teacherToken) {
+      const foreign = await http(teacherToken, 'POST', '/attendance/mark', { date: today, class: '10', section: 'Q', records: [{ studentId: profile.studentId, status: 'P' }] });
+      check('a teacher cannot mark attendance for a class she does not take', foreign.status === 403, brief(foreign));
+      const faculty = await http(teacherToken, 'POST', '/attendance/mark', { date: today, class: 'FACULTY', section: '-', records: [{ studentId: profile.studentId, status: 'P' }] });
+      check('only the office marks teacher attendance', faculty.status === 403, brief(faculty));
+    }
     const mark2 = await http(admin, 'POST', '/attendance/mark', { date: today, class: '10', section: 'A', records: [{ studentId: profile.studentId, status: 'P' }] });
     check('attendance can be corrected to present', mark2.status === 201, brief(mark2));
 
@@ -275,7 +292,7 @@ const createdStaff = [];
       const msgs = await http(studentToken, 'GET', `/messaging/messages/${grp.json.id}`);
       check('student cannot read a custom group even if added', msgs.status === 403, brief(msgs));
       const groups = await http(studentToken, 'GET', '/messaging/groups');
-      check('student sees only class conversations', groups.status === 200 && groups.json.every((g) => g.kind === 'class') && !groups.json.some((g) => g.id === grp.json.id), JSON.stringify(groups.json.map((g) => g.kind)));
+      check('student sees only class and subject conversations', groups.status === 200 && groups.json.every((g) => g.kind === 'class' || g.kind === 'subject') && !groups.json.some((g) => g.id === grp.json.id), JSON.stringify(groups.json.map((g) => g.kind)));
     }
 
     // ── Chat: office, teachers and a class ─────────────────────────────
@@ -289,11 +306,14 @@ const createdStaff = [];
     const chatLogin = await http(null, 'POST', '/auth/login', { email: chatEmail, password: 'Smoke@12345' });
     const chatToken = chatLogin.json.accessToken;
 
+    // A teacher can be class teacher of one section only, so the tests borrow teachers who are not one yet.
+    const ov0 = await http(admin, 'GET', '/academics/overview');
+    const alreadyClassTeacher = new Set((ov0.json.classes ?? []).flatMap((c) => c.sections.map((s) => s.classTeacherId).filter(Boolean)));
     const teachers = [];
     if (fs.existsSync(credFile)) {
       for (const [name, tEmail, tPass] of fs.readFileSync(credFile, 'utf8').trim().split('\n').slice(1).map((l) => l.split(','))) {
         const l = await http(null, 'POST', '/auth/login', { email: tEmail, password: tPass });
-        if (l.status === 201) teachers.push({ name, id: l.json.user.id, token: l.json.accessToken });
+        if (l.status === 201 && !alreadyClassTeacher.has(l.json.user.id)) teachers.push({ name, id: l.json.user.id, token: l.json.accessToken });
         if (teachers.length === 2) break;
       }
     }
@@ -306,6 +326,11 @@ const createdStaff = [];
     const sec9b = g9.sections.find((s) => s.name === 'B');
     const setCt = await http(admin, 'PATCH', `/academics/classes/${g9.id}/sections/${sec9b.id}`, { classTeacherId: t1.id });
     check('admin assigns a class teacher to Grade IX-B', setCt.status === 200 && setCt.json.classTeacherId === t1.id, brief(setCt));
+    const sec9a = g9.sections.find((s) => s.name === 'A');
+    if (sec9a) {
+      const twice = await http(admin, 'PATCH', `/academics/classes/${g9.id}/sections/${sec9a.id}`, { classTeacherId: t1.id });
+      check('a teacher cannot be class teacher of two sections', twice.status === 409, brief(twice));
+    }
     const badCt = await http(admin, 'PATCH', `/academics/classes/${g9.id}/sections/${sec9b.id}`, { classTeacherId: student.id });
     check('a pupil cannot be made class teacher', badCt.status === 400, brief(badCt));
     const ctAsTeacher = await http(t1.token, 'PATCH', `/academics/classes/${g9.id}/sections/${sec9b.id}`, { classTeacherId: null });

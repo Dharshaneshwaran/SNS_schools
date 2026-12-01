@@ -56,6 +56,10 @@ export class FcmService implements OnModuleInit {
 
   async sendPushNotification(tokens: string[], title: string, body: string, data?: any) {
     if (tokens.length === 0) return { successCount: 0, failureCount: 0, invalidTokens: [] };
+    // Automated tests name their data "ZZ ...". Outside production those never reach a real phone or browser.
+    if (process.env.NODE_ENV !== 'production' && /(^|\s)ZZ[\s_-]/.test(`${title} ${body}`)) {
+      return { successCount: 0, failureCount: 0, invalidTokens: [] };
+    }
 
     const message: admin.messaging.MulticastMessage = {
       tokens,

@@ -43,6 +43,13 @@ export class CalendarController {
     return this.calendar.create(data);
   }
 
+  @Post('bulk')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  createMany(@Body() body: { events: CreateEventDto[] }) {
+    return this.calendar.createMany(body?.events ?? []);
+  }
+
   @Patch(':id')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('admin', 'leader')

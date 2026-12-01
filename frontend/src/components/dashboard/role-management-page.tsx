@@ -13,7 +13,7 @@ import { ConfirmDialog } from "../ui/confirm-dialog";
 import { apiRequest } from "../../services/api-client";
 import { useAuth } from "../../hooks/use-auth";
 
-type Role = "parent" | "teacher" | "leader" | "admin";
+type Role = "parent" | "teacher" | "coordinator" | "leader" | "principal" | "admin" | "superadmin";
 
 interface User {
   id: string;
@@ -23,6 +23,8 @@ interface User {
   department: string;
   status: string;
   roleGroupId?: string | null;
+  /** Access ticked in the Staff wizard. */
+  permissions?: string[];
 }
 
 interface RoleGroup {
@@ -33,11 +35,15 @@ interface RoleGroup {
 }
 
 const ROLES: { value: Role; label: string; color: string; bg: string }[] = [
-  { value: "parent",     label: "Parent",     color: "#4f5b6e", bg: "#F1F5F9" },
-  { value: "teacher",    label: "Teacher",    color: "#3B82F6", bg: "#EFF6FF" },
-  { value: "leader",     label: "Leader",     color: "#8B5CF6", bg: "#F5F3FF" },
-  { value: "admin",      label: "Admin",      color: "#111318", bg: "#FFF4EE" },
+  { value: "parent",      label: "Parent",    color: "#4f5b6e", bg: "#F1F5F9" },
+  { value: "teacher",     label: "Teacher",   color: "#3B82F6", bg: "#EFF6FF" },
+  { value: "coordinator", label: "Dept Head", color: "#0F766E", bg: "#F0FDFA" },
+  { value: "leader",      label: "Leader",    color: "#8B5CF6", bg: "#F5F3FF" },
+  { value: "principal",   label: "Principal", color: "#8B5CF6", bg: "#F5F3FF" },
+  { value: "admin",       label: "Admin",     color: "#111318", bg: "#F1F3F6" },
 ];
+// "superadmin" is never offered here, but it is shown with its own name instead of being mistaken for a parent.
+const labelOf = (r: string) => ROLES.find((x) => x.value === r)?.label ?? r.charAt(0).toUpperCase() + r.slice(1);
 
 const PAGES: { key: string; label: string; sub: string; icon: React.ReactNode }[] = [
   { key: "users",      label: "Users",      sub: "Directory Search",  icon: <UserList size={28} weight="duotone" /> },
@@ -50,7 +56,7 @@ const PAGES: { key: string; label: string; sub: string; icon: React.ReactNode }[
   { key: "exams",      label: "Exams",      sub: "Marks & Control",   icon: <GraduationCap size={28} weight="duotone" /> },
 ];
 
-const roleStyle = (r: Role) => ROLES.find((x) => x.value === r) ?? ROLES[0];
+const roleStyle = (r: Role) => ROLES.find((x) => x.value === r) ?? { value: r, label: labelOf(r), color: "#111318", bg: "#F1F3F6" };
 
 const emptyPermissions = (): Record<string, boolean> =>
   Object.fromEntries(PAGES.map((p) => [p.key, false]));
@@ -295,7 +301,7 @@ export function RoleManagementPage() {
 
             {/* Role summary strip */}
             <div className="overflow-hidden rounded-xl border border-[var(--fg-line)]">
-              <div className="grid grid-cols-2 divide-x divide-[var(--fg-line)] lg:grid-cols-4">
+              <div className="grid grid-cols-2 divide-x divide-[var(--fg-line)] lg:grid-cols-6">
                 {roleCounts.map((r) => (
                   <button
                     key={r.value}
@@ -358,7 +364,7 @@ export function RoleManagementPage() {
                         <th className={thCls}>User</th>
                         <th className={`${thCls} hidden md:table-cell`}>Department</th>
                         <th className={thCls}>Current Role</th>
-                        <th className={thCls}>Role Group</th>
+                        <th className={thCls}>Role Group <span className="font-normal normal-case tracking-normal text-slate-500">(optional)</span></th>
                         <th className={thCls}>Change Role</th>
                       </tr>
                     </thead>
@@ -405,7 +411,7 @@ export function RoleManagementPage() {
                                     onChange={(e) => handleAssignGroup(user.id, e.target.value || null)}
                                     className={selectCls}
                                   >
-                                    <option value="">-- Assign Role Group --</option>
+                                    <option value="">{user.permissions && user.permissions.length ? `From staff record (${user.permissions.length} access)` : "None (default for the role)"}</option>
                                     {groups.map((g) => (
                                       <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
@@ -420,7 +426,7 @@ export function RoleManagementPage() {
                                 <SpinnerGap size={16} className="animate-spin text-[var(--fg-ink)]" />
                               ) : (
                                 <div className="flex flex-wrap gap-1.5">
-                                  {ROLES.filter((r) => r.value !== user.role).map((r) => (
+                                  {ROLES.filter((r) => r.value !== user.role && user.role !== "superadmin").map((r) => (
                                     <button
                                       key={r.value}
                                       onClick={() => setPendingRole({ id: user.id, name: user.name, current: user.role, next: r.value, label: r.label })}
