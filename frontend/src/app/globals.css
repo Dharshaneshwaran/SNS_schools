@@ -889,3 +889,15 @@ h1, h2, h3, h4 {
   outline-offset: 2px;
 }
 
+
+/* Icon-only buttons are at least 40px square on touch screens. */
+@media (pointer: coarse), (max-width: 640px) {
+  button:has(> svg:only-child) {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+

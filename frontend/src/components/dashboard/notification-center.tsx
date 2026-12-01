@@ -5,6 +5,8 @@ import { Bell, Checks, ChatCircle, Info, WarningCircle, Trash } from "@phosphor-
 import { useAuth } from "../../hooks/use-auth";
 import { notificationService, type AppNotification } from "../../services/notification-service";
 import { useRouter } from "next/navigation";
+import { requestForToken } from "../../lib/firebase";
+import { apiRequest } from "../../services/api-client";
 
 export function NotificationCenter() {
   const { session } = useAuth();
@@ -14,6 +16,23 @@ export function NotificationCenter() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
+
+  // Browser alerts are opt-in. The browser is only asked when the person presses the button below.
+  const [permission, setPermission] = useState<NotificationPermission | "unsupported">("unsupported");
+  useEffect(() => {
+    if (typeof Notification !== "undefined") setPermission(Notification.permission);
+  }, []);
+  const enableBrowserAlerts = async () => {
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    if (result !== "granted") return;
+    try {
+      const token = await requestForToken();
+      if (token) await apiRequest("/notifications/token", { method: "POST", body: JSON.stringify({ token, device: "web" }) });
+    } catch (error) {
+      console.error("Could not register this browser:", error);
+    }
+  };
 
   const fetchNotifications = async () => {
     if (!session?.accessToken) return;
@@ -27,8 +46,10 @@ export function NotificationCenter() {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 5000); // Poll every 5s
-    return () => clearInterval(interval);
+    const tick = () => { if (document.visibilityState === "visible") fetchNotifications(); };
+    const interval = setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(interval); document.removeEventListener("visibilitychange", tick); };
   }, [session?.accessToken]);
 
   useEffect(() => {
@@ -81,6 +102,8 @@ export function NotificationCenter() {
     <div className="relative" ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-expanded={isOpen}
         className={`h-8 w-8 flex items-center justify-center rounded-lg border transition-colors relative ${
           isOpen ? 'bg-[var(--fg-soft)] border-slate-200 text-[var(--fg-ink)]' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
         }`}
@@ -107,6 +130,13 @@ export function NotificationCenter() {
               </button>
             )}
           </div>
+
+          {permission === "default" ? (
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5">
+              <p className="text-[12px] text-slate-600">Show alerts in this browser when the tab is closed.</p>
+              <button type="button" onClick={enableBrowserAlerts} className="shrink-0 rounded-lg bg-[var(--fg-ink)] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-slate-800">Turn on</button>
+            </div>
+          ) : null}
 
           <div className="flex-1 overflow-y-auto hide-scrollbar">
             {notifications.length === 0 ? (

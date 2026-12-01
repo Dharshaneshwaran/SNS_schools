@@ -333,7 +333,8 @@ export class MessagingService implements OnModuleInit {
       : { members: { some: { userId: actor.sub } } };
     if (actor.role === 'parent') where.kind = { in: ['class', 'subject'] };
 
-    const [groups, teachers] = await Promise.all([
+    // A pupil or teacher can be deleted while this runs. One retry is enough to see a consistent list.
+    const load = () => Promise.all([
       this.prisma.group.findMany({
         where,
         include: {
@@ -348,6 +349,7 @@ export class MessagingService implements OnModuleInit {
         select: { name: true, classTeacherId: true, class: { select: { code: true } } },
       }),
     ]);
+    const [groups, teachers] = await load().catch((e: unknown) => (String(e).includes('Inconsistent query result') ? load() : Promise.reject(e)));
 
     const ids = groups.map((g) => g.id);
     const lastMessages = ids.length
