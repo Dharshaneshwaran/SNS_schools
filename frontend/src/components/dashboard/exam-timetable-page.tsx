@@ -8,8 +8,19 @@ import { apiRequest } from "../../services/api-client";
 import { formatDate } from "../../lib/screen-names";
 import { ResourceError, ResourceLoading } from "./resource-states";
 
-/** The exams the school runs, in the order the year goes. The same names the marks sheet uses. */
-const TERMS = ["Periodic Test 1", "Periodic Test 2", "Periodic Test 3", "Term 1", "Term 2", "Pre-Board", "Annual"];
+/** The exams come from Academic Structure (the school's own list), so this page and the marks sheet use the same names. */
+interface ExamKind { name: string; appliesTo: string }
+
+/** "All grades", "Midwing - Grade 6 - 8" and "Grade 9 and 11" all say which classes sit an exam. */
+function sits(kind: ExamKind, classCode: string): boolean {
+  const text = kind.appliesTo || "";
+  if (!text || /all/i.test(text)) return true;
+  const range = text.match(/(\d+)\s*-\s*(\d+)/);
+  const n = Number(classCode);
+  if (range) return n >= Number(range[1]) && n <= Number(range[2]);
+  const list = text.match(/\d+/g);
+  return list ? list.includes(String(n)) : true;
+}
 const DURATIONS = [30, 45, 60, 90, 120, 150, 180, 210];
 
 interface Paper {
@@ -42,7 +53,8 @@ export function ExamTimetablePage() {
 /* ───────────────────────── the office: build, save, publish ───────────────────────── */
 
 function Builder() {
-  const [term, setTerm] = useState(TERMS[3]);
+  const [examKinds, setExamKinds] = useState<ExamKind[]>([]);
+  const [pickedTerm, setTerm] = useState("");
   const [classes, setClasses] = useState<ClassInfo[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [cls, setCls] = useState("");
@@ -58,8 +70,8 @@ function Builder() {
 
   // classes and staff, once
   useEffect(() => {
-    apiRequest<{ classes: ClassInfo[] }>("/academics/overview")
-      .then((o) => { setClasses(o.classes); setCls((c) => c || o.classes[0]?.code || ""); })
+    apiRequest<{ classes: ClassInfo[]; examTypes: ExamKind[] }>("/academics/overview")
+      .then((o) => { setExamKinds(o.examTypes ?? []); setClasses(o.classes); setCls((c) => c || o.classes[0]?.code || ""); })
       .catch((e) => setError(e.message));
     apiRequest<{ id: string; name: string; role: string; status: string }[]>("/users/directory")
       .then((u) => setStaff(u.filter((x) => ["teacher", "coordinator", "leader", "principal"].includes(x.role) && x.status === "active").map((x) => ({ id: x.id, name: x.name })).sort((a, b) => a.name.localeCompare(b.name))))
@@ -67,6 +79,9 @@ function Builder() {
   }, []);
 
   const klass = classes.find((c) => c.code === cls);
+  // only the exams this class sits; when the class changes and the chosen exam does not apply, the first one that does is used
+  const termOptions = useMemo(() => examKinds.filter((k) => sits(k, cls)).map((k) => k.name), [examKinds, cls]);
+  const term = termOptions.includes(pickedTerm) ? pickedTerm : termOptions[0] ?? "";
   const allSections = useMemo(() => klass?.sections.map((s) => s.name) ?? [], [klass]);
 
   // the sheet of this class and exam, and which classes have one. Only the newest request may fill the page.
@@ -74,9 +89,9 @@ function Builder() {
   const [loadedKey, setLoadedKey] = useState("");
   const [tick, setTick] = useState(0);
   const reload = () => setTick((n) => n + 1);
-  const loading = !cls || loadedKey !== key;
+  const loading = !cls || !term || loadedKey !== key;
   useEffect(() => {
-    if (!cls) return;
+    if (!cls || !term) return;
     let live = true;
     Promise.all([
       apiRequest<{ status: string; sections: string[]; entries: Omit<Paper, "key">[] }>(`/exams/schedule/sheet?class=${encodeURIComponent(cls)}&term=${encodeURIComponent(term)}`),
@@ -166,7 +181,7 @@ function Builder() {
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-slate-600">
             Exam
             <select aria-label="Exam" value={term} onChange={(e) => { setTerm(e.target.value); setNote(null); setError(null); }} className={`${inputCls} w-44`}>
-              {TERMS.map((t) => <option key={t}>{t}</option>)}
+              {termOptions.map((t) => <option key={t}>{t}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[12px] font-semibold text-slate-600">
