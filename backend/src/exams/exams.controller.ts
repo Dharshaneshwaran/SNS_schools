@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { ExamScheduleService } from './exam-schedule.service';
 import { ExamsReviewService } from './exams-review.service';
 import { studentKeys } from '../common/utils/student-keys';
 import { PrismaService } from '../prisma.service';
@@ -14,6 +15,7 @@ export class ExamsController {
   constructor(
     private readonly examsService: ExamsService,
     private readonly review: ExamsReviewService,
+    private readonly schedule: ExamScheduleService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -141,26 +143,74 @@ export class ExamsController {
     return this.examsService.getReportCard(studentId, term ?? '');
   }
 
+  // ── Exam timetable (date sheet) ─────────────────────────────────────────
+
+  /** The signed-in person's own papers: a parent's child, a teacher's classes and invigilation, or everything for the office. */
+  @Get('schedule/mine')
+  @UseGuards(AuthGuard)
+  async myExams(@CurrentUser() user: { sub: string; role: string }) {
+    return this.schedule.mine(user);
+  }
+
+  /** The office's overview of every date sheet, drafts included. */
+  @Get('schedule/office')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  async officeSchedule(@Query('term') term?: string, @Query('class') cls?: string) {
+    return this.schedule.office({ term, class: cls });
+  }
+
+  /** One class's sheet as the builder edits it. */
+  @Get('schedule/sheet')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  async scheduleSheet(@Query('class') cls: string, @Query('term') term: string) {
+    return this.schedule.sheet(cls, term);
+  }
+
+  @Put('schedule/sheet')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  async saveSheet(@CurrentUser() user: { sub: string; role: string }, @Body() body: any) {
+    return this.schedule.saveSheet(user, body);
+  }
+
+  @Delete('schedule/sheet')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  async removeSheet(@Query('class') cls: string, @Query('term') term: string) {
+    return this.schedule.removeSheet(cls, term);
+  }
+
+  @Post('schedule/publish')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader')
+  async publishSheet(@CurrentUser() user: { sub: string; role: string }, @Body() body: any) {
+    return this.schedule.publish(user, body);
+  }
+
+  /** One class-section, for the older screens. Parents and teachers see published papers only. */
   @Get('schedule')
   @UseGuards(AuthGuard)
   async getSchedule(
+    @CurrentUser() user: { sub: string; role: string },
     @Query('class') cls: string,
     @Query('section') section: string,
     @Query('term') term?: string,
   ) {
-    return this.examsService.getScheduleByClass(cls, section, term);
+    return this.schedule.byClass(user, cls, section, term);
   }
 
   @Post('schedule')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('admin', 'teacher')
+  @Roles('admin', 'leader')
   async createSchedule(@Body() data: any) {
     return this.examsService.createSchedule(data);
   }
 
   @Delete('schedule/:id')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('admin', 'teacher')
+  @Roles('admin', 'leader')
   async deleteSchedule(@Param('id') id: string) {
     return this.examsService.deleteSchedule(id);
   }

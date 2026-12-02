@@ -7,6 +7,7 @@ export const SCREEN_NAMES: Record<string, string> = {
   notifications: "Notifications",
   attendance: "Attendance",
   timetable: "Timetable",
+  "exam-timetable": "Exam Timetable",
   homework: "Homework",
   calendar: "Calendar",
   "notice-post": "New Post",

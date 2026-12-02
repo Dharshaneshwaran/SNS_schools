@@ -51,3 +51,8 @@ Backend in dev mode on a laptop in India, database on Neon (US). One database ro
 | Clean up | `node --env-file=.env scripts/cleanup-zz.js` | Removes anything an interrupted run left behind (names starting "ZZ"). |
 
 Test data named "ZZ ..." never sends a phone or browser alert outside production.
+
+## Exam timetable
+
+- `node --env-file=.env scripts/exam-schedule-test.js` (backend/): 19 checks. Validation, draft vs published visibility, who is notified, parent/teacher/office views. Uses the term "ZZ Test Exam" and removes it.
+- Browser flow (builder, overlap check, save, publish, teacher read-only, remove): `_e2e/flow11.js`. Uses "ZZ" paper names so no real push is sent.

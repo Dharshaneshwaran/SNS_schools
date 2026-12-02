@@ -25,6 +25,7 @@ import {
   Plus,
   IdentificationCard,
   ClipboardText,
+  ListChecks,
   Cake,
   MagnifyingGlass,
   Command,
@@ -106,6 +107,7 @@ export function SidebarNav({ onToggleCollapse }: { onToggleCollapse?: () => void
         { label: "Notifications", href: "/dashboard/notifications",  icon: <Bell             size={16} weight="regular" />, count: counts.notifications || undefined },
         { label: "Attendance",    href: "/dashboard/attendance",     icon: <UserList          size={16} weight="regular" /> },
         { label: "Timetable",     href: "/dashboard/timetable",      icon: <Calendar          size={16} weight="regular" /> },
+    { label: "Exam Timetable", href: "/dashboard/exam-timetable", icon: <ListChecks   size={16} weight="regular" /> },
         { label: "Homework",      href: "/dashboard/homework",       icon: <BookOpen          size={16} weight="regular" /> },
         { label: "Calendar",      href: "/dashboard/calendar",       icon: <CalendarCheck     size={16} weight="regular" /> },
         // Announcements can only be created by admin/leader.

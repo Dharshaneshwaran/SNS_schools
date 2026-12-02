@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, Megaphone, Trash, CheckCircle, ClockCounterClockwise, SpinnerGap } from "@phosphor-icons/react";
+import { Bell, Megaphone, CheckCircle, ClockCounterClockwise, SpinnerGap } from "@phosphor-icons/react";
 import { DashboardTheme } from "../../../types/theme";
 import { notificationService, AppNotification } from "../../../services/notification-service";
 import { Announcement, getAnnouncements } from "../../../services/announcements-service";
@@ -18,19 +18,14 @@ function timeAgo(value: string) {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-const TYPE_COLOR: Record<string, string> = {
-  message: "#4f46e5",
-  alert: "#EF4444",
-  info: "#111318",
-};
-
 export default function NotificationsSection({ theme }: { theme: DashboardTheme }) {
   const { session } = useAuth();
   const [tab, setTab] = useState<"personal" | "announcements">("personal");
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
 
   // Load both on mount and mark personal notifications as read
   useEffect(() => {
@@ -38,6 +33,7 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
     const token = session.accessToken;
 
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       notificationService.getNotifications(token),
       getAnnouncements(0, 50),
@@ -45,30 +41,37 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
       .then(([notifs, ann]) => {
         setNotifications(notifs);
         setAnnouncements(ann.filter((a) => a.target === "all" || a.target === "parents"));
-        // Auto-mark all personal notifications as read on open
-        if (notifs.some((n) => !n.isRead)) {
-          notificationService.markAllAsRead(token).catch(() => {});
-          setNotifications(notifs.map((n) => ({ ...n, isRead: true })));
-        }
       })
-      .catch(() => {})
+      .catch((e) => setLoadError(e instanceof Error ? e.message : "Could not load your notifications."))
       .finally(() => setLoading(false));
   }, [session?.accessToken]);
 
-  const handleDelete = async (id: string) => {
-    if (!session?.accessToken) return;
-    setDeletingId(id);
-    try {
-      await notificationService.deleteNotification(session.accessToken, id);
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
-    } catch {
-      // silently fail
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
   const unreadPersonal = notifications.filter((n) => !n.isRead).length;
+
+  const open = (n: AppNotification) => {
+    if (n.isRead || !session?.accessToken) return;
+    setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
+    notificationService.markAsRead(session.accessToken, n.id).catch(() => {
+      setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: false } : x)));
+    });
+  };
+  const readAll = () => {
+    if (!session?.accessToken) return;
+    setNotifications((prev) => prev.map((x) => ({ ...x, isRead: true })));
+    notificationService.markAllAsRead(session.accessToken).catch(() => {});
+  };
+  const shown = filter === "unread" ? notifications.filter((n) => !n.isRead) : notifications;
+  const groups = (() => {
+    const out = new Map<string, AppNotification[]>();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    for (const n of shown) {
+      const d = new Date(n.createdAt); d.setHours(0, 0, 0, 0);
+      const days = Math.round((today.getTime() - d.getTime()) / 86400000);
+      const key = days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
+      out.set(key, [...(out.get(key) ?? []), n]);
+    }
+    return [...out.entries()];
+  })();
 
   return (
     <motion.div
@@ -110,58 +113,56 @@ export default function NotificationsSection({ theme }: { theme: DashboardTheme 
         <AnimatePresence mode="wait">
           {/* Personal notifications */}
           {tab === "personal" && (
-            <motion.div key="personal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {notifications.length === 0 ? (
-                <div className="premium-card" style={{ padding: "64px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-                  <CheckCircle size={56} weight="duotone" color={theme.textMuted} style={{ opacity: 0.3 }} />
-                  <p style={{ fontSize: 16, fontWeight: 700, color: theme.text }}>All caught up!</p>
-                  <p style={{ fontSize: 13, color: theme.textMuted }}>No notifications yet.</p>
+            <motion.div key="personal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {loadError ? (
+                <div className="premium-card" role="alert" style={{ padding: "40px 24px", textAlign: "center" }}>
+                  <p style={{ fontSize: 14, fontWeight: 700, color: theme.text }}>Could not load your notifications</p>
+                  <p style={{ fontSize: 13, color: theme.textMuted, marginTop: 4 }}>{loadError}</p>
+                  <button onClick={() => window.location.reload()} style={{ marginTop: 14, padding: "8px 16px", borderRadius: 10, border: "none", background: "#111318", color: "white", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Try again</button>
                 </div>
               ) : (
-                notifications.map((n, i) => (
-                  <motion.div
-                    key={n.id}
-                    initial={{ opacity: 0, x: -16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 16 }}
-                    transition={{ delay: i * 0.03 }}
-                    className="premium-card"
-                    style={{
-                      padding: "18px 20px",
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 14,
-                      borderLeft: `3px solid ${TYPE_COLOR[n.type] ?? "#111318"}`,
-                      opacity: n.isRead ? 0.75 : 1,
-                    }}
-                  >
-                    <div style={{
-                      width: 40, height: 40, borderRadius: 12, flexShrink: 0,
-                      background: `${TYPE_COLOR[n.type] ?? "#111318"}15`,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                    }}>
-                      <Bell size={20} weight="duotone" color={TYPE_COLOR[n.type] ?? "#111318"} />
+                <>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    {(["all", "unread"] as const).map((f) => (
+                      <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
+                        style={{ padding: "6px 14px", borderRadius: 99, border: "1px solid " + (filter === f ? "#111318" : "#E4E7EC"), background: filter === f ? "#111318" : "white", color: filter === f ? "white" : "#344054", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                        {f === "all" ? "All" : `Unread${unreadPersonal ? ` (${unreadPersonal})` : ""}`}
+                      </button>
+                    ))}
+                    {unreadPersonal > 0 && (
+                      <button onClick={readAll} style={{ marginLeft: "auto", padding: "6px 12px", borderRadius: 10, border: "none", background: "transparent", color: "#111318", fontSize: 13, fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}>Mark all read</button>
+                    )}
+                  </div>
+                  {shown.length === 0 ? (
+                    <div className="premium-card" style={{ padding: "64px 32px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+                      <CheckCircle size={56} weight="duotone" color={theme.textMuted} style={{ opacity: 0.4 }} />
+                      <p style={{ fontSize: 16, fontWeight: 700, color: theme.text }}>{filter === "unread" ? "Nothing unread" : "You're all caught up"}</p>
+                      <p style={{ fontSize: 13, color: theme.textMuted }}>{filter === "unread" ? "New alerts from the school will appear here." : "Alerts from the school and your child's teachers will appear here."}</p>
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                        <p style={{ fontSize: 14, fontWeight: 700, color: theme.text, lineHeight: 1.4 }}>{n.title}</p>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                          <span style={{ fontSize: 11, color: theme.textMuted, display: "flex", alignItems: "center", gap: 4 }}>
-                            <ClockCounterClockwise size={12} /> {timeAgo(n.createdAt)}
-                          </span>
-                          <button
-                            onClick={() => handleDelete(n.id)}
-                            disabled={deletingId === n.id}
-                            style={{ background: "none", border: "none", cursor: "pointer", color: "#EF4444", opacity: 0.6, padding: 4, borderRadius: 6, display: "flex" }}
-                          >
-                            {deletingId === n.id ? <SpinnerGap size={14} className="animate-spin" /> : <Trash size={14} weight="bold" />}
+                  ) : groups.map(([name, items]) => (
+                    <div key={name}>
+                      <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: theme.textMuted, margin: "0 0 8px 6px" }}>{name}</p>
+                      <div className="premium-card" style={{ padding: 0, overflow: "hidden" }}>
+                        {items.map((n, i) => (
+                          <button key={n.id} onClick={() => open(n)} aria-label={`${n.isRead ? "" : "Unread. "}${n.title}`}
+                            style={{ display: "flex", alignItems: "flex-start", gap: 14, width: "100%", textAlign: "left", padding: "16px 20px", background: "transparent", border: "none", borderTop: i ? "1px solid #F2F4F7" : "none", cursor: n.isRead ? "default" : "pointer" }}>
+                            <span style={{ width: 40, height: 40, borderRadius: 999, flexShrink: 0, background: "#F2F4F7", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                              <Bell size={20} weight="duotone" color="#111318" />
+                            </span>
+                            <span style={{ flex: 1, minWidth: 0 }}>
+                              <span style={{ display: "block", fontSize: 14, fontWeight: n.isRead ? 600 : 800, color: theme.text, lineHeight: 1.4 }}>{n.title}</span>
+                              <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 13, color: theme.textMuted, marginTop: 2, lineHeight: 1.5 }}>{n.message}</span>
+                            </span>
+                            <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, flexShrink: 0 }}>
+                              <span style={{ fontSize: 12, fontWeight: n.isRead ? 500 : 700, color: n.isRead ? theme.textMuted : "#111318" }}>{timeAgo(n.createdAt)}</span>
+                              <span aria-hidden style={{ width: 9, height: 9, borderRadius: 99, background: n.isRead ? "transparent" : "#111318" }} />
+                            </span>
                           </button>
-                        </div>
+                        ))}
                       </div>
-                      <p style={{ fontSize: 13, color: theme.textMuted, marginTop: 4, lineHeight: 1.5 }}>{n.message}</p>
                     </div>
-                  </motion.div>
-                ))
+                  ))}
+                </>
               )}
             </motion.div>
           )}

@@ -432,8 +432,16 @@ model ExamSchedule {
   hall        String?
   term        String
   academicYear String
+  /// "draft" is visible to the office only; "published" is what parents and teachers see.
+  status      String   @default("published")
+  /// The teacher watching this paper (optional).
+  invigilatorId String?
+  publishedAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([term, class])
+  @@index([examDate])
 }
 
 model PromotionLog {

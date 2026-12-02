@@ -626,7 +626,7 @@ export default function AcademicSection({ student, theme, initialTab, onTabChang
                     </div>
                     <h4 style={{ fontSize: 18, fontWeight: 700, color: theme.text }}>{e.subject}</h4>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <p style={{ fontSize: 13, color: theme.textMuted, fontWeight: 600 }}>⏰ {e.startTime}{e.duration ? ` (${e.duration})` : ''}</p>
+                      <p style={{ fontSize: 13, color: theme.textMuted, fontWeight: 600 }}>⏰ {e.startTime}{e.duration ? (/^\d+$/.test(String(e.duration)) ? ` (${e.duration} min)` : ` (${e.duration})`) : ''}</p>
                       {e.hall && <p style={{ fontSize: 13, color: theme.textMuted, fontWeight: 600 }}>📍 {e.hall}</p>}
                     </div>
                   </div>
