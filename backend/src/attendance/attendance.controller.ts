@@ -10,9 +10,14 @@ import { FacultyPermission } from '../common/guards/faculty-access.guard';
 export class AttendanceController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
+  /**
+   * The office sees the whole school. A class teacher sees her class, a subject teacher the classes she takes, and a
+   * wing coordinator every class of her wing. Pupils and parents never read this list.
+   */
   @Get()
-  getAttendance() {
-    return this.attendanceService.getAttendance();
+  @Roles('admin', 'leader', 'principal', 'teacher', 'coordinator')
+  getAttendance(@Req() req: { user: { sub: string; role: string } }) {
+    return this.attendanceService.getAttendance(req.user);
   }
 
   /** The school's "Daily Summary Report": every class-section for a date. */

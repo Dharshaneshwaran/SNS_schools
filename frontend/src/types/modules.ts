@@ -105,6 +105,8 @@ export type AttendanceData = {
   };
   rules: AttendanceRules;
   leaveRequests: LeaveRequest[];
+  /** Present for teachers and coordinators: which classes this list was narrowed to. */
+  scope?: { all: boolean; classTeacherOf: string[]; coordinator: boolean };
   lateArrivals: LateArrival[];
   /** Below `rules.minAttendancePercent`. */
   lowAttendance: AttendanceConcern[];

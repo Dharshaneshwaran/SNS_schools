@@ -264,7 +264,7 @@ export class DashboardService {
     const { date: dateString, month, day, dayName, time: currentTime } = schoolNow();
 
     // The database is remote, so the independent queries run together instead of one after another.
-    const [todayAttendance, taught, classTeacherOf, studentProfiles, teacherProfiles, upcomingClass, latestAnnouncement] = await Promise.all([
+    const [todayAttendance, taught, classTeacherOf, studentProfiles, teacherProfiles, upcomingClass, latestAnnouncement, wings] = await Promise.all([
       // 1. School presence: today's pupil attendance (teacher rows are stored under class FACULTY).
       this.prisma.attendance.findMany({ where: { date: dateString, NOT: { class: 'FACULTY' } } }),
       // The classes this teacher takes (from the timetable) and the ones she is class teacher of.
@@ -277,15 +277,27 @@ export class DashboardService {
       this.prisma.timetableEntry.findFirst({ where: { teacherId, day: dayName, startTime: { gte: currentTime } }, orderBy: { startTime: 'asc' } }),
       // 5. Important note from the office
       this.prisma.announcement.findFirst({ where: { target: { in: ['all', 'staff'] } }, orderBy: { createdAt: 'desc' }, include: { author: { select: { name: true } } } }),
+      // A wing coordinator also sees every class of her wing.
+      this.prisma.wing.findMany({ where: { coordinatorId: teacherId }, select: { name: true, classes: { select: { code: true, sections: { select: { name: true } } } } } }),
     ]);
 
     const isPresent = (s: string) => s === 'Present' || s === 'P';
     const totalPresent = todayAttendance.filter((a) => isPresent(a.status)).length;
     const totalAbsent = todayAttendance.filter((a) => !isPresent(a.status)).length;
 
-    const myClasses = new Map<string, { class: string; section: string; classTeacher: boolean }>();
-    for (const t of taught) myClasses.set(`${t.class}|${t.section}`, { class: t.class, section: t.section, classTeacher: false });
-    for (const c of classTeacherOf) myClasses.set(`${c.class.code}|${c.name}`, { class: c.class.code, section: c.name, classTeacher: true });
+    // Why each class is on her list: she is its class teacher, she takes it, or it belongs to her wing.
+    // Only the first two let her post homework and mark attendance; wing classes are for oversight.
+    type MyClass = { class: string; section: string; classTeacher: boolean; taught: boolean; wing: boolean; canPost: boolean };
+    const myClasses = new Map<string, MyClass>();
+    const touch = (cls: string, section: string): MyClass => {
+      const key = `${cls}|${section}`;
+      let c = myClasses.get(key);
+      if (!c) { c = { class: cls, section, classTeacher: false, taught: false, wing: false, canPost: false }; myClasses.set(key, c); }
+      return c;
+    };
+    for (const t of taught) { const c = touch(t.class, t.section); c.taught = true; c.canPost = true; }
+    for (const c of classTeacherOf) { const m = touch(c.class.code, c.name); m.classTeacher = true; m.canPost = true; }
+    for (const w of wings) for (const c of w.classes) for (const s of c.sections) touch(c.code, s.name).wing = true;
 
     const studentBirthdays = studentProfiles.map((s) => ({
       name: s.user.name,

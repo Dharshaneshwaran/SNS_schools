@@ -13,6 +13,8 @@ import {
 } from "@phosphor-icons/react";
 import { PageSection } from "./page-section";
 import { apiRequest } from "../../services/api-client";
+import { useAuth } from "../../hooks/use-auth";
+import { formatDate } from "../../lib/screen-names";
 import { ResourceLoading, ResourceError } from "./resource-states";
 import {
   SidePanel,
@@ -36,6 +38,8 @@ interface TimeSlot {
   teacher?: string;
   teacherId?: string;
   unassigned?: boolean;
+  /** Set when a substitution changes who takes this period this week. */
+  cover?: { kind: "covering" | "covered"; by?: string; date?: string };
 }
 
 interface DaySchedule {
@@ -77,7 +81,14 @@ function parseClassLabel(label: string) {
 }
 
 export function TimetablePage() {
+  const { session } = useAuth();
+  const role = session?.user.role;
+  // Changing the timetable is the office's job. Everyone else reads it.
+  const canEditTimetable = role === "admin" || role === "leader" || role === "principal";
   const [selectedClass, setSelectedClass] = useState<string | null>(null);
+  // One person's week across every class she takes (view only).
+  const [selectedTeacher, setSelectedTeacher] = useState<{ id: string; name: string } | null>(null);
+  const viewing = selectedClass ?? selectedTeacher?.name ?? null;
   const [isEditing, setIsEditing] = useState(false);
   const [schedule, setSchedule] = useState<DaySchedule[]>(initialSchedule);
   const [classes, setClasses] = useState<string[]>([]);
@@ -95,12 +106,14 @@ export function TimetablePage() {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<any>(null);
 
-  const loadTimetable = async (classLabel: string | null, opts?: { silent?: boolean }) => {
+  const loadTimetable = async (classLabel: string | null, opts?: { silent?: boolean }, teacherId?: string | null) => {
     if (!opts?.silent) setIsLoading(true);
     try {
-      const path = classLabel
-        ? `/timetable?class=${encodeURIComponent(classLabel)}`
-        : "/timetable";
+      const path = teacherId
+        ? `/timetable?teacher=${encodeURIComponent(teacherId)}`
+        : classLabel
+          ? `/timetable?class=${encodeURIComponent(classLabel)}`
+          : "/timetable";
       const res = await apiRequest<any>(path);
       setData(res);
       setSchedule(
@@ -118,7 +131,8 @@ export function TimetablePage() {
             room: p.room,
             teacher: p.teacher,
             teacherId: p.teacherId,
-            unassigned: Boolean(p.unassigned)
+            unassigned: Boolean(p.unassigned),
+            cover: p.cover
           }))
         }))
       );
@@ -135,9 +149,9 @@ export function TimetablePage() {
 
   useEffect(() => {
     setIsEditing(false);
-    loadTimetable(selectedClass);
-    // Re-load whenever the class scope changes; mutations re-load silently.
-  }, [selectedClass]);
+    loadTimetable(selectedClass, undefined, selectedTeacher?.id ?? null);
+    // Re-load whenever the class or teacher changes; mutations re-load silently.
+  }, [selectedClass, selectedTeacher]);
 
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
@@ -248,9 +262,18 @@ export function TimetablePage() {
         {slot ? (
           slot.unassigned ? (
             <span className="mt-0.5 text-[10.5px] font-medium text-rose-500">No teacher yet</span>
+          ) : selectedTeacher && !slot.cover ? (
+            <span className="mt-0.5 text-[10.5px] font-normal text-slate-600">{slot.grade}</span>
           ) : slot.teacher ? (
             <span className="mt-0.5 text-[10.5px] font-normal text-slate-600">{slot.teacher}</span>
           ) : null
+        ) : null}
+        {slot?.cover ? (
+          <span className="mt-1 rounded-full border border-dashed border-slate-400 px-1.5 py-px text-[9.5px] font-semibold text-slate-700">
+            {slot.cover.kind === "covering"
+              ? `Cover ${slot.grade}${slot.cover.date ? " · " + formatDate(slot.cover.date) : ""}`
+              : `Covered by ${slot.cover.by ?? "a colleague"}`}
+          </span>
         ) : null}
         {isEditing && slot ? (
           <div className="absolute -right-1.5 -top-1 flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
@@ -298,7 +321,7 @@ export function TimetablePage() {
     return best?.after ?? 5;
   })();
 
-  const headerActions = selectedClass ? (
+  const headerActions = selectedClass && canEditTimetable ? (
     <div className="flex gap-2">
       <button 
         onClick={() => setIsEditing(!isEditing)}
@@ -321,10 +344,12 @@ export function TimetablePage() {
   return (
     <PageSection card
       eyebrow="Academic Schedule"
-      title={selectedClass ? `Timetable · ${selectedClass}` : "Timetable"}
-      description={selectedClass 
-        ? `Viewing the 8-period schedule for Class ${selectedClass}.` 
-        : "Select a class to view its specific weekly schedule and coordinate with departments."}
+      title={viewing ? `Timetable · ${viewing}` : "Timetable"}
+      description={selectedTeacher
+        ? `Viewing the week of ${selectedTeacher.name} across every class she takes. Substitutions for this week are marked.`
+        : selectedClass
+        ? `Viewing the 8-period schedule for Class ${selectedClass}.`
+        : "Select a class, or a teacher, to see the weekly schedule."}
       actions={headerActions}
     >
       <div className="flex flex-col gap-4">
@@ -332,9 +357,9 @@ export function TimetablePage() {
         {/* Header Info */}
         <div className="flex items-center justify-between gap-3 border-b border-[var(--fg-line)] pb-2.5">
            <div className="flex items-center gap-3">
-              {selectedClass ? (
+              {viewing ? (
                 <button 
-                  onClick={() => setSelectedClass(null)}
+                  onClick={() => { setSelectedClass(null); setSelectedTeacher(null); }}
                   className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
                 >
                   <CaretLeft size={14} weight="bold" />
@@ -345,11 +370,11 @@ export function TimetablePage() {
                 </div>
               )}
               <div>
-                 <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">{selectedClass ? `Class ${selectedClass}` : "Weekly View"}</h4>
+                 <h4 className="text-[15px] font-bold text-[var(--fg-ink)]">{selectedTeacher ? selectedTeacher.name : selectedClass ? `Class ${selectedClass}` : "Weekly View"}</h4>
                  <p className="text-[11.5px] text-slate-600">{data?.weekLabel || "May 2024 • Term 1 Schedule"}</p>
               </div>
            </div>
-           {!selectedClass ? (
+           {!viewing ? (
              <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-[11.5px] font-medium text-slate-600">
                Classes come from Academic Structure
              </span>
@@ -360,9 +385,33 @@ export function TimetablePage() {
         {error ? <ResourceError label="timetable" message={error} /> : null}
 
         {!isLoading && !error ? (
-          !selectedClass ? (
+          !viewing ? (
             /* Class Selection Grid */
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              <div className="col-span-full flex flex-wrap items-center gap-2 rounded-xl border border-[var(--fg-line)] bg-white px-3 py-2.5">
+                <span className="text-[12.5px] font-semibold text-[var(--fg-ink)]">A teacher's week</span>
+                {session?.user.id && role !== "admin" && role !== "leader" && role !== "principal" ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTeacher({ id: session.user.id, name: "My timetable" })}
+                    className="h-8 rounded-lg bg-[var(--fg-ink)] px-3 text-[12.5px] font-semibold text-white hover:bg-slate-800"
+                  >
+                    My timetable
+                  </button>
+                ) : null}
+                <select
+                  aria-label="Show a teacher's timetable"
+                  value=""
+                  onChange={(e) => {
+                    const person = teachers.find((x) => x.id === e.target.value);
+                    if (person) setSelectedTeacher(person);
+                  }}
+                  className="h-8 min-w-[200px] rounded-lg border border-[var(--fg-line)] bg-[#F6F7F9] px-2.5 text-[12.5px] text-[var(--fg-ink)] outline-none focus:border-[var(--fg-ink)]"
+                >
+                  <option value="">Choose a teacher</option>
+                  {teachers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </div>
               {classes.map((cls) => (
                 <motion.button
                   key={cls}

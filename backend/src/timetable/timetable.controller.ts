@@ -32,10 +32,12 @@ export class TimetableController {
   }
 
   // Timetables list teachers and the whole week, so they are for signed-in users only.
+  // Pass 	eacher for one person's week across every class she takes.
   @Get()
-  @UseGuards(AuthGuard)
-  getTimetable(@Query('class') classLabel?: string) {
-    return this.timetableService.getTimetable(classLabel);
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('admin', 'leader', 'principal', 'teacher', 'coordinator')
+  getTimetable(@Query('class') classLabel?: string, @Query('teacher') teacherId?: string) {
+    return this.timetableService.getTimetable(classLabel, teacherId);
   }
 
   @Get('student')

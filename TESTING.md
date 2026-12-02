@@ -41,3 +41,13 @@ Backend in dev mode on a laptop in India, database on Neon (US). One database ro
 | `axe.js`, `axe2.js`, `axe3.js` | WCAG 2.1 A and AA with axe-core on all admin, teacher and parent screens | No unnamed buttons, selects or inputs. Remaining contrast findings are the sidebar helper text and the "Workspace" eyebrow, both from the Figma design |
 | `ux-check.js` | Horizontal overflow at 390 and 820 px, tap targets, keyboard focus ring | No overflow on any screen. Parent portal has no tap target under 32 px. Admin tables on a phone still have 28 px icon buttons |
 | `web-orange.js` and `meas.ps1` | Share of saturated orange pixels per screen | Web: 0.5 to 0.7% everywhere, 0% in the parent portal. Phone: 24 to 28% on the two home screens, under 1% on every other screen |
+
+## Access by class, wing and substitution (2026-12-01)
+
+| Check | Command | What it covers |
+|---|---|---|
+| Scope | `node --env-file=.env scripts/scope-test.js` | The office sees every class. A class teacher sees her class, a subject teacher the classes she takes, a wing coordinator every class of her wing. A pupil cannot read the list. Leave requests: only the wing coordinator or the office may answer. |
+| Substitution | `node --env-file=.env scripts/cover-test.js` | A substitution shows in the class timetable, the substitute's own week and the pupils' timetable, and disappears when removed. |
+| Clean up | `node --env-file=.env scripts/cleanup-zz.js` | Removes anything an interrupted run left behind (names starting "ZZ"). |
+
+Test data named "ZZ ..." never sends a phone or browser alert outside production.

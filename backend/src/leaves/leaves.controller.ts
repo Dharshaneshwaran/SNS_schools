@@ -34,16 +34,17 @@ export class LeavesController {
 
   @Get()
   @Roles('admin', 'leader', 'teacher')
-  getAllLeaves() {
-    return this.leavesService.getAllLeaves();
+  getAllLeaves(@Req() req: AuthenticatedRequest) {
+    return this.leavesService.getAllLeaves(req.user);
   }
 
   @Patch(':id')
-  @Roles('admin', 'leader')
+  @Roles('admin', 'leader', 'teacher')
   resolveLeave(
+    @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
     @Body() body: { status: 'approved' | 'rejected'; adminNote?: string },
   ) {
-    return this.leavesService.resolveLeave(id, body.status, body.adminNote);
+    return this.leavesService.resolveLeave(id, body.status, body.adminNote, req.user);
   }
 }

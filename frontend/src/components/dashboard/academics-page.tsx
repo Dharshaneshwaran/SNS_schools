@@ -33,6 +33,7 @@ type Wing = {
   name: string;
   gradeRange: string;
   coordinatorName: string;
+  coordinatorId?: string | null;
   sortOrder: number;
   _count?: { classes: number };
 };
@@ -239,7 +240,26 @@ type TabProps = {
 
 // ---------------------------------------------------------------- Wings ---
 
-function WingsTab({ data, submit, isSaving }: TabProps) {
+function WingsTab({ data, submit, run, isSaving }: TabProps) {
+  // A wing's coordinator is one of the staff logins. She then sees every class of the wing.
+  const [staff, setStaff] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    getUsersDirectory()
+      .then((users) =>
+        setStaff(
+          users
+            .filter((u) => (u.role === "teacher" || u.role === "coordinator") && u.status === "active")
+            .map((u) => ({ id: u.id as string, name: u.name as string }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        ),
+      )
+      .catch(() => setStaff([]));
+  }, []);
+  const linkCoordinator = (wingId: string, coordinatorId: string) =>
+    run(
+      () => apiRequest(`/academics/wings/${wingId}`, { method: "PATCH", body: JSON.stringify({ coordinatorId: coordinatorId || null }) }),
+      "Failed to set the coordinator",
+    );
   const emptyForm = { name: "", gradeRange: "", coordinatorName: "" };
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
@@ -401,7 +421,20 @@ function WingsTab({ data, submit, isSaving }: TabProps) {
             <h3 className="text-[15px] font-bold text-[var(--fg-ink)]">{wing.name}</h3>
             <p className="text-[12.5px] text-slate-600 mt-1">{wing.gradeRange || "No grade range set"}</p>
             <div className="mt-3 pt-2.5 border-t border-[var(--fg-line)] flex items-center justify-between text-[12.5px] text-slate-600">
-              <span>{wing.coordinatorName || "No coordinator"}</span>
+              <label className="flex min-w-0 items-center gap-1.5">
+                    <span className="shrink-0 text-slate-600">Coordinator</span>
+                    <select
+                      aria-label={`Coordinator login for ${wing.name}`}
+                      value={wing.coordinatorId ?? ""}
+                      disabled={isSaving}
+                      onChange={(e) => void linkCoordinator(wing.id, e.target.value)}
+                      className="h-7 min-w-0 max-w-[170px] rounded-md border border-[var(--fg-line)] bg-white px-1.5 text-xs text-[var(--fg-ink)] outline-none focus:border-[var(--fg-ink)]"
+                    >
+                      <option value="">{wing.coordinatorName ? `${wing.coordinatorName} (no login linked)` : "No coordinator"}</option>
+                      {wing.coordinatorId && !staff.some((s) => s.id === wing.coordinatorId) ? <option value={wing.coordinatorId}>{wing.coordinatorName || "Current coordinator"}</option> : null}
+                      {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                  </label>
               <span>{wing._count?.classes ?? 0} classes</span>
             </div>
           </motion.div>

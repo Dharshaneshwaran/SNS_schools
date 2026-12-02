@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { assertMayTeach, isOfficeRole } from '../common/utils/teaching';
+import { loadScope, sectionKey, type Scope } from '../common/utils/scope';
 import { PrismaService } from '../prisma.service';
 import { buildDailySummary } from './daily-summary';
 import { studentKeys } from '../common/utils/student-keys';
@@ -118,7 +119,8 @@ export class AttendanceService {
     return { marked: results.length };
   }
 
-  async getAttendance() {
+  async getAttendance(actor?: { sub: string; role: string }) {
+    const scope = actor ? await loadScope(this.prisma, actor) : null;
     const today = schoolNow().date; // YYYY-MM-DD in India time
 
     // The database is remote: every independent query runs at the same time. The streak and
@@ -323,7 +325,7 @@ export class AttendanceService {
     lowAttendance.sort((a, b) => a.percent - b.percent);
     absenceAlerts.sort((a, b) => b.longestAbsenceStreak - a.longestAbsenceStreak);
 
-    return {
+    const result = {
       summary: {
         present: totalPresent,
         onLeave: totalAbsent,
@@ -343,6 +345,52 @@ export class AttendanceService {
       teachers: teacherList,
       classWiseAttendance,
       studentsAttendance,
+    };
+    if (!scope || scope.all) return { ...result, scope: { all: true, classTeacherOf: [] as string[], coordinator: false } };
+    return this.narrowToScope(result, scope, classKeys);
+  }
+
+  /** Keeps only the classes this person may see, and recomputes the totals from them. */
+  private narrowToScope<T extends {
+    summary: { present: number; onLeave: number; lateArrivals: number };
+    teacherSummary: { total: number; present: number; absent: number; notMarked: number };
+    leaveRequests: { class: string; section: string }[];
+    lateArrivals: { rollNo: string }[];
+    lowAttendance: { rollNo: string }[];
+    absenceAlerts: { rollNo: string }[];
+    teachers: unknown[];
+    classWiseAttendance: { class: string; present: number; absent: number }[];
+    studentsAttendance: Record<string, { rollNo: string }[]>;
+  }>(result: T, scope: Scope, classKeys: Map<string, string>) {
+    const allowed = (label: string) => {
+      const i = label.lastIndexOf('-');
+      return i > 0 && scope.sections.has(sectionKey(label.slice(0, i), label.slice(i + 1)));
+    };
+    const classWiseAttendance = result.classWiseAttendance.filter((c) => allowed(c.class));
+    const studentsAttendance = Object.fromEntries(Object.entries(result.studentsAttendance).filter(([label]) => allowed(label)));
+    const rolls = new Set(Object.values(studentsAttendance).flatMap((list) => list.map((s) => s.rollNo)));
+    const lateArrivals = result.lateArrivals.filter((l) => rolls.has(l.rollNo));
+    return {
+      ...result,
+      summary: {
+        present: classWiseAttendance.reduce((n, c) => n + c.present, 0),
+        onLeave: classWiseAttendance.reduce((n, c) => n + c.absent, 0),
+        lateArrivals: lateArrivals.length,
+      },
+      // Staff attendance is the office's own register.
+      teacherSummary: { total: 0, present: 0, absent: 0, notMarked: 0 },
+      teachers: [] as unknown[],
+      leaveRequests: result.leaveRequests.filter((l) => scope.sections.has(sectionKey(toClassCode(classKeys, l.class), l.section))),
+      lateArrivals,
+      lowAttendance: result.lowAttendance.filter((s) => rolls.has(s.rollNo)),
+      absenceAlerts: result.absenceAlerts.filter((s) => rolls.has(s.rollNo)),
+      classWiseAttendance,
+      studentsAttendance,
+      scope: {
+        all: false,
+        classTeacherOf: [...scope.classTeacherOf].map((k) => k.replace('|', '-')),
+        coordinator: scope.coordinator,
+      },
     };
   }
 }

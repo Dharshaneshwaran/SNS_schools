@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import type { Prisma } from '@prisma/client';
+import { schoolNow } from '../common/school-time';
 
 export class CreateEntryDto {
   day: string;
@@ -27,6 +28,31 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 export class TimetableService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Substitutions for the current school week (Monday to Friday). A substitution names a date and a period; the
+   * classes affected are the ones the absent teacher takes at that period.
+   */
+  private async weekCovers() {
+    const d = new Date(`${schoolNow().date}T00:00:00Z`);
+    const monday = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000);
+    const dates = DAYS.map((_, i) => new Date(monday.getTime() + i * 86_400_000).toISOString().slice(0, 10));
+    const rows = await this.prisma.substitution.findMany({
+      where: { date: { in: dates } },
+      include: { absentTeacher: { select: { id: true, name: true } }, substituteTeacher: { select: { id: true, name: true } } },
+    });
+    return rows.map((r) => ({
+      date: r.date,
+      day: DAYS[dates.indexOf(r.date)],
+      period: r.period,
+      absentId: r.absentTeacherId,
+      absentName: r.absentTeacher.name,
+      subId: r.substituteTeacherId,
+      subName: r.substituteTeacher.name,
+      status: r.status,
+      notes: r.notes ?? '',
+    }));
+  }
+
   /** "10-A" -> { class: "10", section: "A" }; null when no class picked. */
   private parseClassLabel(label?: string | null) {
     if (!label) return null;
@@ -42,16 +68,18 @@ export class TimetableService {
    * The weekly grid. Pass `classLabel` ("10-A") to scope it to one class -
    * without it every class's slots are returned so the master view works.
    */
-  async getTimetable(classLabel?: string) {
+  async getTimetable(classLabel?: string, teacherId?: string) {
     const parsed = this.parseClassLabel(classLabel);
 
     const where: Prisma.TimetableEntryWhereInput = {};
-    if (parsed) {
+    if (teacherId) {
+      where.teacherId = teacherId; // one person's week, across every class she takes
+    } else if (parsed) {
       where.class = parsed.class;
       if (parsed.section) where.section = parsed.section;
     }
 
-    const [entries, structure, extraLabels, teacherCount, teachers, subjects] =
+    const [entries, structure, extraLabels, teacherCount, teachers, subjects, covers] =
       await Promise.all([
         this.prisma.timetableEntry.findMany({
           where,
@@ -70,7 +98,7 @@ export class TimetableService {
         }),
         this.prisma.user.count({ where: { role: 'teacher', status: 'active' } }),
         this.prisma.user.findMany({
-          where: { role: { in: ['teacher', 'leader'] }, status: 'active' },
+          where: { role: { in: ['teacher', 'coordinator', 'leader'] }, status: 'active' },
           select: { id: true, name: true },
           orderBy: { name: 'asc' },
         }),
@@ -78,6 +106,7 @@ export class TimetableService {
           select: { name: true, type: true, sortOrder: true },
           orderBy: { sortOrder: 'asc' },
         }),
+        this.weekCovers(),
       ]);
 
     // Older rows store "9:00 AM" and new ones store "08:00"; render both
@@ -104,9 +133,23 @@ export class TimetableService {
       if (!classLabels.includes(l)) classLabels.push(l);
     }
 
+    // Periods this person covers for an absent colleague this week (teacher view only).
+    const covering: typeof entries = [];
+    if (teacherId) {
+      for (const c of covers.filter((x) => x.subId === teacherId)) {
+        const theirs = await this.prisma.timetableEntry.findMany({
+          where: { teacherId: c.absentId, day: c.day, period: c.period },
+          include: { teacher: { select: { id: true, name: true, status: true } } },
+        });
+        for (const e of theirs) covering.push({ ...e, id: `cover-${c.date}-${e.id}`, teacherId, teacher: { id: teacherId, name: `Cover for ${c.absentName}`, status: 'active' } } as (typeof entries)[number]);
+      }
+    }
+    const coverOf = (e: { day: string; period: number; teacherId: string }) =>
+      covers.find((c) => c.day === e.day && c.period === e.period && c.absentId === e.teacherId);
+
     const schedule = DAYS.map((day) => ({
       day,
-      periods: entries
+      periods: [...entries, ...covering]
         .filter((e) => e.day === day)
         .sort((a, b) => a.period - b.period)
         .map((e) => ({
@@ -125,8 +168,14 @@ export class TimetableService {
           section: e.section,
           room: e.room,
           teacherId: e.teacherId,
-          teacher: e.teacher?.status === 'inactive' ? '' : (e.teacher?.name ?? ''),
+          teacher: coverOf(e) && !String(e.id).startsWith('cover-') ? `${coverOf(e)!.subName} (cover)` : e.teacher?.status === 'inactive' ? '' : (e.teacher?.name ?? ''),
           unassigned: e.teacher?.status === 'inactive',
+          // Set when a substitution changes who takes this period this week.
+          cover: String(e.id).startsWith('cover-')
+            ? { kind: 'covering', date: covers.find((c) => c.day === e.day && c.period === e.period && c.subId === teacherId)?.date ?? '' }
+            : coverOf(e)
+              ? { kind: 'covered', by: coverOf(e)!.subName, date: coverOf(e)!.date }
+              : undefined,
         })),
     }));
 
@@ -142,6 +191,8 @@ export class TimetableService {
         teachers,
         subjects: orderedSubjects.map((s) => s.name),
         selectedClass: classLabel ?? '',
+        selectedTeacher: teacherId ?? '',
+        covers,
       },
     };
   }
@@ -206,19 +257,35 @@ export class TimetableService {
   }
 
   async getTeacherTimetable(teacherId: string) {
-    const rows = await this.prisma.timetableEntry.findMany({
-      where: { teacherId },
-      orderBy: [{ period: 'asc' }],
-      select: { id: true, day: true, period: true, startTime: true, endTime: true, subject: true, class: true, section: true },
-    });
-    return rows.map((r) => ({ ...r, time: r.startTime && r.endTime ? `${this.formatClock(r.startTime)} - ${this.formatClock(r.endTime)}` : '' }));
+    const pick = { id: true, day: true, period: true, startTime: true, endTime: true, subject: true, class: true, section: true } as const;
+    const [rows, covers] = await Promise.all([
+      this.prisma.timetableEntry.findMany({ where: { teacherId }, orderBy: [{ period: 'asc' }], select: pick }),
+      this.weekCovers(),
+    ]);
+    const time = (r: { startTime: string; endTime: string }) => (r.startTime && r.endTime ? `${this.formatClock(r.startTime)} - ${this.formatClock(r.endTime)}` : '');
+    const own = rows.map((r) => ({ ...r, time: time(r) }));
+    // Periods she covers this week appear as extra lessons on their day.
+    const extra: (typeof own[number] & { cover: string })[] = [];
+    for (const c of covers.filter((x) => x.subId === teacherId)) {
+      const theirs = await this.prisma.timetableEntry.findMany({ where: { teacherId: c.absentId, day: c.day, period: c.period }, select: pick });
+      for (const r of theirs) extra.push({ ...r, id: `cover-${c.date}-${r.id}`, subject: `${r.subject} (cover for ${c.absentName})`, time: time(r), cover: c.date });
+    }
+    return [...own, ...extra];
   }
 
   async getStudentTimetable(cls: string, section: string) {
-    return this.prisma.timetableEntry.findMany({
-      where: { class: cls, section },
-      orderBy: [{ day: 'asc' }, { period: 'asc' }],
-      include: { teacher: { select: { name: true } } },
+    const [rows, covers] = await Promise.all([
+      this.prisma.timetableEntry.findMany({
+        where: { class: cls, section },
+        orderBy: [{ day: 'asc' }, { period: 'asc' }],
+        include: { teacher: { select: { name: true } } },
+      }),
+      this.weekCovers(),
+    ]);
+    // A substitute takes over for the week's date: show her name in place of the absent teacher.
+    return rows.map((r) => {
+      const c = covers.find((x) => x.day === r.day && x.period === r.period && x.absentId === r.teacherId);
+      return c ? { ...r, teacher: { name: `${c.subName} (cover)` }, cover: { by: c.subName, date: c.date } } : r;
     });
   }
 

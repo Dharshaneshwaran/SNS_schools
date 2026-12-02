@@ -7,6 +7,8 @@ import {
 import type { Homework } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { assertMayTeach } from '../common/utils/teaching';
+import { inScope, loadScope } from '../common/utils/scope';
+import { classKeyMap, loadClasses, toClassCode } from '../common/utils/class-keys';
 import { schoolNow } from '../common/school-time';
 import { NotificationsService } from '../notifications/notifications.service';
 import { MessagingService } from '../messaging/messaging.service';
@@ -114,6 +116,14 @@ export class HomeworkService {
       orderBy: { createdAt: 'desc' },
     });
     return this.decorate(rows);
+  }
+
+  /** Teachers and coordinators see only the classes in their scope. Parents and the office are unchanged. */
+  async limitTo<T extends { class: string; section: string }>(rows: T[], user: { sub: string; role: string }): Promise<T[]> {
+    if (!['teacher', 'coordinator'].includes(user.role)) return rows;
+    const [scope, classes] = await Promise.all([loadScope(this.prisma, user), loadClasses(this.prisma)]);
+    const map = classKeyMap(classes);
+    return rows.filter((r) => inScope(scope, toClassCode(map, r.class), r.section));
   }
 
   async findAll() {

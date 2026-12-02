@@ -26,11 +26,9 @@ export class HomeworkController {
   // Homework lists names of teachers and classes: signed-in users only.
   @Get()
   @UseGuards(AuthGuard)
-  async findAll(@Query('class') cls?: string, @Query('section') section?: string) {
-    if (cls && section) {
-      return this.homeworkService.findByClass(cls, section);
-    }
-    return this.homeworkService.findAll();
+  async findAll(@CurrentUser() user: any, @Query('class') cls?: string, @Query('section') section?: string) {
+    const rows = cls && section ? await this.homeworkService.findByClass(cls, section) : await this.homeworkService.findAll();
+    return this.homeworkService.limitTo(rows, user);
   }
 
   /** Push homework to students: specific items, or everything not yet sent. */

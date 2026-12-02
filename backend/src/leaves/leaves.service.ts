@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { isOfficeRole } from '../common/utils/teaching';
+import { inScope, loadScope, sectionKey } from '../common/utils/scope';
+import { classKeyMap, loadClasses, toClassCode } from '../common/utils/class-keys';
 import { PrismaService } from '../prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -52,14 +55,29 @@ export class LeavesService {
     });
   }
 
-  async getAllLeaves() {
-    return this.prisma.leaveApplication.findMany({
+  async getAllLeaves(actor?: { sub: string; role: string }) {
+    const rows = await this.prisma.leaveApplication.findMany({
       orderBy: { createdAt: 'desc' },
       include: { user: { select: { id: true, name: true, email: true } } },
     });
+    if (!actor || isOfficeRole(actor.role)) return rows;
+    const [scope, classes] = await Promise.all([loadScope(this.prisma, actor), loadClasses(this.prisma)]);
+    const map = classKeyMap(classes);
+    return rows.filter((l) => inScope(scope, toClassCode(map, l.class), l.section));
   }
 
-  async resolveLeave(id: string, status: 'approved' | 'rejected', adminNote?: string) {
+  async resolveLeave(id: string, status: 'approved' | 'rejected', adminNote?: string, actor?: { sub: string; role: string }) {
+    if (!['approved', 'rejected'].includes(status)) throw new BadRequestException('Choose approved or rejected.');
+    if (actor && !isOfficeRole(actor.role)) {
+      // A wing coordinator answers for the classes of her wing. Other teachers can read leave requests, not answer them.
+      const found = await this.prisma.leaveApplication.findUnique({ where: { id }, select: { class: true, section: true } });
+      if (!found) throw new NotFoundException('Leave application not found.');
+      const [scope, classes] = await Promise.all([loadScope(this.prisma, actor), loadClasses(this.prisma)]);
+      const code = toClassCode(classKeyMap(classes), found.class);
+      if (!scope.wing.has(sectionKey(code, found.section))) {
+        throw new ForbiddenException('Only the office or the coordinator of that wing can answer a leave request.');
+      }
+    }
     const leave = await this.prisma.leaveApplication.update({
       where: { id },
       data: { status, adminNote: adminNote ?? null },

@@ -158,6 +158,14 @@ export class AcademicsService {
 
   async updateWing(id: string, data: UpdateWingDto) {
     await this.mustExist(this.prisma.wing.findUnique({ where: { id } }), 'Wing');
+    if (data.coordinatorId) {
+      // The coordinator is a login of an active teacher or department head. She then sees every class of this wing.
+      const person = await this.prisma.user.findUnique({ where: { id: data.coordinatorId }, select: { name: true, role: true, status: true } });
+      if (!person || !['teacher', 'coordinator'].includes(person.role) || person.status !== 'active') {
+        throw new BadRequestException('Choose an active teacher or department head as the coordinator.');
+      }
+      if (!data.coordinatorName) data.coordinatorName = person.name;
+    }
     return this.prisma.wing.update({ where: { id }, data: this.strip(data) });
   }
 

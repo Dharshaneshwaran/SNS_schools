@@ -10,6 +10,7 @@ import { ResourceError, ResourceLoading } from "./resource-states";
 import { Users, Check, X, CaretLeft, CaretRight, MagnifyingGlass, FloppyDisk, SpinnerGap, Clock, CalendarBlank, TrendDown, BellRinging } from "@phosphor-icons/react";
 import { markAttendance, markTeacherAttendance, updateAttendanceRules } from "../../services/attendance-service";
 import { useAuth } from "../../hooks/use-auth";
+import { apiRequest } from "../../services/api-client";
 
 export function AttendancePage() {
   const { session } = useAuth();
@@ -45,6 +46,18 @@ export function AttendancePage() {
     [],
   );
   const { data, error, isLoading } = useAuthResource(loadAttendance);
+
+  // The office and the coordinator of a wing answer leave requests here. Other teachers can read them.
+  const [answeredLeaves, setAnsweredLeaves] = useState<Record<string, string>>({});
+  const canAnswerLeave = roleNow === "admin" || roleNow === "leader" || Boolean(data?.scope?.coordinator);
+  const answerLeave = async (id: string, status: "approved" | "rejected") => {
+    try {
+      await apiRequest(`/leaves/${id}`, { method: "PATCH", body: JSON.stringify({ status }) });
+      setAnsweredLeaves((p) => ({ ...p, [id]: status }));
+    } catch (err) {
+      setRulesError(err instanceof Error ? err.message : "Could not save the answer.");
+    }
+  };
 
   // Seed the editable draft from whatever the server last saved.
   useEffect(() => {
@@ -696,7 +709,13 @@ export function AttendancePage() {
                         key={leave.id}
                         primary={leave.studentName}
                         secondary={`Class ${leave.class}-${leave.section} · ${formatDate(leave.startDate)}${leave.endDate && leave.endDate !== leave.startDate ? ` → ${formatDate(leave.endDate)}` : ""}`}
-                        trailing={leave.status}
+                        trailing={answeredLeaves[leave.id] ?? leave.status}
+                        actions={canAnswerLeave && !answeredLeaves[leave.id] ? (
+                          <span className="flex shrink-0 gap-1.5">
+                            <button type="button" onClick={() => void answerLeave(leave.id, "approved")} className="h-7 rounded-lg bg-[var(--fg-ink)] px-3 text-[11.5px] font-semibold text-white hover:bg-slate-800">Approve</button>
+                            <button type="button" onClick={() => void answerLeave(leave.id, "rejected")} className="h-7 rounded-lg border border-slate-200 bg-white px-3 text-[11.5px] font-semibold text-slate-700 hover:bg-slate-50">Reject</button>
+                          </span>
+                        ) : undefined}
                       />
                     ))}
                   </AttentionCard>
@@ -747,18 +766,18 @@ export function AttendancePage() {
 }
 
 /** A single line inside an AttentionCard. */
-function AttentionRow({ primary, secondary, trailing }: { primary: string; secondary: string; trailing?: string }) {
+function AttentionRow({ primary, secondary, trailing, actions }: { primary: string; secondary: string; trailing?: string; actions?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2.5 border-b border-slate-50 last:border-0">
       <div className="min-w-0">
         <p className="text-sm font-bold text-slate-900 truncate">{primary}</p>
         <p className="text-[11px] text-slate-600 font-medium truncate">{secondary}</p>
       </div>
-      {trailing && (
+      {actions ?? (trailing && (
         <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg">
           {trailing}
         </span>
-      )}
+      ))}
     </div>
   );
 }
